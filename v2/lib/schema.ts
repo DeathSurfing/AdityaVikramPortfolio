@@ -68,7 +68,10 @@ export const siteJsonLd = {
   ],
 }
 
-export function projectJsonLd(project: Project) {
+// The project node is shared by three graphs: the projects index (hasPart), the
+// API representation, and the project page. It carries no @context so it can be
+// embedded as a node; the wrappers below add the context where a graph starts.
+function projectNode(project: Project) {
   const node =
     project.type === 'open-source'
       ? {
@@ -82,7 +85,6 @@ export function projectJsonLd(project: Project) {
         }
 
   return {
-    '@context': 'https://schema.org',
     ...node,
     '@id': `${siteConfig.url}/projects/${project.slug}/#project`,
     name: project.name,
@@ -90,8 +92,51 @@ export function projectJsonLd(project: Project) {
     url: `${siteConfig.url}/projects/${project.slug}`,
     keywords: project.technologies.join(', '),
     author: { '@id': `${profile.url}/#person` },
+    ...(project.image ? { image: absoluteUrl(project.image) } : {}),
     ...(project.live ? { sameAs: project.live } : {}),
     ...(project.registry ? { installUrl: project.registry } : {}),
+  }
+}
+
+export function projectJsonLd(project: Project) {
+  return {
+    '@context': 'https://schema.org',
+    ...projectNode(project),
+  }
+}
+
+// A project page is a WebPage whose main entity is the software itself, not a
+// product listing. Without this the page carries only the software node plus the
+// site-wide graph, and crawlers guess the page type from the copy.
+export function projectPageJsonLd(project: Project) {
+  const url = `${siteConfig.url}/projects/${project.slug}`
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': `${url}/#webpage`,
+        url,
+        name: project.name,
+        description: project.description,
+        isPartOf: { '@id': `${profile.url}/#website` },
+        about: { '@id': `${url}/#project` },
+        mainEntity: { '@id': `${url}/#project` },
+        breadcrumb: { '@id': `${url}/#breadcrumb` },
+        inLanguage: 'en',
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}/#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: profile.url },
+          { '@type': 'ListItem', position: 2, name: 'Projects', item: `${siteConfig.url}/projects` },
+          { '@type': 'ListItem', position: 3, name: project.name, item: url },
+        ],
+      },
+      projectNode(project),
+    ],
   }
 }
 
@@ -127,7 +172,7 @@ export function projectsIndexJsonLd() {
     name: `Projects by ${profile.name}`,
     url: `${siteConfig.url}/projects`,
     about: { '@id': `${profile.url}/#person` },
-    hasPart: projects.map((p) => projectJsonLd(p)),
+    hasPart: projects.map((p) => projectNode(p)),
   }
 }
 
