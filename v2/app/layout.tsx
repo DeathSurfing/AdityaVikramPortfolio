@@ -21,6 +21,7 @@ const menuItems = [
   { label: "Experience", ariaLabel: "View experience", link: "/experience" },
   { label: "Blog", ariaLabel: "Read the blog", link: "/blog" },
   { label: "Resume", ariaLabel: "View resume", link: "/resume" },
+  { label: "Hire", ariaLabel: "Work with Aditya", link: "/hire" },
 ];
 
 const socialItems = [

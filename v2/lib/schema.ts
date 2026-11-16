@@ -2,6 +2,7 @@
 // (site-wide graph) and the project pages (per-project nodes).
 
 import { profile } from '@/data/profile'
+import { hire } from '@/data/hire'
 import { projects, type Project } from '@/data/projects'
 import { experiences } from '@/data/identity'
 import { siteConfig } from '@/data/site'
@@ -240,5 +241,68 @@ export function profilePageJsonLd(recentPosts: BlogPost[] = []) {
           })),
         }
       : {}),
+  }
+}
+
+/**
+ * The hire page is the only page that offers work, so it is the only place that
+ * claims a service and a coverage area. `Service.areaServed` is the property a
+ * search engine reads for an "X in <city>" query, and `Person.seeks` is how an
+ * open-to-work signal is expressed, so both are emitted here and nowhere else.
+ */
+export function hireJsonLd() {
+  const url = `${siteConfig.url}/hire`
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': `${url}/#webpage`,
+        url,
+        name: hire.title,
+        description: hire.description,
+        isPartOf: { '@id': `${profile.url}/#website` },
+        about: { '@id': `${profile.url}/#person` },
+        mainEntity: { '@id': `${url}/#service` },
+        breadcrumb: { '@id': `${url}/#breadcrumb` },
+        inLanguage: 'en',
+      },
+      {
+        '@type': 'Service',
+        '@id': `${url}/#service`,
+        name: 'AI and machine learning engineering',
+        description: hire.summary,
+        serviceType: [
+          'AI engineering',
+          'Machine learning engineering',
+          'Large language model systems',
+          'Retrieval augmented generation',
+          'Data engineering',
+          'Full-stack web development',
+        ],
+        provider: { '@id': `${profile.url}/#person` },
+        areaServed: [
+          { '@type': 'City', name: profile.location.city },
+          { '@type': 'Country', name: profile.location.country },
+          { '@type': 'Place', name: 'Remote' },
+        ],
+      },
+      {
+        ...person,
+        seeks: {
+          '@type': 'Demand',
+          name: 'Full-time AI and machine learning engineering roles and contract work',
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}/#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: profile.url },
+          { '@type': 'ListItem', position: 2, name: 'Hire', item: url },
+        ],
+      },
+    ],
   }
 }

@@ -25,6 +25,9 @@ export default function IdentityFooter() {
 
           <div className="flex flex-col gap-5 sm:items-end">
             <nav aria-label="Footer" className="footer-meta">
+              <Link href="/hire" className="footer-link">
+                hire
+              </Link>
               <Link href="/about" className="footer-link">
                 about
               </Link>

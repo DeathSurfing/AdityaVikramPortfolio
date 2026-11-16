@@ -27,6 +27,11 @@ const REQUIRED_OG = [
   "og:locale",
 ]
 
+// Route-specific signals that no length check would catch. The hire page is the
+// only page that offers work, so it must keep its Service node, the coverage
+// area inside it, and the city name a searcher actually types.
+const LOCAL_SIGNALS = new Map([["/hire", ['"@type":"Service"', '"areaServed"', "Hyderabad"]]])
+
 const appDir = path.join(process.cwd(), ".next", "server", "app")
 
 if (!fs.existsSync(appDir)) {
@@ -144,6 +149,10 @@ for (const file of pages) {
         `${page}: mailto link is outside an email_off region, so Cloudflare rewrites it to a 404`,
       )
     }
+  }
+
+  for (const needle of LOCAL_SIGNALS.get(page) ?? []) {
+    if (!html.includes(needle)) problems.push(`${page}: missing local signal ${needle}`)
   }
 
   const ogUrl = tags.get("og:url")

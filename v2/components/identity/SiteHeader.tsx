@@ -11,6 +11,7 @@ const nav = [
   { href: '/experience', label: 'Experience' },
   { href: '/blog', label: 'Blog' },
   { href: '/resume', label: 'Resume' },
+  { href: '/hire', label: 'Hire' },
 ];
 
 export default function SiteHeader() {

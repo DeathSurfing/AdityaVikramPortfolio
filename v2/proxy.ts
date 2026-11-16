@@ -4,6 +4,7 @@ import {
   aboutMarkdown,
   blogIndexMarkdown,
   experiencePageMarkdown,
+  hireMarkdown,
   homeMarkdown,
   llmsFullTxt,
   llmsTxt,
@@ -33,6 +34,8 @@ export const config = {
     "/projects",
     "/projects/:slug",
     "/experience",
+    "/hire",
+    "/hire.md",
     "/llms.txt",
     "/llms-full.txt",
     "/index.md",
@@ -92,6 +95,7 @@ export function proxy(request: NextRequest) {
   if (markdownPath === "/resume") return markdownResponse(resumeMarkdown())
   if (markdownPath === "/projects") return markdownResponse(projectsIndexMarkdown())
   if (markdownPath === "/experience") return markdownResponse(experiencePageMarkdown())
+  if (markdownPath === "/hire") return markdownResponse(hireMarkdown())
 
   const projectPrefix = "/projects/"
   if (path.startsWith(projectPrefix)) {

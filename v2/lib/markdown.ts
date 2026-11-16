@@ -1,4 +1,5 @@
 import { skillCategories } from "@/data/skills"
+import { hire } from "@/data/hire"
 import { bioParagraphs, experiences, metricNotes, stackSummary } from "@/data/identity"
 import { profile } from "@/data/profile"
 import { getProject, projects, type Project } from "@/data/projects"
@@ -151,6 +152,45 @@ Source: ${siteConfig.url}/about
 `
 }
 
+export function hireMarkdown(): string {
+  const capabilities = hire.capabilities
+    .map(
+      (item) =>
+        `### ${item.title}\n\n${item.detail}\n\nEvidence: [${item.evidence.label}](${siteConfig.url}${item.evidence.href})`,
+    )
+    .join("\n\n")
+  const engagements = hire.engagements.map((item) => `- **${item.title}**: ${item.detail}`).join("\n")
+  const proof = hire.proof.map((item) => `- ${item.value}: ${item.label}`).join("\n")
+
+  return `# ${hire.title}
+
+${hire.summary}
+
+Location: ${hire.location}
+Engagements: ${hire.modes.join(", ")}
+
+## What I do
+
+${capabilities}
+
+## How to work together
+
+${engagements}
+
+## Evidence
+
+${proof}
+
+## Contact
+
+${contactMarkdown()}
+
+Compensation and rate are agreed per engagement, so no number is published here.
+
+Source: ${siteConfig.url}/hire
+`
+}
+
 export function projectMarkdown(slug: string): string | null {
   const project = getProject(slug)
   if (!project) return null
@@ -262,6 +302,7 @@ ${profile.name} is a software engineer based in ${profile.location.city}, ${prof
 - [Homepage](${profile.url}): bio, work history, skills, and selected projects
 - [About](${profile.url}/about): background and current work
 - [Experience](${profile.url}/experience): full work history, roles in order
+- [Hire](${profile.url}/hire): availability, services offered, and how to start
 - [Resume](${profile.url}/resume): role-specific PDF downloads
 - [Profile JSON](${profile.url}/api/profile): this profile as JSON
 
