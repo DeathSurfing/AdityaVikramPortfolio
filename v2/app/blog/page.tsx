@@ -7,9 +7,10 @@ import { pageMetadata } from "@/lib/seo"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 
 export const metadata = pageMetadata({
-  title: "Blog",
+  title: "Blog: Postgres, self-hosting, and React",
   description: blogDescription,
   path: "/blog",
+  bareTitle: true,
 })
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
