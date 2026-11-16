@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "bun scripts/check-redirects.mjs && next build",
+    "build": "bun scripts/check-redirects.mjs && next build && bun scripts/check-seo.mjs",
     "check:redirects": "bun scripts/check-redirects.mjs",
     "start": "next start",
     "lint": "eslint"
