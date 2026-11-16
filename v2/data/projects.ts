@@ -162,7 +162,7 @@ export const projects: Project[] = [
     slug: 'autofeat',
     name: 'AutoFeat',
     description:
-      'Interactive AI-powered feature engineering CLI in Rust - proposes preprocessing pipelines, explains each step, and lets you inspect, edit, or reject every change.',
+      'Interactive AI-powered feature engineering CLI in Rust - proposes preprocessing pipelines, explains each step, and lets you inspect, edit, or reject any change.',
     status: 'building',
     type: 'open-source',
     technologies: ['Rust', 'CLI', 'LLM', 'Polars', 'featrs'],
