@@ -118,7 +118,7 @@ export const projects: Project[] = [
     slug: 'askline',
     name: 'Askline',
     description:
-      'Chat agent with one tool, web search - cited answers, timestamped SQLite memory, and generated OpenUI cards on a LangGraph loop that runs in one compose command.',
+      'Chat agent with one tool, web search - cited answers, timestamped SQLite memory, and OpenUI cards on a LangGraph loop that runs in one compose command.',
     status: 'building',
     type: 'open-source',
     technologies: ['LangGraph', 'Python', 'FastAPI', 'SQLite', 'llama.cpp', 'SearXNG', 'OpenUI'],
