@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { EmailOff } from '@/components/EmailOff';
 import { profile } from '@/data/profile';
 
 const nameParts = profile.name.split(' ');
@@ -29,9 +30,11 @@ export default function Hero() {
         <p className="lead">{profile.shortBio}</p>
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          <a href={`mailto:${profile.email}`} className="action-primary">
-            Email me <span aria-hidden>↗</span>
-          </a>
+          <EmailOff>
+            <a href={`mailto:${profile.email}`} className="action-primary">
+              Email me <span aria-hidden>↗</span>
+            </a>
+          </EmailOff>
           <Link href="/resume" className="action-ghost">
             Resume <span aria-hidden>→</span>
           </Link>

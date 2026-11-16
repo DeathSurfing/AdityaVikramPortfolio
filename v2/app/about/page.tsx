@@ -1,6 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 
+import { EmailOff } from "@/components/EmailOff"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 import ProfileBio from "@/components/identity/ProfileBio"
 import { Section } from "@/components/identity/Section"
@@ -104,10 +105,12 @@ export default function AboutPage() {
                           <span aria-hidden className="text-line-strong">↗</span>
                         </a>
                       ) : (
-                        <Link href={item.href} className={className}>
-                          {item.label}
-                          <span aria-hidden className="text-line-strong">→</span>
-                        </Link>
+                        <EmailOff>
+                          <Link href={item.href} className={className}>
+                            {item.label}
+                            <span aria-hidden className="text-line-strong">→</span>
+                          </Link>
+                        </EmailOff>
                       )}
                     </li>
                   )

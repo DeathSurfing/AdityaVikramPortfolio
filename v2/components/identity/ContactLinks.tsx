@@ -1,3 +1,4 @@
+import { EmailOff } from '@/components/EmailOff';
 import { ctaLine } from '@/data/identity';
 import { socialLinks } from '@/data/social';
 import { Section } from './Section';
@@ -15,16 +16,18 @@ export default function ContactLinks() {
             const external = !url.startsWith('/');
             return (
               <li key={name}>
-                <a
-                  href={url}
-                  {...(external
-                    ? { target: '_blank', rel: 'noopener noreferrer' }
-                    : {})}
-                  className="social-link"
-                >
-                  <Icon className="size-3.5" aria-hidden />
-                  {name}
-                </a>
+                <EmailOff>
+                  <a
+                    href={url}
+                    {...(external
+                      ? { target: '_blank', rel: 'noopener noreferrer' }
+                      : {})}
+                    className="social-link"
+                  >
+                    <Icon className="size-3.5" aria-hidden />
+                    {name}
+                  </a>
+                </EmailOff>
               </li>
             );
           })}

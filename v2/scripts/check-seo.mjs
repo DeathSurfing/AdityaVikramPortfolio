@@ -1,6 +1,5 @@
-// Fails the build when a page ships a title or description past the point where
-// search results clip it, or ships without the social tags the crawl audit
-// flagged. It reads the prerendered HTML in .next/server/app, which is the same
+// Fails the build when a page ships a title that search results clip or drop,
+// a description past the point where it is clipped, or a missing Open Graph tag. It reads the prerendered HTML in .next/server/app, which is the same
 // bytes a crawler fetches, so it catches template and frontmatter regressions.
 //
 // Run by `bun run build` after `next build`; also runnable alone.
@@ -10,6 +9,7 @@ import path from "node:path"
 
 const ORIGIN = "https://adityavikram.dev"
 
+const TITLE_MIN = 30
 const TITLE_MAX = 60
 const DESCRIPTION_MAX = 160
 // Pages that are server-rendered on demand have no HTML here, so the walk
@@ -95,6 +95,8 @@ for (const file of pages) {
     problems.push(`${page}: no <title>`)
   } else if (length(title) > TITLE_MAX) {
     problems.push(`${page}: title is ${length(title)} chars (max ${TITLE_MAX}): ${decode(title)}`)
+  } else if (length(title) < TITLE_MIN) {
+    problems.push(`${page}: title is ${length(title)} chars (min ${TITLE_MIN}): ${decode(title)}`)
   }
 
   const description = tags.get("description")
@@ -120,6 +122,16 @@ for (const file of pages) {
     problems.push(`${page}: no canonical link`)
   } else if (canonical !== expectedUrl) {
     problems.push(`${page}: canonical is ${canonical}, expected ${expectedUrl}`)
+  }
+
+  for (const mailto of html.matchAll(/href="mailto:[^"]*"/g)) {
+    const open = html.lastIndexOf("<!--email_off-->", mailto.index)
+    const close = html.lastIndexOf("<!--/email_off-->", mailto.index)
+    if (open === -1 || close > open) {
+      problems.push(
+        `${page}: mailto link is outside an email_off region, so Cloudflare rewrites it to a 404`,
+      )
+    }
   }
 
   const ogUrl = tags.get("og:url")

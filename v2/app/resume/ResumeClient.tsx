@@ -3,6 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
+
+import { EmailOff } from "@/components/EmailOff";
 import {
   DownloadIcon,
   ExternalLinkIcon,
@@ -184,12 +186,14 @@ export default function ResumeClient() {
 
             <p className="text-sm leading-relaxed text-muted-foreground">
               Interested in working together?{" "}
-              <a
-                href={`mailto:${siteConfig.email}`}
-                className="link-underline text-foreground"
-              >
-                Get in touch
-              </a>
+              <EmailOff>
+                <a
+                  href={`mailto:${siteConfig.email}`}
+                  className="link-underline text-foreground"
+                >
+                  Get in touch
+                </a>
+              </EmailOff>
               .
             </p>
           </div>
