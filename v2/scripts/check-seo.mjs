@@ -124,6 +124,18 @@ for (const file of pages) {
     problems.push(`${page}: canonical is ${canonical}, expected ${expectedUrl}`)
   }
 
+  const markdownAlternate = /<link\s+rel="alternate"\s+type="text\/markdown"\s+href="([^"]+)"/.exec(
+    html,
+  )?.[1]
+  const expectedMarkdown = page === "/" ? "/index.md" : `${page}.md`
+  if (!markdownAlternate) {
+    problems.push(`${page}: no markdown alternate link`)
+  } else if (!markdownAlternate.endsWith(expectedMarkdown)) {
+    problems.push(
+      `${page}: markdown alternate is ${markdownAlternate}, expected it to end with ${expectedMarkdown}`,
+    )
+  }
+
   for (const mailto of html.matchAll(/href="mailto:[^"]*"/g)) {
     const open = html.lastIndexOf("<!--email_off-->", mailto.index)
     const close = html.lastIndexOf("<!--/email_off-->", mailto.index)

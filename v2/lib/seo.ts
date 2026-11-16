@@ -63,6 +63,15 @@ export interface PageSeo {
   twitterCard?: "summary" | "summary_large_image"
 }
 
+/**
+ * The markdown representation at its own address. Content negotiation cannot be
+ * relied on through a cache that keys on the URL, because the HTML response
+ * carries no `Vary: Accept` that Next lets the app set.
+ */
+export function markdownAlternate(path: string): string {
+  return path === "/" ? "/index.md" : `${path}.md`
+}
+
 export function pageMetadata(seo: PageSeo): Metadata {
   const title = seo.bareTitle
     ? clip(seo.title, TITLE_MAX)
@@ -75,7 +84,7 @@ export function pageMetadata(seo: PageSeo): Metadata {
     description,
     alternates: {
       canonical: seo.path,
-      types: seo.alternates ?? { "text/markdown": seo.path },
+      types: seo.alternates ?? { "text/markdown": markdownAlternate(seo.path) },
     },
     openGraph: {
       title,

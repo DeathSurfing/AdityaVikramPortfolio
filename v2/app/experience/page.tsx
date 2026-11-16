@@ -15,7 +15,7 @@ export const metadata = pageMetadata({
     .join(", ")}.`,
   path: "/experience",
   alternates: {
-    "text/markdown": "/experience",
+    "text/markdown": "/experience.md",
     "application/json": "/api/experience",
   },
 })

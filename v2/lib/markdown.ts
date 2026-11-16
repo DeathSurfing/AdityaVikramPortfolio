@@ -285,6 +285,7 @@ ${contactMarkdown()}
 
 ## Optional
 
+- [Markdown twins](${profile.url}/index.md): every page above also answers at its own URL with .md appended, which a cache cannot confuse with the HTML
 - [Full corpus](${profile.url}/llms-full.txt): every page's content in one file
 - [Sitemap](${profile.url}/sitemap.xml): all indexable URLs
 - [Experience JSON](${profile.url}/api/experience): work history as JSON

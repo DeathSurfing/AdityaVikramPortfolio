@@ -40,7 +40,7 @@ export const siteMetadata: Metadata = {
     canonical: '/',
     types: {
       'application/rss+xml': '/feed.xml',
-      'text/markdown': '/',
+      'text/markdown': '/index.md',
     },
   },
 

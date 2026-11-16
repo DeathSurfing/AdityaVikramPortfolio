@@ -35,6 +35,14 @@ export const config = {
     "/experience",
     "/llms.txt",
     "/llms-full.txt",
+    "/index.md",
+    "/blog.md",
+    "/blog/:slug.md",
+    "/about.md",
+    "/resume.md",
+    "/projects.md",
+    "/projects/:slug.md",
+    "/experience.md",
   ],
 }
 
@@ -63,8 +71,14 @@ function textResponse(body: string): NextResponse {
 
 export function proxy(request: NextRequest) {
   const accept = request.headers.get("accept") ?? ""
-  const wantsMarkdown = accept.includes("text/markdown")
   const path = request.nextUrl.pathname
+
+  // A `.md` suffix asks for the same representation as `Accept: text/markdown`,
+  // at an address of its own, so a cache keyed on the URL cannot hand HTML to an
+  // agent. Content negotiation stays for clients that cannot pick a URL.
+  const suffixMarkdown = path.endsWith(".md")
+  const markdownPath = suffixMarkdown ? (path === "/index.md" ? "/" : path.slice(0, -3)) : path
+  const wantsMarkdown = suffixMarkdown || accept.includes("text/markdown")
 
   // llms.txt is plain text by convention, served regardless of Accept.
   if (path === "/llms.txt") return textResponse(llmsTxt())
@@ -72,22 +86,22 @@ export function proxy(request: NextRequest) {
 
   if (!wantsMarkdown) return NextResponse.next()
 
-  if (path === "/") return markdownResponse(homeMarkdown())
-  if (path === "/about") return markdownResponse(aboutMarkdown())
-  if (path === "/blog") return markdownResponse(blogIndexMarkdown())
-  if (path === "/resume") return markdownResponse(resumeMarkdown())
-  if (path === "/projects") return markdownResponse(projectsIndexMarkdown())
-  if (path === "/experience") return markdownResponse(experiencePageMarkdown())
+  if (markdownPath === "/") return markdownResponse(homeMarkdown())
+  if (markdownPath === "/about") return markdownResponse(aboutMarkdown())
+  if (markdownPath === "/blog") return markdownResponse(blogIndexMarkdown())
+  if (markdownPath === "/resume") return markdownResponse(resumeMarkdown())
+  if (markdownPath === "/projects") return markdownResponse(projectsIndexMarkdown())
+  if (markdownPath === "/experience") return markdownResponse(experiencePageMarkdown())
 
   const projectPrefix = "/projects/"
   if (path.startsWith(projectPrefix)) {
-    const body = projectMarkdown(path.slice(projectPrefix.length))
+    const body = projectMarkdown(markdownPath.slice(projectPrefix.length))
     if (body) return markdownResponse(body)
   }
 
   const postPrefix = "/blog/"
   if (path.startsWith(postPrefix)) {
-    const body = postMarkdown(path.slice(postPrefix.length))
+    const body = postMarkdown(markdownPath.slice(postPrefix.length))
     if (body) return markdownResponse(body)
   }
 

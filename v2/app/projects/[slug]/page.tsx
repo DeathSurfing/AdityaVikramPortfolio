@@ -94,7 +94,7 @@ export default async function ProjectPage({ params }: PageProps) {
                 </a>
               )}
               <a
-                href={`/projects/${project.slug}`}
+                href={`/projects/${project.slug}.md`}
                 type="text/markdown"
                 className="action-link"
               >
