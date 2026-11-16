@@ -24,11 +24,13 @@ export const siteConfig = {
   description: profile.shortBio,
 };
 
+// Home is the only page whose metadata comes from here; every other route calls
+// pageMetadata in lib/seo.ts. The social titles repeat this string because the
+// headline it used to use runs past 60 characters.
+const homeTitle = `${profile.name} | Full Stack & ML Engineer`;
+
 export const siteMetadata: Metadata = {
-  // No title template: lib/seo.ts builds each page's title, including the brand
-  // suffix, so the 60-character budget is computed in one place. Home is the
-  // only page that takes this default.
-  title: `${profile.name} | Full Stack & ML Engineer`,
+  title: homeTitle,
   description: profile.shortBio,
 
   applicationName: `${profile.name} Portfolio`,
@@ -67,7 +69,7 @@ export const siteMetadata: Metadata = {
   publisher: profile.name,
 
   openGraph: {
-    title: profile.headline,
+    title: homeTitle,
     description: profile.shortBio,
     url: profile.url,
     siteName: profile.name,
@@ -85,7 +87,7 @@ export const siteMetadata: Metadata = {
 
   twitter: {
     card: 'summary_large_image',
-    title: profile.headline,
+    title: homeTitle,
     description: profile.shortBio,
     images: ['/opengraph-image'],
   },

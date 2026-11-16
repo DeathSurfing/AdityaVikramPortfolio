@@ -8,8 +8,15 @@
 import fs from "node:fs"
 import path from "node:path"
 
+const ORIGIN = "https://adityavikram.dev"
+
 const TITLE_MAX = 60
 const DESCRIPTION_MAX = 160
+// Pages that are server-rendered on demand have no HTML here, so the walk
+// cannot read their tags. Listing them keeps the gap visible: a new dynamic page
+// fails this check until someone either prerenders it or adds it with a reason.
+const DYNAMIC_PAGES = new Map([["/blog", "renders on demand because tag filtering reads searchParams"]])
+
 const REQUIRED_OG = [
   "og:title",
   "og:description",
@@ -69,10 +76,19 @@ const pages = walk(appDir).filter((file) => {
   return name !== "404.html" && name !== "500.html" && !name.startsWith("_")
 })
 
+function expectedPath(file) {
+  const route = `/${path.relative(appDir, file).replace(/\.html$/, "")}`
+  return route.replace(/\/index$/, "") || "/"
+}
+
+const checked = new Set()
+
 for (const file of pages) {
-  const page = `/${path.relative(appDir, file).replace(/\.html$/, "")}`.replace(/\/index$/, "/")
+  const page = expectedPath(file)
+  checked.add(page)
   const html = fs.readFileSync(file, "utf8")
   const tags = metaTags(html)
+  const expectedUrl = page === "/" ? ORIGIN : `${ORIGIN}${page}`
 
   const title = /<title>([\s\S]*?)<\/title>/.exec(html)?.[1]
   if (!title) {
@@ -100,7 +116,31 @@ for (const file of pages) {
   }
 
   const canonical = /<link\s+rel="canonical"\s+href="([^"]+)"/.exec(html)?.[1]
-  if (!canonical) problems.push(`${page}: no canonical link`)
+  if (!canonical) {
+    problems.push(`${page}: no canonical link`)
+  } else if (canonical !== expectedUrl) {
+    problems.push(`${page}: canonical is ${canonical}, expected ${expectedUrl}`)
+  }
+
+  const ogUrl = tags.get("og:url")
+  if (ogUrl && ogUrl !== expectedUrl) {
+    problems.push(`${page}: og:url is ${ogUrl}, expected ${expectedUrl}`)
+  }
+}
+
+const manifestPath = path.join(process.cwd(), ".next", "server", "app-paths-manifest.json")
+if (fs.existsSync(manifestPath)) {
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"))
+  for (const key of Object.keys(manifest)) {
+    if (!key.endsWith("/page") || key.includes("[") || key.includes("/api/") || key.includes("/_")) continue
+    const route = key.replace(/\/page$/, "") || "/"
+    if (checked.has(route) || DYNAMIC_PAGES.has(route)) continue
+    problems.push(`${route}: no prerendered HTML and not listed in DYNAMIC_PAGES, so its tags are unchecked`)
+  }
+}
+
+for (const route of DYNAMIC_PAGES.keys()) {
+  if (!route.startsWith("/")) problems.push(`${route}: DYNAMIC_PAGES keys are root-relative paths`)
 }
 
 if (problems.length > 0) {
@@ -109,4 +149,8 @@ if (problems.length > 0) {
   process.exit(1)
 }
 
-console.log(`check-seo: ${pages.length} pages pass title, description, Open Graph, and canonical checks`)
+const skipped = [...DYNAMIC_PAGES.keys()].join(", ")
+console.log(
+  `check-seo: ${pages.length} pages pass title, description, Open Graph, and URL checks` +
+    (skipped ? `; not prerendered: ${skipped}` : ""),
+)
