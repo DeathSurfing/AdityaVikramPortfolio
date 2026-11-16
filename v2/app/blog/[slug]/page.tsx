@@ -15,6 +15,7 @@ import AuthorCard from "@/components/blog/AuthorCard"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 import { getPostBySlug, getRelatedPosts } from "@/lib/blog"
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/schema"
+import { pageMetadata } from "@/lib/seo"
 import { plainHeading, slugifyHeading } from "@/lib/slug"
 import { profile } from "@/data/profile"
 import { siteConfig } from "@/data/site"
@@ -45,40 +46,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!post) return {}
 
-  return {
-    title: post.title,
+  return pageMetadata({
+    title: post.seoTitle ?? post.title,
     description: post.description,
-    alternates: {
-      canonical: `/blog/${slug}`,
-      types: {
-        "text/markdown": `/blog/${slug}`,
-      },
-    },
-    openGraph: {
-      title: `${post.title} | ${profile.name}`,
-      description: post.description,
-      type: "article",
-      publishedTime: post.date,
-      modifiedTime: post.updated || post.date,
-      authors: [post.author],
-      url: `${siteConfig.url}/blog/${slug}`,
-      images: post.coverImage
-        ? [
-            {
-              url: post.coverImage,
-              width: post.coverWidth ?? 1200,
-              height: post.coverHeight ?? 630,
-            },
-          ]
-        : undefined,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: post.title,
-      description: post.description,
-      images: post.coverImage ? [post.coverImage] : undefined,
-    },
-  }
+    path: `/blog/${slug}`,
+    type: "article",
+    bareTitle: true,
+    publishedTime: post.date,
+    modifiedTime: post.updated || post.date,
+    authors: [post.author],
+    image: post.coverImage
+      ? {
+          url: post.coverImage,
+          width: post.coverWidth ?? 1200,
+          height: post.coverHeight ?? 630,
+          alt: post.title,
+        }
+      : undefined,
+  })
 }
 
 export default async function BlogPostPage({ params }: PageProps) {

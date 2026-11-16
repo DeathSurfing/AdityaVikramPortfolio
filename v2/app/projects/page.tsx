@@ -1,22 +1,17 @@
 import Link from "next/link"
-import type { Metadata } from "next"
 
 import { projects } from "@/data/projects"
 import { profile } from "@/data/profile"
 import { projectsIndexJsonLd } from "@/lib/schema"
+import { pageMetadata } from "@/lib/seo"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 import ProjectCard from "@/components/identity/ProjectCard"
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: `Projects`,
-  description: `Open source tools and products by ${profile.name}: ${projects
-    .map((p) => p.name)
-    .join(", ")}.`,
-  alternates: {
-    canonical: "/projects",
-    types: { "text/markdown": "/projects" },
-  },
-}
+  description: `Open source tools and products by ${profile.name}: Rust and TypeScript libraries, AI agents, and self-hosted infrastructure projects.`,
+  path: "/projects",
+})
 
 export default function ProjectsPage() {
   const featured = projects.filter((project) => Boolean(project.image))

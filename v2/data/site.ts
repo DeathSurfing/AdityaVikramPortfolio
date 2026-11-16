@@ -25,10 +25,10 @@ export const siteConfig = {
 };
 
 export const siteMetadata: Metadata = {
-  title: {
-    default: profile.headline,
-    template: `%s | ${profile.name}`,
-  },
+  // No title template: lib/seo.ts builds each page's title, including the brand
+  // suffix, so the 60-character budget is computed in one place. Home is the
+  // only page that takes this default.
+  title: `${profile.name} | Full Stack & ML Engineer`,
   description: profile.shortBio,
 
   applicationName: `${profile.name} Portfolio`,

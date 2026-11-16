@@ -1,4 +1,3 @@
-import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 
@@ -9,37 +8,16 @@ import { profile } from "@/data/profile"
 import { stackSummary } from "@/data/identity"
 import { getAllPosts } from "@/lib/blog"
 import { profilePageJsonLd } from "@/lib/schema"
+import { pageMetadata } from "@/lib/seo"
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "About",
   description: profile.shortBio,
-  alternates: {
-    canonical: "/about",
-    types: {
-      "text/markdown": "/about",
-    },
-  },
-  openGraph: {
-    title: `About ${profile.name}`,
-    description: profile.shortBio,
-    url: `${profile.url}/about`,
-    type: "profile",
-    images: [
-      {
-        url: profile.image,
-        width: 256,
-        height: 256,
-        alt: profile.name,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary",
-    title: `About ${profile.name}`,
-    description: profile.shortBio,
-    images: [profile.image],
-  },
-}
+  path: "/about",
+  type: "profile",
+  image: { url: profile.image, width: 256, height: 256, alt: profile.name },
+  twitterCard: "summary",
+})
 
 const elsewhere = [
   { label: "GitHub", href: profile.accounts.github },

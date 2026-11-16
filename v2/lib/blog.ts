@@ -18,6 +18,8 @@ export function getLatestPostDate(): Date {
 export interface BlogPost {
   slug: string
   title: string
+  /** Search-result title, for posts whose editorial title exceeds 60 chars. */
+  seoTitle?: string
   description: string
   date: string
   updated?: string
@@ -48,6 +50,7 @@ export function getAllPosts(): BlogPost[] {
       return {
         slug,
         title: data.title || slug,
+        seoTitle: data.seoTitle || undefined,
         description: data.description || "",
         date: data.date || "",
         updated: data.updated || undefined,

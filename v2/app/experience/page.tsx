@@ -1,26 +1,24 @@
 import Link from "next/link"
-import type { Metadata } from "next"
 
 import { experiences } from "@/data/identity"
 import { skillCategories } from "@/data/skills"
 import { profile } from "@/data/profile"
 import { experienceJsonLd } from "@/lib/schema"
+import { pageMetadata } from "@/lib/seo"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 import { Section } from "@/components/identity/Section"
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Experience",
   description: `Work experience of ${profile.name}: ${experiences
-    .map((exp) => `${exp.role} at ${exp.company}`)
+    .map((exp) => exp.role)
     .join(", ")}.`,
+  path: "/experience",
   alternates: {
-    canonical: "/experience",
-    types: {
-      "text/markdown": "/experience",
-      "application/json": "/api/experience",
-    },
+    "text/markdown": "/experience",
+    "application/json": "/api/experience",
   },
-}
+})
 
 export default function ExperiencePage() {
   return (

@@ -4,8 +4,8 @@ import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 
 import { getProject, projects } from "@/data/projects"
-import { profile } from "@/data/profile"
-import { projectJsonLd } from "@/lib/schema"
+import { projectPageJsonLd } from "@/lib/schema"
+import { pageMetadata } from "@/lib/seo"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 
 interface PageProps {
@@ -21,20 +21,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const project = getProject(slug)
   if (!project) return {}
 
-  return {
+  return pageMetadata({
     title: project.name,
     description: project.description,
-    alternates: {
-      canonical: `/projects/${project.slug}`,
-      types: { "text/markdown": `/projects/${project.slug}` },
-    },
-    openGraph: {
-      title: `${project.name} | ${profile.alternateNames[0]}`,
-      description: project.description,
-      type: "article",
-      url: `${profile.url}/projects/${project.slug}`,
-    },
-  }
+    path: `/projects/${project.slug}`,
+    image: project.image ? { url: project.image, alt: project.name } : undefined,
+  })
 }
 
 export default async function ProjectPage({ params }: PageProps) {
@@ -46,7 +38,7 @@ export default async function ProjectPage({ params }: PageProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(projectJsonLd(project)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(projectPageJsonLd(project)) }}
       />
       <main id="main" className="page-main">
         <div className="shell page-content">

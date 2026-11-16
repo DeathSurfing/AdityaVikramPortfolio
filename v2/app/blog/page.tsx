@@ -1,22 +1,16 @@
 import Link from "next/link"
-import type { Metadata } from "next"
 
 import { getAllPosts } from "@/lib/blog"
 import { blogDescription } from "@/data/site"
 import { profile } from "@/data/profile"
+import { pageMetadata } from "@/lib/seo"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Blog",
   description: blogDescription,
-  alternates: {
-    canonical: "/blog",
-  },
-  openGraph: {
-    title: `Blog | ${profile.name}`,
-    description: blogDescription,
-  },
-}
+  path: "/blog",
+})
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
