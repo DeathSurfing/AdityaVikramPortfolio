@@ -28,11 +28,13 @@ export const bioParagraphs: BioSegment[][] = [
     },
     { text: 'LexContra', href: 'https://tech.lexcontra.com/' },
     {
-      text: ", a corporate law practice, and run a web agency on retainer-based pricing. I'm also DPO certified, which lets me work across privacy engineering and legal compliance.",
+      text: ", a corporate law practice, and run Tech by LexContra, the studio and managed hosting agency under it. I'm also a certified data protection officer (CDPO, DPO Club, July 2026), which lets me work across privacy engineering and legal compliance.",
     },
   ],
   [
-    { text: 'At Woxsen University I served as Technical Secretary of the Student Council' },
+    {
+      text: 'I study Computer Science (AI & ML) at Woxsen University, 2024 to 2028, where I served as Technical Secretary of the Student Council',
+    },
     {
       text: ', building platforms for 600+ core student users and supporting council events that reached 2,000+ across 10+ organisations, while migrating campus infrastructure in-house. Previously I interned at the Woxsen AI Research Center, contributing to a production ERP platform used by 6,000+ users.',
     },
@@ -43,7 +45,7 @@ export const bioParagraphs: BioSegment[][] = [
     },
     { text: 'featrs', href: 'https://github.com/featrs/featrs' },
     {
-      text: ', a Polars-native feature engineering library for Rust. I also run a bare-metal K3s cluster on Raspberry Pis and recycled hardware. The through-line is systems I can operate end to end: the model, the service, and the machine it runs on.',
+      text: ', a Polars-native feature engineering library for Rust, and send fixes to projects I depend on: a merged correction to the Burn deep learning framework\'s cosine annealing schedule, plus patches to exo and stremio-core. I also run a bare-metal K3s cluster on Raspberry Pis and recycled hardware. The through-line is systems I can operate end to end: the model, the service, and the machine it runs on.',
     },
   ],
 ];

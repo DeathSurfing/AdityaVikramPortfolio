@@ -44,6 +44,7 @@ export const projects: Project[] = [
     technologies: ['Rust', 'Polars', 'Data Engineering', 'Machine Learning'],
     repository: 'https://github.com/featrs/featrs',
     highlights: [
+      '74 stars, 70 forks, and 579 crates.io downloads across 28 releases, with 22 contributors outside the core author (December 2026).',
       'Published on crates.io with docs, examples, and integration tests.',
       'Polars-native scalers, encoders, imputers, and feature selectors that preserve column names.',
       'CI runs on every change; releases are semantically versioned.',
@@ -86,12 +87,13 @@ export const projects: Project[] = [
     slug: 'essetai',
     name: 'EssetAI',
     description:
-      'AI website builder that generates complete sites from Google Maps business links - Next.js 16, React 19, and TypeScript.',
+      'AI website builder that generates complete sites from Google Maps business links - Next.js 16, React 19, and TypeScript. 2nd place at the Tensor V2.0 hackathon, February 2026.',
     status: 'building',
     type: 'product',
     technologies: ['Next.js', 'TypeScript', 'AI', 'React', 'Tailwind'],
     repository: 'https://github.com/DeathSurfing/EssetAI',
     highlights: [
+      '2nd place at Tensor V2.0, a 24-hour hackathon at Udhgam Tech Fest, Woxsen University, February 2026, with an INR 25,000 prize.',
       'Turns a Google Maps business link into a production-ready site blueprint with Next.js, TypeScript, and the AI SDK.',
       'Streams structured AI output with concurrent prompt editing, quality scoring, and live preview on a Convex pipeline.',
     ],
