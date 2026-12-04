@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 
+import { pageCacheControl } from "@/lib/cache"
 import {
   aboutMarkdown,
   blogIndexMarkdown,
@@ -53,13 +54,6 @@ export const config = {
 function approxTokens(text: string): number {
   return Math.ceil(text.length / 4)
 }
-
-// A deploy replaces every page at once. Next marks prerendered HTML
-// `s-maxage=31536000`, so the edge kept serving the previous build for a year
-// and a rebuild on the host never reached readers. Revalidate within a minute
-// instead. Fingerprinted files under /_next/static keep their long cache and
-// are not matched here.
-const pageCacheControl = "public, max-age=0, s-maxage=60, must-revalidate"
 
 function markdownResponse(body: string): NextResponse {
   return new NextResponse(body, {

@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
+import { pageCacheControl } from "./lib/cache";
 import permanentRedirects from "./data/redirects.json";
 
 const nextConfig: NextConfig = {
@@ -42,6 +43,14 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Routes outside the proxy matcher that Next still marks
+      // `s-maxage=31536000`. They change with the content like every page does.
+      ...["/feed.xml", "/openapi.json", "/.well-known/api-catalog"].map(
+        (source) => ({
+          source,
+          headers: [{ key: "Cache-Control", value: pageCacheControl }],
+        }),
+      ),
     ];
   },
   images: {
