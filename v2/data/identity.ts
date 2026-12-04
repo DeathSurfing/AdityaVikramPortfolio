@@ -24,11 +24,11 @@ export const heroCopy = {
 export const bioParagraphs: BioSegment[][] = [
   [
     {
-      text: "I build open source tools and digital products, from Rust libraries to web platforms with Next.js and TypeScript. I'm also the founder of ",
+      text: "I build open source tools and digital products, from Rust libraries to web platforms with Next.js and TypeScript. I'm the founder of ",
     },
     { text: 'LexContra', href: 'https://tech.lexcontra.com/' },
     {
-      text: ", a corporate law practice, and run Tech by LexContra, the studio and managed hosting agency under it. I'm also a certified data protection officer (CDPO, DPO Club, July 2026), which lets me work across privacy engineering and legal compliance.",
+      text: ", a corporate law practice, and I run its tech arm, Tech by LexContra, a studio and managed hosting agency. I'm a certified data protection officer (CDPO, DPO Club, July 2026), which lets me work across privacy engineering and legal compliance.",
     },
   ],
   [
