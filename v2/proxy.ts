@@ -54,6 +54,13 @@ function approxTokens(text: string): number {
   return Math.ceil(text.length / 4)
 }
 
+// A deploy replaces every page at once. Next marks prerendered HTML
+// `s-maxage=31536000`, so the edge kept serving the previous build for a year
+// and a rebuild on the host never reached readers. Revalidate within a minute
+// instead. Fingerprinted files under /_next/static keep their long cache and
+// are not matched here.
+const pageCacheControl = "public, max-age=0, s-maxage=60, must-revalidate"
+
 function markdownResponse(body: string): NextResponse {
   return new NextResponse(body, {
     headers: {
@@ -62,13 +69,18 @@ function markdownResponse(body: string): NextResponse {
       // Without this, an edge cache can key on URL alone and hand cached HTML
       // to an agent (or markdown to a browser).
       Vary: "Accept",
+      "Cache-Control": pageCacheControl,
     },
   })
 }
 
 function textResponse(body: string): NextResponse {
   return new NextResponse(body, {
-    headers: { "Content-Type": "text/plain; charset=utf-8", Vary: "Accept" },
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      Vary: "Accept",
+      "Cache-Control": pageCacheControl,
+    },
   })
 }
 
@@ -87,7 +99,11 @@ export function proxy(request: NextRequest) {
   if (path === "/llms.txt") return textResponse(llmsTxt())
   if (path === "/llms-full.txt") return textResponse(llmsFullTxt())
 
-  if (!wantsMarkdown) return NextResponse.next()
+  if (!wantsMarkdown) {
+    const response = NextResponse.next()
+    response.headers.set("Cache-Control", pageCacheControl)
+    return response
+  }
 
   if (markdownPath === "/") return markdownResponse(homeMarkdown())
   if (markdownPath === "/about") return markdownResponse(aboutMarkdown())
