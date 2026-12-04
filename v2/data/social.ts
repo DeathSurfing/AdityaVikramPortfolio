@@ -5,6 +5,8 @@ import {
   FileTextIcon,
   GlobeIcon,
   ReaderIcon,
+  InstagramLogoIcon,
+  VideoIcon,
 } from '@radix-ui/react-icons';
 
 import { profile } from './profile';
@@ -44,6 +46,21 @@ export const socialLinks: SocialLink[] = [
     icon: GlobeIcon,
     url: profile.accounts.huggingface,
     color: 'bg-[#FFD21E]',
+    category: 'professional',
+  },
+  // Radix ships no YouTube mark, so the film-strip icon carries the label.
+  {
+    name: 'YouTube',
+    icon: VideoIcon,
+    url: profile.accounts.youtube,
+    color: 'bg-[#FF0000]',
+    category: 'professional',
+  },
+  {
+    name: 'Instagram',
+    icon: InstagramLogoIcon,
+    url: profile.accounts.instagram,
+    color: 'bg-[#E4405F]',
     category: 'professional',
   },
   {

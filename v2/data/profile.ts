@@ -7,6 +7,8 @@ const accounts = {
   linkedin: 'https://www.linkedin.com/in/aditya-vikram-mahendru/',
   substack: 'https://substack.com/@adityavikramdev',
   huggingface: 'https://huggingface.co/DeathSurfing',
+  youtube: 'https://www.youtube.com/@VikramMahendru',
+  instagram: 'https://www.instagram.com/vikk.sty/',
 } as const;
 
 export const profile = {
@@ -21,7 +23,7 @@ export const profile = {
 
   url: 'https://adityavikram.dev',
   image: '/AdityaVikram.webp',
-  updated: '2026-11-03',
+  updated: '2026-12-04',
   email: 'jobs.aditya.vikram.mahendru@gmail.com',
 
   location: {
@@ -58,6 +60,8 @@ export const profile = {
     accounts.linkedin,
     accounts.substack,
     accounts.huggingface,
+    accounts.youtube,
+    accounts.instagram,
   ],
 
   // Employer / project entities the person is tied to.

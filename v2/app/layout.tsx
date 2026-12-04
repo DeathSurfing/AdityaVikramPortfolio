@@ -32,6 +32,8 @@ const socialItems = [
   { label: "GitHub", link: profile.accounts.github },
   { label: "Substack", link: profile.accounts.substack },
   { label: "Hugging Face", link: profile.accounts.huggingface },
+  { label: "YouTube", link: profile.accounts.youtube },
+  { label: "Instagram", link: profile.accounts.instagram },
 ];
 
 const instrumentSerif = Instrument_Serif({

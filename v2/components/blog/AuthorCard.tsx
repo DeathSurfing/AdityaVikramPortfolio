@@ -11,6 +11,8 @@ const accounts = [
   { label: "linkedin", href: profile.accounts.linkedin },
   { label: "substack", href: profile.accounts.substack },
   { label: "hugging face", href: profile.accounts.huggingface },
+  { label: "youtube", href: profile.accounts.youtube },
+  { label: "instagram", href: profile.accounts.instagram },
 ]
 
 export default function AuthorCard() {

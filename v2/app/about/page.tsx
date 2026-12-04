@@ -25,6 +25,8 @@ const elsewhere = [
   { label: "LinkedIn", href: profile.accounts.linkedin },
   { label: "Substack", href: profile.accounts.substack },
   { label: "Hugging Face", href: profile.accounts.huggingface },
+  { label: "YouTube", href: profile.accounts.youtube },
+  { label: "Instagram", href: profile.accounts.instagram },
   { label: "Email", href: `mailto:${profile.email}` },
   { label: "Resume", href: "/resume" },
 ]

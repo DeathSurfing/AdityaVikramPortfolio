@@ -92,6 +92,8 @@ function contactMarkdown(): string {
 - LinkedIn: ${profile.accounts.linkedin}
 - Substack: ${profile.accounts.substack}
 - Hugging Face: ${profile.accounts.huggingface}
+- YouTube: ${profile.accounts.youtube}
+- Instagram: ${profile.accounts.instagram}
 - About: ${siteConfig.url}/about
 - Resume (PDF): ${siteConfig.url}/resume`
 }
