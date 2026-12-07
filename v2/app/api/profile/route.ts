@@ -1,7 +1,7 @@
 import { profile } from "@/data/profile"
 import { skillCategories } from "@/data/skills"
 import { experiences } from "@/data/identity"
-import { projects } from "@/data/projects"
+import { projectApiRecord, projects } from "@/data/projects"
 import { getAllPosts } from "@/lib/blog"
 
 export const dynamic = "force-static"
@@ -23,14 +23,11 @@ export function GET() {
     accounts: profile.accounts,
     sameAs: profile.sameAs,
     affiliations: profile.affiliations,
+    education: profile.education,
+    certifications: profile.certifications,
     experience: experiences,
     skills: skillCategories,
-    projects: projects.map((p) => ({
-      slug: p.slug,
-      name: p.name,
-      status: p.status,
-      url: `${profile.url}/projects/${p.slug}`,
-    })),
+    projects: projects.map(projectApiRecord),
     writing: getAllPosts().map((p) => ({
       slug: p.slug,
       title: p.title,

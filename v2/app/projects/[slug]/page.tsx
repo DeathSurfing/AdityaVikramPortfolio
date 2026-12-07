@@ -3,7 +3,8 @@ import Image from "next/image"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 
-import { getProject, projects } from "@/data/projects"
+import { getProject, projectClaims, projects } from "@/data/projects"
+import { profile } from "@/data/profile"
 import { projectPageJsonLd } from "@/lib/schema"
 import { pageMetadata } from "@/lib/seo"
 import IdentityFooter from "@/components/identity/IdentityFooter"
@@ -33,6 +34,7 @@ export default async function ProjectPage({ params }: PageProps) {
   const { slug } = await params
   const project = getProject(slug)
   if (!project) notFound()
+  const claims = projectClaims(project)
 
   return (
     <>
@@ -60,6 +62,14 @@ export default async function ProjectPage({ params }: PageProps) {
               <Link href="/" className="link-underline text-foreground">
                 {project.author.name}
               </Link>
+            </p>
+            <p className="text-body leading-body text-muted-foreground">
+              <strong className="text-foreground">Contribution:</strong> {project.contribution}{" "}
+              <strong className="text-foreground">Collaboration:</strong>{" "}
+              {project.collaboration === "unspecified"
+                ? "not specified in the available project sources."
+                : project.collaboration}{" "}
+              <strong className="text-foreground">Status:</strong> {project.status.replaceAll("-", " ")}
             </p>
 
             <nav className="link-row" aria-label="Project links">
@@ -120,12 +130,24 @@ export default async function ProjectPage({ params }: PageProps) {
               <section className="flex flex-col gap-4">
                 <h2 className="eyebrow">Details</h2>
                 <ul className="flex flex-col gap-3">
-                  {project.highlights.map((highlight) => (
-                    <li
-                      key={highlight}
-                      className="text-body leading-body text-muted-foreground"
-                    >
-                      {highlight}
+                {claims.map(({ claim, sources }) => (
+                    <li key={claim} className="text-body leading-body text-muted-foreground">
+                      {claim}
+                      {sources.length > 0 && (
+                        <span className="ml-2 inline-flex flex-wrap gap-x-3 text-xs">
+                          {sources.map((source) => (
+                            <a
+                              key={`${source.label}-${source.url}`}
+                              href={source.url}
+                              target={source.url.startsWith(profile.url) ? undefined : "_blank"}
+                              rel={source.url.startsWith(profile.url) ? undefined : "noopener noreferrer"}
+                              className="link-underline text-foreground"
+                            >
+                              source: {source.label}
+                            </a>
+                          ))}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

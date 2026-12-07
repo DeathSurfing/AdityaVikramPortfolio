@@ -1,4 +1,4 @@
-import { getProject, projects } from "@/data/projects"
+import { getProject, projectApiRecord, projects } from "@/data/projects"
 import { profile } from "@/data/profile"
 import { projectJsonLd } from "@/lib/schema"
 
@@ -19,8 +19,7 @@ export async function GET(
   }
 
   return Response.json({
-    ...project,
-    url: `${profile.url}/projects/${project.slug}`,
+    ...projectApiRecord(project),
     markdownUrl: `${profile.url}/projects/${project.slug}.md`,
     jsonLd: projectJsonLd(project),
   })

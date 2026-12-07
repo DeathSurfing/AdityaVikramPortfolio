@@ -17,7 +17,7 @@ export interface ApiEndpoint {
   method: 'get'
   summary: string
   description: string
-  tag: 'profile' | 'projects' | 'experience' | 'activity'
+  tag: 'profile' | 'projects' | 'experience' | 'activity' | 'education'
   // Query parameters, if any.
   params?: {
     name: string
@@ -39,7 +39,7 @@ export const apiEndpoints: ApiEndpoint[] = [
     tag: 'profile',
     summary: 'Profile',
     description:
-      'The full profile as JSON: identity, location, job titles, known topics, external profiles, work history, skills, projects, and writing.',
+      'The canonical profile as JSON, including full project records, education, certifications, work history, skills, and writing.',
   },
   {
     path: '/api/projects',
@@ -47,7 +47,7 @@ export const apiEndpoints: ApiEndpoint[] = [
     tag: 'projects',
     summary: 'List projects',
     description:
-      'Every project with status, technologies, repository and live URLs, and the canonical page for each.',
+      'Every canonical project with normalized status and links, contribution and collaboration attribution, and source links for claims.',
   },
   {
     path: '/api/projects/{slug}',
@@ -72,6 +72,14 @@ export const apiEndpoints: ApiEndpoint[] = [
       'Work history with ISO 8601 start and end dates. Roles that are current omit endDate.',
   },
   {
+    path: '/api/education',
+    method: 'get',
+    tag: 'education',
+    summary: 'Education and certifications',
+    description:
+      'Public education and certification records in structured JSON.',
+  },
+  {
     path: '/api/contributions',
     method: 'get',
     tag: 'activity',
@@ -87,6 +95,7 @@ export const apiTags = [
   { name: 'projects', description: 'Open source and product work' },
   { name: 'experience', description: 'Work history' },
   { name: 'activity', description: 'Live activity signals' },
+  { name: 'education', description: 'Education and certifications' },
 ]
 
 export const openApiUrl = `${profile.url}/openapi.json`

@@ -2,7 +2,7 @@ import { skillCategories } from "@/data/skills"
 import { hire } from "@/data/hire"
 import { bioParagraphs, experiences, metricNotes, stackSummary } from "@/data/identity"
 import { profile } from "@/data/profile"
-import { getProject, projects, type Project } from "@/data/projects"
+import { getProject, projectClaims, projects, type Project } from "@/data/projects"
 import { getAllPosts, getPostBody, getPostBySlug, getRelatedPosts } from "@/lib/blog"
 import { blogDescription, siteConfig } from "@/data/site"
 
@@ -196,16 +196,19 @@ Source: ${siteConfig.url}/hire
 export function projectMarkdown(slug: string): string | null {
   const project = getProject(slug)
   if (!project) return null
+  const claims = projectClaims(project)
 
   const highlights =
     project.highlights && project.highlights.length > 0
-      ? `\n## Details\n\n${project.highlights.map((h) => `- ${h}`).join("\n")}\n`
+      ? `\n## Details\n\n${project.highlights.map((claim, index) => `- ${claim} [source](${claims[index]?.sources[0]?.url ?? `${siteConfig.url}/projects/${project.slug}`})`).join("\n")}\n`
       : ""
 
   return `# ${project.name}
 
 ${project.description}
 ${highlights}
+- Contribution: ${project.contribution}
+- Collaboration: ${project.collaboration}
 - Status: ${project.status}
 - Type: ${project.type}
 - Technologies: ${project.technologies.join(", ")}

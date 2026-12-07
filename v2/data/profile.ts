@@ -69,4 +69,22 @@ export const profile = {
     { name: 'LexContra', url: 'https://tech.lexcontra.com/' },
     { name: 'featrs', url: 'https://github.com/featrs/featrs' },
   ],
+
+  education: [
+    {
+      institution: 'Woxsen University',
+      field: 'Computer Science (AI & ML)',
+      startDate: '2024',
+      endDate: '2028',
+      status: 'in-progress',
+    },
+  ],
+
+  certifications: [
+    {
+      name: 'Certified Data Protection Officer (CDPO)',
+      issuer: 'DPO Club',
+      dateAwarded: '2026-07',
+    },
+  ],
 } as const;
