@@ -105,12 +105,12 @@ export default async function ProjectPage({ params }: PageProps) {
               )}
               {project.dataset && (
                 <a href={project.dataset} target="_blank" rel="noopener noreferrer" className="action-link">
-                  dataset <span className="arrow" aria-hidden>â†—</span>
+                  dataset <span className="arrow" aria-hidden>↗</span>
                 </a>
               )}
               {project.modelCard && (
                 <a href={project.modelCard} target="_blank" rel="noopener noreferrer" className="action-link">
-                  model card <span className="arrow" aria-hidden>â†—</span>
+                  model card <span className="arrow" aria-hidden>↗</span>
                 </a>
               )}
               <a
