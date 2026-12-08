@@ -14,8 +14,14 @@ export const metadata = pageMetadata({
 })
 
 export default function ProjectsPage() {
-  const featured = projects.filter((project) => Boolean(project.image))
-  const remaining = projects.filter((project) => !project.image)
+  const featuredSlugs = new Set([
+    "indian-offence-classification",
+    "askline",
+    "siela-bot",
+    "autofeat",
+  ])
+  const featured = projects.filter((project) => featuredSlugs.has(project.slug))
+  const remaining = projects.filter((project) => !featuredSlugs.has(project.slug))
 
   return (
     <>
