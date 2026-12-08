@@ -23,6 +23,8 @@ export function projectLinks(project: Project): string {
     project.live && `[live](${project.live})`,
     project.repository && `[repository](${project.repository})`,
     project.registry && `[registry](${project.registry})`,
+    project.dataset && `[dataset](${project.dataset})`,
+    project.modelCard && `[model card](${project.modelCard})`,
   ].filter(Boolean)
 
   return links.length > 0 ? ` Links: ${links.join(", ")}` : ""
@@ -213,6 +215,7 @@ ${highlights}
 - Type: ${project.type}
 - Technologies: ${project.technologies.join(", ")}
 ${project.live ? `- Live: ${project.live}\n` : ""}${project.repository ? `- Repository: ${project.repository}\n` : ""}${project.registry ? `- Registry: ${project.registry}\n` : ""}
+${project.dataset ? `- Dataset: ${project.dataset}\n` : ""}${project.modelCard ? `- Model card: ${project.modelCard}\n` : ""}
 By [${project.author.name}](${project.author.url}).
 
 ---

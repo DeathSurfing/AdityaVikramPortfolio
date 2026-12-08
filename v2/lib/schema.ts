@@ -74,16 +74,18 @@ export const siteJsonLd = {
 // embedded as a node; the wrappers below add the context where a graph starts.
 function projectNode(project: Project) {
   const node =
-    project.type === 'open-source'
-      ? {
+    project.type === 'research'
+      ? { '@type': 'ResearchProject' }
+      : project.type === 'open-source'
+        ? {
           '@type': 'SoftwareSourceCode',
           codeRepository: project.repository,
           programmingLanguage: project.technologies[0],
-        }
-      : {
+          }
+        : {
           '@type': 'SoftwareApplication',
           applicationCategory: 'WebApplication',
-        }
+          }
 
   return {
     ...node,
@@ -94,7 +96,9 @@ function projectNode(project: Project) {
     keywords: project.technologies.join(', '),
     author: { '@id': `${profile.url}/#person` },
     ...(project.image ? { image: absoluteUrl(project.image) } : {}),
-    ...(project.live ? { sameAs: project.live } : {}),
+    ...((project.live || project.dataset || project.modelCard)
+      ? { sameAs: [project.live, project.dataset, project.modelCard].filter(Boolean) }
+      : {}),
     ...(project.registry ? { installUrl: project.registry } : {}),
   }
 }
@@ -106,9 +110,7 @@ export function projectJsonLd(project: Project) {
   }
 }
 
-// A project page is a WebPage whose main entity is the software itself, not a
-// product listing. Without this the page carries only the software node plus the
-// site-wide graph, and crawlers guess the page type from the copy.
+// A project page is a WebPage whose main entity is the selected project record.
 export function projectPageJsonLd(project: Project) {
   const url = `${siteConfig.url}/projects/${project.slug}`
 

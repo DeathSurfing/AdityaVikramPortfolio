@@ -9,7 +9,7 @@ import ProjectCard from "@/components/identity/ProjectCard"
 
 export const metadata = pageMetadata({
   title: `Projects`,
-  description: `Open source tools and products by ${profile.name}: Rust and TypeScript libraries, AI agents, and self-hosted infrastructure projects.`,
+  description: `Research, open source tools, and products by ${profile.name}: legal AI, Rust and TypeScript libraries, AI agents, and self-hosted infrastructure.`,
   path: "/projects",
 })
 
@@ -38,7 +38,7 @@ export default function ProjectsPage() {
             </h1>
 
             <p className="lead">
-              Open source tools and digital products. Each project has a
+              Research, open source tools, and digital products. Each project has a
               permanent page at its own URL.
             </p>
           </header>

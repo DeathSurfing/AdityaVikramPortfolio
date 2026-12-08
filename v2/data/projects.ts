@@ -16,13 +16,14 @@ export interface Project {
   name: string
   description: string
   status: 'live' | 'live-beta' | 'in-development' | 'complete' | 'archived'
-  // 'open-source' gets a SoftwareSourceCode JSON-LD node, 'product' gets a
-  // SoftwareApplication node.
-  type: 'open-source' | 'product'
+  // Selects the Schema.org node used for this project.
+  type: 'open-source' | 'product' | 'research'
   technologies: string[]
   live?: string
   repository?: string
   registry?: string
+  dataset?: string
+  modelCard?: string
   image?: string
   // Long-form verified detail, one bullet each. Rendered on the project page
   // and in markdown/API output.
@@ -107,6 +108,26 @@ export const projects: Project[] = [
       '2nd place at Tensor V2.0, a 24-hour hackathon at Udhgam Tech Fest, Woxsen University, February 2026, with an INR 25,000 prize.',
       'Turns a Google Maps business link into a production-ready site blueprint with Next.js, TypeScript, and the AI SDK.',
       'Streams structured AI output with concurrent prompt editing, quality scoring, and live preview on a Convex pipeline.',
+    ],
+    author: { name: profile.name, url: profile.url },
+  },
+  {
+    slug: 'indian-offence-classification',
+    name: 'Data Expansion for Indian Offence Classification',
+    description:
+      'Research on expanding training data for an 85-way Indian criminal-offence classifier, with template-grouped evaluation and an external domain-shift check on long legal judgments.',
+    status: 'in-development',
+    type: 'research',
+    technologies: ['Legal AI', 'Machine Learning', 'Indian Law', 'NLP'],
+    dataset: 'https://huggingface.co/datasets/DeathSurfing/indian-law-triage-redline',
+    modelCard: 'https://huggingface.co/DeathSurfing/NyayaLaya',
+    contribution:
+      'Designed and ran the model evaluation and authored the study; the manuscript is in progress.',
+    collaboration: 'unspecified',
+    highlights: [
+      'Evaluates an 85-label offence-classification task with template-grouped five-fold splits to keep fact-pattern templates separate across training and evaluation.',
+      'Tests transfer to IL-TUR Legal Statute Identification, a distinct multi-label benchmark built from long real-world judgments.',
+      'The external benchmark result is a domain-shift check, not evidence of legal readiness; independent lawyer review and further evaluation remain open.',
     ],
     author: { name: profile.name, url: profile.url },
   },
@@ -252,6 +273,8 @@ export function projectClaims(project: Project) {
         }]
       : []),
     ...(project.registry ? [{ label: 'Package registry', url: project.registry }] : []),
+    ...(project.dataset ? [{ label: 'Dataset', url: project.dataset }] : []),
+    ...(project.modelCard ? [{ label: 'Model card', url: project.modelCard }] : []),
   ]
   return (project.highlights ?? []).map((claim) => ({ claim, sources }))
 }
@@ -265,6 +288,8 @@ export function projectApiRecord(project: Project) {
       ...(project.live && !writeup ? { website: project.live } : {}),
       ...(project.repository ? { repository: project.repository } : {}),
       ...(project.registry ? { registry: project.registry } : {}),
+      ...(project.dataset ? { dataset: project.dataset } : {}),
+      ...(project.modelCard ? { modelCard: project.modelCard } : {}),
       ...(writeup ? { writeup: `${profile.url}${writeup}` } : {}),
     },
     claims: projectClaims(project),

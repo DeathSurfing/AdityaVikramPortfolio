@@ -96,6 +96,16 @@ export default function ProjectCard({
               registry <span className="arrow" aria-hidden>↗</span>
             </a>
           )}
+          {project.dataset && (
+            <a href={project.dataset} target="_blank" rel="noopener noreferrer" className="action-link">
+              dataset <span className="arrow" aria-hidden>â†—</span>
+            </a>
+          )}
+          {project.modelCard && (
+            <a href={project.modelCard} target="_blank" rel="noopener noreferrer" className="action-link">
+              model <span className="arrow" aria-hidden>â†—</span>
+            </a>
+          )}
         </span>
       </div>
     </article>

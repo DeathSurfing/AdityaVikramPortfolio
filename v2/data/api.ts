@@ -92,7 +92,7 @@ export const apiEndpoints: ApiEndpoint[] = [
 // Named tags for the OpenAPI document.
 export const apiTags = [
   { name: 'profile', description: 'Identity and attributes' },
-  { name: 'projects', description: 'Open source and product work' },
+  { name: 'projects', description: 'Research, open source, and product work' },
   { name: 'experience', description: 'Work history' },
   { name: 'activity', description: 'Live activity signals' },
   { name: 'education', description: 'Education and certifications' },
