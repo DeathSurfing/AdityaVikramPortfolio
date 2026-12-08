@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { EmailOff } from "@/components/EmailOff"
+import IdentityFooter from "@/components/identity/IdentityFooter"
 import { Section } from "@/components/identity/Section"
 import { hire } from "@/data/hire"
 import { profile } from "@/data/profile"
@@ -151,6 +152,7 @@ export default function HirePage() {
           </div>
         </div>
       </main>
+      <IdentityFooter />
     </>
   )
 }

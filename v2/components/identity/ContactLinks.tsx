@@ -1,4 +1,5 @@
 import { EmailOff } from '@/components/EmailOff';
+import Link from 'next/link';
 import { ctaLine } from '@/data/identity';
 import { socialLinks } from '@/data/social';
 import { Section } from './Section';
@@ -9,6 +10,7 @@ export default function ContactLinks() {
       <div className="cta-band">
         <div className="flex flex-col gap-3">
           <p className="cta-title">{ctaLine}</p>
+          <Link href="/hire" className="contact-action">Work with me <span aria-hidden>↗</span></Link>
         </div>
 
         <ul className="link-row">

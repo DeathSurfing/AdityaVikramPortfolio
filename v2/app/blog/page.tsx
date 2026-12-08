@@ -46,7 +46,7 @@ export default async function BlogPage({
     <>
       <main id="main" className="page-main">
         <div className="shell page-content">
-          <header className="flex flex-col gap-5 border-b border-line pb-10">
+          <header className="flex flex-col gap-5 border-b border-line pb-6 sm:pb-10">
             <nav aria-label="Breadcrumb" className="breadcrumb">
               <Link href="/">home</Link>
               <span className="sep" aria-hidden>/</span>
@@ -62,7 +62,7 @@ export default async function BlogPage({
           </header>
 
           {rankedTags.length > 0 && (
-            <div className="mt-8 border-b border-line pb-8">
+            <div className="mt-4 border-b border-line pb-4 sm:mt-8 sm:pb-8">
               <div className="filter-row">
                 <Link
                   href="/blog"
@@ -104,11 +104,11 @@ export default async function BlogPage({
           )}
 
           {posts.length === 0 ? (
-            <p className="empty-state mt-8">
+            <p className="empty-state mt-5 sm:mt-8">
               Nothing here yet. Check back soon.
             </p>
           ) : (
-            <div className="mt-8 flex flex-col gap-5">
+            <div className="mt-5 flex flex-col gap-5 sm:mt-8">
               {featured && (
                 <article className="post-feature">
                   <div className="post-feature-main">

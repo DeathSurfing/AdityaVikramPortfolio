@@ -65,6 +65,9 @@ export default function ProjectCard({
       </p>
 
       <div className="project-card-footer">
+        <Link href={detailHref} className="project-detail-link">
+          View project <span className="sr-only">{project.name}</span><span aria-hidden>↗</span>
+        </Link>
         <span className="flex flex-wrap items-center gap-3">
           {project.live && (
             <a
