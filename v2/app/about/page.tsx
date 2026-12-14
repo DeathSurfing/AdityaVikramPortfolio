@@ -52,9 +52,9 @@ export default function AboutPage() {
           <header className="flex flex-col gap-8 border-b border-line pb-10 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex flex-col gap-5">
               <nav aria-label="Breadcrumb" className="breadcrumb">
-                <Link href="/">Home</Link>
+                <Link href="/">home</Link>
                 <span className="sep" aria-hidden>/</span>
-                <span>About</span>
+                <span>about</span>
               </nav>
               <div className="flex flex-col gap-4">
                 <h1 className="page-title">{profile.name}</h1>
@@ -62,7 +62,7 @@ export default function AboutPage() {
               <p className="lead">{profile.shortBio}</p>
             </div>
 
-            <div className="portrait-frame">
+            <div className="portrait-frame hero-avatar">
               <Image
                 src={profile.image}
                 alt={profile.name}
@@ -75,25 +75,25 @@ export default function AboutPage() {
           </header>
 
           <div className="mt-12 flex flex-col">
-            <Section label="Biography">
+            <Section label="// biography">
               <div className="flex flex-col gap-5">
                 <ProfileBio />
                 <Link href="/experience" className="action-link">
-                  Full experience
+                  full experience <span className="arrow" aria-hidden>→</span>
                 </Link>
               </div>
             </Section>
 
-            <Section label="What I work on">
+            <Section label="// what I work on">
               <p className="body-text">{stackSummary}</p>
             </Section>
 
-            <Section label="Elsewhere">
-              <ul className="link-list">
+            <Section label="// elsewhere">
+              <ul className="grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-2">
                 {elsewhere.map((item) => {
                   const external = item.href.startsWith("http")
                   const className =
-                    "link-list-item"
+                    "flex items-center justify-between gap-4 bg-card p-3 font-mono text-xs leading-relaxed text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
                   return (
                     <li key={item.label}>
                       {external ? (
@@ -104,12 +104,13 @@ export default function AboutPage() {
                           rel="noopener noreferrer"
                         >
                           {item.label}
-                          <span aria-hidden className="text-muted-foreground">↗</span>
+                          <span aria-hidden className="text-line-strong">↗</span>
                         </a>
                       ) : (
                         <EmailOff>
                           <Link href={item.href} className={className}>
                             {item.label}
+                            <span aria-hidden className="text-line-strong">→</span>
                           </Link>
                         </EmailOff>
                       )}
@@ -119,7 +120,7 @@ export default function AboutPage() {
               </ul>
             </Section>
 
-            <Section label="Selected writing">
+            <Section label="// selected writing">
               <div className="flex flex-col gap-5">
                 <ul className="post-list">
                   {recentPosts.map((post) => (
@@ -135,7 +136,7 @@ export default function AboutPage() {
                   ))}
                 </ul>
                 <Link href="/blog" className="action-link">
-                  All posts
+                  all posts <span className="arrow" aria-hidden>→</span>
                 </Link>
               </div>
             </Section>

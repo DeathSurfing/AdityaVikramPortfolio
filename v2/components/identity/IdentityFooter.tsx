@@ -18,7 +18,7 @@ export default function IdentityFooter() {
             <p className="footer-mark" aria-hidden>
               Vikk<span>.</span>
             </p>
-            <p className="measure-xs text-base leading-relaxed text-muted-foreground">
+            <p className="measure-xs font-mono text-label leading-relaxed text-muted-foreground">
               {profile.title}. {profile.location.city}, {profile.location.country}.
             </p>
           </div>
@@ -26,25 +26,25 @@ export default function IdentityFooter() {
           <div className="flex flex-col gap-5 sm:items-end">
             <nav aria-label="Footer" className="footer-meta">
               <Link href="/hire" className="footer-link">
-                Hire
+                hire
               </Link>
               <Link href="/about" className="footer-link">
-                About
+                about
               </Link>
               <a href="/api/experience" className="footer-link">
-                Experience JSON
+                experience json
               </a>
               <a href="/api/profile" className="footer-link">
-                Profile JSON
+                profile json
               </a>
               <a href="/sitemap.xml" className="footer-link">
-                Sitemap
+                sitemap
               </a>
               <button type="button" onClick={scrollToTop} className="footer-link">
-                Back to top
+                top ↑
               </button>
             </nav>
-            <p className="font-meta text-sm leading-relaxed text-muted-foreground sm:text-right">
+            <p className="font-mono text-label leading-relaxed text-muted-foreground sm:text-right">
               Built with Next.js and Tailwind.
             </p>
           </div>

@@ -6,11 +6,11 @@ import { Section } from './Section';
 
 export default function ContactLinks() {
   return (
-    <Section label="Contact">
+    <Section label="// contact">
       <div className="cta-band">
         <div className="flex flex-col gap-3">
           <p className="cta-title">{ctaLine}</p>
-          <Link href="/hire" className="contact-action">Work with me</Link>
+          <Link href="/hire" className="contact-action">Work with me <span aria-hidden>↗</span></Link>
         </div>
 
         <ul className="link-row">

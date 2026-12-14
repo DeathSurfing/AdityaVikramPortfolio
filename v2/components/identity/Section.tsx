@@ -8,10 +8,16 @@ interface SectionProps {
 }
 
 export function Section({ id, label, children, className }: SectionProps) {
+  const visible = label.replace(/^\/\/\s*/, '');
+  const prefixed = visible !== label;
+
   return (
     <section id={id} className={`section${className ? ` ${className}` : ''}`}>
       <div className="section-rail">
-        <h2 className="section-label">{label}</h2>
+        <h2 className="section-label">
+          {prefixed && <span className="sr-only">{"// "}</span>}
+          {visible}
+        </h2>
       </div>
       <div className="section-body">{children}</div>
     </section>

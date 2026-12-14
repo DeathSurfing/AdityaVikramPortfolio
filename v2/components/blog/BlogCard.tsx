@@ -11,7 +11,7 @@ export function BlogCard({ post }: { post: BlogPost }) {
         <h3 className="text-base font-medium text-foreground transition-transform duration-300 group-hover:translate-x-1.5">
           {post.title}
         </h3>
-        <span className="shrink-0 font-meta text-sm text-muted-foreground">
+        <span className="shrink-0 font-mono text-xs text-muted-foreground">
           <time dateTime={post.date}>
             {new Date(post.date).toLocaleDateString("en-US", {
               month: "short",
@@ -31,7 +31,7 @@ export function BlogCard({ post }: { post: BlogPost }) {
       )}
 
       {post.tags.length > 0 && (
-        <span className="mt-2 block font-meta text-sm text-muted-foreground">
+        <span className="mt-2 block font-mono text-xs text-muted-foreground">
           {post.tags.join(" · ")}
         </span>
       )}

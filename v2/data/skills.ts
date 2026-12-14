@@ -5,8 +5,6 @@ export interface SkillEvidence {
 
 export interface SkillCategory {
   name: string;
-  // Sentence-case name for display. `name` stays as published in /api/profile.
-  label: string;
   skills: string[];
   color: string;
   // One shipped artifact per group, so a reader can check depth instead of
@@ -17,7 +15,6 @@ export interface SkillCategory {
 export const skillCategories: SkillCategory[] = [
   {
     name: 'DEVOPS & INFRASTRUCTURE',
-    label: 'DevOps and infrastructure',
     skills: ['Kubernetes', 'K3s', 'Docker', 'Proxmox', 'Nginx', 'MetalLB', 'Raspberry Pi'],
     color: 'bg-green-400',
     evidence: [
@@ -27,7 +24,6 @@ export const skillCategories: SkillCategory[] = [
   },
   {
     name: 'WEB DEVELOPMENT',
-    label: 'Web development',
     skills: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Convex'],
     color: 'bg-blue-400',
     evidence: [
@@ -37,7 +33,6 @@ export const skillCategories: SkillCategory[] = [
   },
   {
     name: 'MLOPS, MACHINE LEARNING & AI',
-    label: 'Machine learning and MLOps',
     skills: ['PyTorch', 'Python', 'MLOps', 'Model Evaluation', 'Neural Networks', 'RAG', 'NLP'],
     color: 'bg-purple-400',
     evidence: [
@@ -48,7 +43,6 @@ export const skillCategories: SkillCategory[] = [
   },
   {
     name: 'SYSTEMS PROGRAMMING',
-    label: 'Systems programming',
     skills: ['Rust', 'Linear Algebra'],
     color: 'bg-orange-400',
     evidence: [
@@ -59,7 +53,6 @@ export const skillCategories: SkillCategory[] = [
   },
   {
     name: 'DATA & ANALYTICS',
-    label: 'Data and analytics',
     skills: ['Polars', 'Pandas', 'Data Analysis', 'Data Cleaning'],
     color: 'bg-pink-400',
     evidence: [

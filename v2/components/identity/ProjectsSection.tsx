@@ -11,7 +11,7 @@ export default function ProjectsSection() {
   const extra = remaining.slice(4);
 
   return (
-    <Section id="projects" label="Selected projects">
+    <Section id="projects" label="// selected projects">
       <div className="flex flex-col gap-8">
         {featured.length > 0 && (
           <div className="project-feature-list">
@@ -36,7 +36,7 @@ export default function ProjectsSection() {
 
         {extra.length > 0 && (
           <details className="more-block">
-            <summary>More projects ({extra.length})</summary>
+            <summary>more projects ({extra.length})</summary>
             <div className="project-grid mt-4">
               {extra.map((project) => (
                 <ProjectCard
@@ -49,7 +49,7 @@ export default function ProjectsSection() {
         )}
 
         <Link href="/projects" className="action-link">
-          All projects
+          all projects <span className="arrow" aria-hidden>→</span>
         </Link>
       </div>
     </Section>

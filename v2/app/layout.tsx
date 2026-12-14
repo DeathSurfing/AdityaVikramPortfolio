@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Mono } from "next/font/google";
+import {
+  Space_Grotesk,
+  Instrument_Serif,
+  IBM_Plex_Mono,
+} from "next/font/google";
 
 import "./globals.css";
 
@@ -32,13 +36,17 @@ const socialItems = [
   { label: "Instagram", link: profile.accounts.instagram },
 ];
 
-/* One family across the site. Its width axis does the work a second face
-   would: expanded for display, regular for reading, semi-condensed for detail. */
-const archivo = Archivo({
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-editorial",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   weight: "variable",
-  axes: ["wdth"],
-  variable: "--font-archivo",
+  variable: "--font-space",
   display: "swap",
 });
 
@@ -55,8 +63,8 @@ export const metadata: Metadata = siteMetadata;
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#0f2a20' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f2a20' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a0a09' },
   ],
 };
 
@@ -71,7 +79,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark ${archivo.variable} ${plexMono.variable}`}
+      className={`dark ${instrumentSerif.variable} ${spaceGrotesk.variable} ${plexMono.variable}`}
     >
       <body className="bg-background text-foreground antialiased">
         <script
@@ -89,10 +97,10 @@ export default function RootLayout({
           displaySocials={true}
           displayItemNumbering={false}
           closeOnClickAway={true}
-          colors={['#0b2119', '#153427']}
-          menuButtonColor="#eef0e6"
-          openMenuButtonColor="#e4b45a"
-          accentColor="#e4b45a"
+          colors={['#121210', '#1c1a16']}
+          menuButtonColor="#f4f1e8"
+          openMenuButtonColor="#ffcc00"
+          accentColor="#ffcc00"
         />
         {children}
         <PageWipe />
