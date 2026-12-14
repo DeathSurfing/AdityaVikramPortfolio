@@ -45,9 +45,9 @@ export default async function ProjectPage({ params }: PageProps) {
       <main id="main" className="page-main">
         <div className="shell page-content">
           <nav aria-label="Breadcrumb" className="breadcrumb">
-            <Link href="/">home</Link>
+            <Link href="/">Home</Link>
             <span className="sep" aria-hidden>/</span>
-            <Link href="/projects">projects</Link>
+            <Link href="/projects">Projects</Link>
             <span className="sep" aria-hidden>/</span>
             <span>{project.name}</span>
           </nav>
@@ -56,7 +56,7 @@ export default async function ProjectPage({ params }: PageProps) {
             <h1 className="page-title">{project.name}</h1>
             <p className="lead">{project.description}</p>
 
-            <p className="font-mono text-xs leading-relaxed text-muted-foreground">
+            <p className="font-meta text-sm leading-relaxed text-muted-foreground">
               {project.technologies.join(" · ")}
               {" · "}
               <Link href="/" className="link-underline text-foreground">
@@ -80,7 +80,7 @@ export default async function ProjectPage({ params }: PageProps) {
                   rel={project.live.startsWith("/") ? undefined : "noopener noreferrer"}
                   className="action-link"
                 >
-                  live <span className="arrow" aria-hidden>↗</span>
+                  Live site <span className="arrow" aria-hidden>↗</span>
                 </a>
               )}
               {project.repository && (
@@ -90,7 +90,7 @@ export default async function ProjectPage({ params }: PageProps) {
                   rel="noopener noreferrer"
                   className="action-link"
                 >
-                  source <span className="arrow" aria-hidden>↗</span>
+                  Source <span className="arrow" aria-hidden>↗</span>
                 </a>
               )}
               {project.registry && (
@@ -100,17 +100,17 @@ export default async function ProjectPage({ params }: PageProps) {
                   rel="noopener noreferrer"
                   className="action-link"
                 >
-                  registry <span className="arrow" aria-hidden>↗</span>
+                  Registry <span className="arrow" aria-hidden>↗</span>
                 </a>
               )}
               {project.dataset && (
                 <a href={project.dataset} target="_blank" rel="noopener noreferrer" className="action-link">
-                  dataset <span className="arrow" aria-hidden>↗</span>
+                  Dataset <span className="arrow" aria-hidden>↗</span>
                 </a>
               )}
               {project.modelCard && (
                 <a href={project.modelCard} target="_blank" rel="noopener noreferrer" className="action-link">
-                  model card <span className="arrow" aria-hidden>↗</span>
+                  Model card <span className="arrow" aria-hidden>↗</span>
                 </a>
               )}
               <a
@@ -118,7 +118,7 @@ export default async function ProjectPage({ params }: PageProps) {
                 type="text/markdown"
                 className="action-link"
               >
-                markdown <span className="arrow" aria-hidden>→</span>
+                Markdown version
               </a>
             </nav>
           </header>
@@ -165,7 +165,7 @@ export default async function ProjectPage({ params }: PageProps) {
             )}
 
             <Link href="/projects" className="action-link">
-              <span className="arrow" aria-hidden>←</span> all projects
+              All projects
             </Link>
           </div>
         </div>

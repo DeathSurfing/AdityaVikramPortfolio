@@ -21,7 +21,7 @@
   position: fixed;
   inset: 0;
   z-index: 1;
-  background: rgb(10 10 9 / 0.66);
+  background: rgb(11 33 25 / 0.7);
   opacity: 0;
   transition: opacity 300ms var(--ease-out);
   pointer-events: none;
@@ -62,12 +62,13 @@
   border: none;
   cursor: pointer;
   color: var(--foreground);
-  font-family: var(--font-plex), ui-monospace, monospace;
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: "wdth" 88;
+  font-size: 0.9375rem;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   overflow: visible;
 }
 
@@ -190,14 +191,15 @@
 }
 
 .sm-panel-inner::before {
-  content: "Navigation";
+  content: none;
   display: block;
   margin-bottom: 0.75rem;
-  font-family: var(--font-plex), ui-monospace, monospace;
+  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: "wdth" 88;
   font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--muted-foreground);
 }
 
@@ -223,10 +225,11 @@
   align-items: baseline;
   justify-content: space-between;
   color: var(--foreground);
-  font-family: var(--font-editorial), Georgia, serif;
-  font-weight: 400;
-  font-size: clamp(2.25rem, 5vw, 3.4rem);
-  letter-spacing: -0.02em;
+  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: "wdth" 125;
+  font-weight: 800;
+  font-size: clamp(2rem, 5vw, 3rem);
+  letter-spacing: -0.04em;
   line-height: 1.05;
   cursor: pointer;
   text-decoration: none;
@@ -257,12 +260,13 @@
 
 .sm-socials-title {
   margin: 0;
-  font-family: var(--font-plex), ui-monospace, monospace;
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--signal);
+  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: "wdth" 88;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted-foreground);
   line-height: 1.2;
 }
 
@@ -281,11 +285,12 @@
   position: relative;
   display: inline-block;
   padding: 2px 0;
-  font-family: var(--font-plex), ui-monospace, monospace;
-  font-size: 0.75rem;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  color: var(--muted-foreground);
+  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: "wdth" 88;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--foreground);
   text-decoration: none;
   transition:
     color 180ms var(--ease-out),
@@ -328,10 +333,11 @@
   position: absolute;
   top: 0.35em;
   right: 0.15rem;
-  font-family: var(--font-plex), ui-monospace, monospace;
+  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: "wdth" 88;
   font-size: 0.625rem;
   font-weight: 400;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   color: var(--signal);
   opacity: var(--sm-num-opacity, 0);
   pointer-events: none;

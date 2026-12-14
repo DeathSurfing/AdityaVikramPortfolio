@@ -108,7 +108,7 @@ export default function ActivityGraph() {
   const activeDays = weeks.flat().filter((day) => day.count > 0).length;
 
   return (
-    <Section label="// contributions">
+    <Section label="Open source activity">
       {weeks.length === 0 ? null : (
         <div className="flex flex-col gap-4">
           <div
@@ -127,7 +127,7 @@ export default function ActivityGraph() {
                 return (
                   <div
                     key={m.name + i}
-                    className="absolute font-mono text-micro text-muted-foreground"
+                    className="absolute font-meta text-micro text-muted-foreground"
                     style={{ left: `${l}px`, width: `${w}px` }}
                     aria-hidden
                   >
@@ -153,7 +153,7 @@ export default function ActivityGraph() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-label text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-3 font-meta text-sm text-muted-foreground">
             <span>{activeDays} active days in the last year</span>
             <div className="flex items-center gap-1.5">
               <span>Less</span>
@@ -171,7 +171,7 @@ export default function ActivityGraph() {
 
           {tooltip.show && (
             <div
-              className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full border border-line-strong bg-card px-2.5 py-1.5 font-mono text-xs text-foreground"
+              className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full border border-line-strong rounded-sm bg-deep px-2.5 py-1.5 font-meta text-xs text-foreground"
               style={{ left: tooltip.x, top: tooltip.y }}
               role="status"
             >

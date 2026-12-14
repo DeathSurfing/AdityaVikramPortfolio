@@ -133,16 +133,16 @@ export default async function BlogPostPage({ params }: PageProps) {
           <article>
             <header className="article-header">
               <nav aria-label="Breadcrumb" className="breadcrumb">
-                <Link href="/">home</Link>
+                <Link href="/">Home</Link>
                 <span className="sep" aria-hidden>/</span>
-                <Link href="/blog">blog</Link>
+                <Link href="/blog">Blog</Link>
               </nav>
 
               <h1 className="article-title">{data.title}</h1>
 
               {data.description && <p className="lead">{data.description}</p>}
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-label text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-meta text-sm text-muted-foreground">
                 <Link href="/about" className="transition-colors hover:text-foreground">
                   {data.author || profile.name}
                 </Link>
@@ -214,7 +214,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
             <footer className="mt-16 border-t border-line pt-8">
               <Link href="/blog" className="action-link">
-                <span className="arrow" aria-hidden>←</span> all posts
+                All posts
               </Link>
             </footer>
           </article>

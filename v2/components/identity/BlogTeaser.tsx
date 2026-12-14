@@ -17,7 +17,7 @@ export default function BlogTeaser() {
   const extra = posts.slice(6);
 
   return (
-    <Section label="// blog">
+    <Section label="Writing">
       <div className="flex flex-col gap-6">
         <ul className="post-index">
           {visible.map((post) => (
@@ -34,7 +34,7 @@ export default function BlogTeaser() {
 
         {extra.length > 0 && (
           <details className="more-block">
-            <summary>older posts ({extra.length})</summary>
+            <summary>Older posts ({extra.length})</summary>
             <ul className="post-index mt-4">
               {extra.map((post) => (
                 <li key={post.slug} className="post-index-item">
@@ -51,7 +51,7 @@ export default function BlogTeaser() {
         )}
 
         <Link href="/blog" className="action-link">
-          all posts <span className="arrow" aria-hidden>→</span>
+          All posts
         </Link>
       </div>
     </Section>
