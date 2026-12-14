@@ -5,7 +5,7 @@ import { Section } from './Section';
 
 export default function StorySection() {
   return (
-    <Section label="// experience">
+    <Section label="Experience">
       <div className="flex flex-col gap-6">
         <div className="timeline">
           {experiences.slice(0, 3).map((exp) => (
@@ -26,7 +26,7 @@ export default function StorySection() {
         </div>
 
         <Link href="/experience" className="action-link">
-          all roles and systems <span className="arrow" aria-hidden>→</span>
+          All roles and systems
         </Link>
       </div>
     </Section>

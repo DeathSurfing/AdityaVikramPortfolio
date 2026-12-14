@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
-/* Curtain panels: warm near-black layers ending in the signal colour. */
-const PANELS = ['#121210', '#181815', '#1e1c18', '#2a2823', '#ffcc00'];
+/* Curtain panels: board greens ending in pad gold. */
+const PANELS = ['#0b2119', '#0f2a20', '#153427', '#1d4433', '#e4b45a'];
 const STAGGER = 45; // ms, matches the old 0.045s
 const DURATION = 350; // ms, matches the old 0.35s
 

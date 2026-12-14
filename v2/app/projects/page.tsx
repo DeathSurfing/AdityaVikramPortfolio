@@ -33,13 +33,13 @@ export default function ProjectsPage() {
         <div className="shell page-content">
           <header className="flex flex-col gap-5 border-b border-line pb-10">
             <nav aria-label="Breadcrumb" className="breadcrumb">
-              <Link href="/">home</Link>
+              <Link href="/">Home</Link>
               <span className="sep" aria-hidden>/</span>
-              <span>projects</span>
+              <span>Projects</span>
             </nav>
 
             <h1 id="projects-title" className="page-title">
-              <span className="sr-only">{"// "}</span>projects
+              Projects
               <span className="sr-only"> by {profile.alternateNames[0]}</span>
             </h1>
 
@@ -74,7 +74,7 @@ export default function ProjectsPage() {
             </div>
 
             <Link href="/" className="action-link">
-              <span className="arrow" aria-hidden>←</span> home
+              Back to home
             </Link>
           </div>
         </div>

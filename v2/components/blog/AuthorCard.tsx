@@ -4,7 +4,7 @@ import Link from "next/link"
 import { profile } from "@/data/profile"
 
 const linkClass =
-  "font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+  "text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
 
 const accounts = [
   { label: "github", href: profile.accounts.github },

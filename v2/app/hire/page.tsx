@@ -36,15 +36,15 @@ export default function HirePage() {
         <div className="shell page-content">
           <header className="flex flex-col gap-6 border-b border-line pb-10">
             <nav aria-label="Breadcrumb" className="breadcrumb">
-              <Link href="/">home</Link>
+              <Link href="/">Home</Link>
               <span className="sep" aria-hidden>
                 /
               </span>
-              <span>hire</span>
+              <span>Hire</span>
             </nav>
             <h1 className="page-title">{hire.title}</h1>
             <p className="lead">{hire.summary}</p>
-            <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-label text-muted-foreground">
+            <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 font-meta text-sm text-muted-foreground">
               <div>
                 <dt className="sr-only">Location</dt>
                 <dd>{hire.location}</dd>
@@ -57,28 +57,25 @@ export default function HirePage() {
           </header>
 
           <div className="mt-12 flex flex-col">
-            <Section label="// what I do">
-              <ul className="flex flex-col gap-8">
+            <Section label="What I do">
+              <ul className="grid grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2">
                 {hire.capabilities.map((item) => (
-                  <li key={item.title} className="flex flex-col gap-2 border-l border-line pl-4">
-                    <h3 className="body-text text-foreground">{item.title}</h3>
-                    <p className="measure-xs text-muted-foreground">{item.detail}</p>
+                  <li key={item.title} className="flex flex-col gap-2 border-l-2 border-line pl-5">
+                    <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
+                    <p className="measure-narrow leading-relaxed text-muted-foreground">{item.detail}</p>
                     <Link href={item.evidence.href} className="action-link w-fit">
                       {item.evidence.label}
-                      <span className="arrow" aria-hidden>
-                        →
-                      </span>
                     </Link>
                   </li>
                 ))}
               </ul>
             </Section>
 
-            <Section label="// how to work together">
-              <ul className="grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-3">
+            <Section label="How to work together">
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {hire.engagements.map((item) => (
-                  <li key={item.title} className="flex flex-col gap-2 bg-card p-4">
-                    <h3 className="font-mono text-label uppercase tracking-wide text-foreground">
+                  <li key={item.title} className="flex flex-col gap-2 rounded-md bg-surface p-5">
+                    <h3 className="text-base font-semibold text-foreground">
                       {item.title}
                     </h3>
                     <p className="text-sm leading-relaxed text-muted-foreground">{item.detail}</p>
@@ -87,11 +84,11 @@ export default function HirePage() {
               </ul>
             </Section>
 
-            <Section label="// evidence">
-              <ul className="grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-2">
+            <Section label="Evidence">
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {hire.proof.map((item) => (
-                  <li key={item.label} className="flex flex-col gap-1 bg-card p-4">
-                    <span className="font-mono text-lg text-foreground">{item.value}</span>
+                  <li key={item.label} className="flex flex-col gap-1 rounded-md bg-surface p-5">
+                    <span className="font-wide text-2xl font-bold text-foreground">{item.value}</span>
                     <span className="text-sm leading-relaxed text-muted-foreground">
                       {item.label}
                     </span>
@@ -100,17 +97,17 @@ export default function HirePage() {
               </ul>
             </Section>
 
-            <Section label="// contact">
+            <Section label="Contact">
               <div className="flex flex-col gap-5">
                 <p className="measure-xs text-muted-foreground">
                   Send the problem, the constraints, and the timeline. Compensation and rate are
                   agreed per engagement, so there is no published number to argue with.
                 </p>
-                <ul className="grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-2">
+                <ul className="link-list">
                   {channels.map((item) => {
                     const external = item.href.startsWith("http")
                     const className =
-                      "flex items-center justify-between gap-4 bg-card p-3 font-mono text-xs leading-relaxed text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+                      "link-list-item"
 
                     return (
                       <li key={item.label}>
@@ -122,25 +119,17 @@ export default function HirePage() {
                             rel="noopener noreferrer"
                           >
                             {item.label}
-                            <span aria-hidden className="text-line-strong">
-                              ↗
-                            </span>
+                            <span aria-hidden className="text-muted-foreground">↗</span>
                           </a>
                         ) : item.href.startsWith("mailto:") ? (
                           <EmailOff>
                             <a href={item.href} className={className}>
                               {item.label}
-                              <span aria-hidden className="text-line-strong">
-                                →
-                              </span>
                             </a>
                           </EmailOff>
                         ) : (
                           <Link href={item.href} className={className}>
                             {item.label}
-                            <span aria-hidden className="text-line-strong">
-                              →
-                            </span>
                           </Link>
                         )}
                       </li>
