@@ -20,7 +20,7 @@ export default function HomePage() {
         <div className="shell page-content">
           <Hero />
 
-          <div className="flex flex-col">
+          <div className="mt-16 flex flex-col">
             <AboutBlurb />
             <StackSection />
             <StorySection />

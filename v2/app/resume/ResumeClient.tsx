@@ -69,15 +69,15 @@ export default function ResumeClient() {
         <div className="shell page-content">
           <header className="flex flex-col gap-5 border-b border-line pb-10">
             <nav aria-label="Breadcrumb" className="breadcrumb">
-              <Link href="/">Home</Link>
+              <Link href="/">home</Link>
               <span className="sep" aria-hidden>/</span>
-              <span>Resume</span>
+              <span>resume</span>
             </nav>
 
             <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex flex-col gap-4">
                 <h1 className="page-title">
-                  Resume
+                  <span className="sr-only">{"// "}</span>resume
                   <span className="sr-only"> - {profile.name}</span>
                 </h1>
                 <p className="lead">

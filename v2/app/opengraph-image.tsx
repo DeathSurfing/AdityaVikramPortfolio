@@ -18,19 +18,22 @@ export default async function OGImage() {
           flexDirection: "column",
           justifyContent: "center",
           alignItems: "flex-start",
-          backgroundColor: "#0f2a20",
-          color: "#eef0e6",
+          backgroundColor: "#0a0a0a",
+          color: "#fafafa",
           padding: "80px",
           fontFamily: "sans-serif",
+          backgroundImage: "linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%)",
         }}
       >
         <div
           style={{
             display: "flex",
             fontSize: 28,
-            fontWeight: 600,
-            color: "#e4b45a",
+            fontWeight: 700,
+            letterSpacing: "0.2em",
+            color: "#ffcc00",
             marginBottom: 24,
+            textTransform: "uppercase",
           }}
         >
           {profile.title}
@@ -38,10 +41,9 @@ export default async function OGImage() {
         <div
           style={{
             display: "flex",
-            fontSize: 76,
+            fontSize: 68,
             fontWeight: 900,
             lineHeight: 1,
-            letterSpacing: "-0.03em",
             marginBottom: 16,
           }}
         >
@@ -51,11 +53,11 @@ export default async function OGImage() {
           style={{
             display: "flex",
             fontSize: 32,
-            color: "#a6baad",
-            maxWidth: 900,
+            color: "#a0a0a0",
+            maxWidth: 800,
           }}
         >
-          The model, the service, and the machine it runs on
+          TypeScript, React, Next.js & modern web technologies
         </div>
         <div
           style={{
@@ -63,9 +65,8 @@ export default async function OGImage() {
             marginTop: 40,
             fontSize: 24,
             fontWeight: 700,
-            color: "#0f2a20",
-            backgroundColor: "#e4b45a",
-            borderRadius: 4,
+            color: "#ffcc00",
+            border: "4px solid #ffcc00",
             padding: "12px 28px",
           }}
         >

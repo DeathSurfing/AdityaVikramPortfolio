@@ -31,13 +31,13 @@ export default function ExperiencePage() {
         <div className="shell page-content">
           <header className="flex flex-col gap-5 border-b border-line pb-10">
             <nav aria-label="Breadcrumb" className="breadcrumb">
-              <Link href="/">Home</Link>
+              <Link href="/">home</Link>
               <span className="sep" aria-hidden>/</span>
-              <span>Experience</span>
+              <span>experience</span>
             </nav>
 
             <h1 className="page-title">
-              Experience
+              <span className="sr-only">{"// "}</span>experience
               <span className="sr-only"> - {profile.name}</span>
             </h1>
 
@@ -49,13 +49,13 @@ export default function ExperiencePage() {
 
             <div className="link-row">
               <Link href="/resume" className="action-link">
-                Resume
+                resume <span className="arrow" aria-hidden>→</span>
               </Link>
             </div>
           </header>
 
           <div className="mt-12 flex flex-col">
-            <Section label="Roles">
+            <Section label="// roles">
               <div className="timeline">
                 {experiences.map((exp) => (
                   <article key={`${exp.role}-${exp.company}`} className="timeline-row">
@@ -73,7 +73,7 @@ export default function ExperiencePage() {
               </div>
             </Section>
 
-            <Section label="Skills">
+            <Section label="// skills">
               <div className="skill-grid">
                 {skillCategories.map((category) => (
                   <article key={category.name} className="skill-block">
@@ -82,7 +82,7 @@ export default function ExperiencePage() {
                     <div className="skill-evidence">
                       {category.evidence.map((item) => (
                         <Link key={item.href} href={item.href}>
-                          {item.label}
+                          {item.label} <span aria-hidden>→</span>
                         </Link>
                       ))}
                     </div>

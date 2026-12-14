@@ -48,13 +48,13 @@ export default async function BlogPage({
         <div className="shell page-content">
           <header className="flex flex-col gap-5 border-b border-line pb-6 sm:pb-10">
             <nav aria-label="Breadcrumb" className="breadcrumb">
-              <Link href="/">Home</Link>
+              <Link href="/">home</Link>
               <span className="sep" aria-hidden>/</span>
-              <span>Blog</span>
+              <span>blog</span>
             </nav>
 
             <h1 className="page-title">
-              Blog
+              <span className="sr-only">{"// "}</span>blog
               <span className="sr-only"> by {profile.name}</span>
             </h1>
 
@@ -129,7 +129,7 @@ export default async function BlogPage({
                       <span>{featured.readingTime}</span>
                     </div>
                     <Link href={`/blog/${featured.slug}`} className="action-link">
-                      Read the post<span className="sr-only">: {featured.title}</span>
+                      read <span className="arrow" aria-hidden>→</span>
                     </Link>
                   </div>
                 </article>
@@ -152,7 +152,7 @@ export default async function BlogPage({
               )}
 
               <Link href="/" className="action-link">
-                Back to home
+                <span className="arrow" aria-hidden>←</span> home
               </Link>
             </div>
           )}
