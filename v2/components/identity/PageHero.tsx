@@ -16,6 +16,7 @@ interface PageHeroProps {
   // The page's h1 content (kept exactly as each page wrote it).
   title: ReactNode;
   titleClassName?: string;
+  titleId?: string;
   lead?: ReactNode;
   // Anything under the lead: actions, filters, meta lines.
   children?: ReactNode;
@@ -30,6 +31,7 @@ export default function PageHero({
   crumbs,
   title,
   titleClassName = 'page-title',
+  titleId,
   lead,
   children,
   aside,
@@ -52,7 +54,7 @@ export default function PageHero({
               </span>
             ))}
           </nav>
-          <h1 className={`${titleClassName} enter`} style={{ '--i': 1 } as CSSProperties}>
+          <h1 id={titleId} className={`${titleClassName} enter`} style={{ '--i': 1 } as CSSProperties}>
             {title}
           </h1>
           {lead && (

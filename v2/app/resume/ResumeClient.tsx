@@ -12,8 +12,6 @@ import {
   RocketIcon,
   TargetIcon,
 } from "@radix-ui/react-icons";
-import PageHero from "@/components/identity/PageHero";
-import { Section } from "@/components/identity/Section";
 import { profile } from "@/data/profile";
 
 type ResumeOption = {
@@ -62,41 +60,68 @@ const RESUME_OPTIONS: ResumeOption[] = [
 export default function ResumeClient() {
   const [selected, setSelected] = useState<ResumeOption>(RESUME_OPTIONS[0]);
 
+  const fileName = `Aditya_Vikram_Mahendru_${selected.label.replace(/[^A-Za-z0-9]+/g, "_")}.pdf`;
+
   return (
-    <>
-      <PageHero
-        crumbs={[{ label: "home", href: "/" }, { label: "resume" }]}
-        title={
-          <>
+    <section className="resume-tool" aria-labelledby="resume-title">
+      <div className="wrap resume-grid">
+        <div className="resume-side">
+          <nav aria-label="Breadcrumb" className="breadcrumb">
+            <Link href="/">home</Link>
+            <span className="sep" aria-hidden>
+              /
+            </span>
+            <span>resume</span>
+          </nav>
+
+          <h1 id="resume-title" className="page-title">
             <span className="sr-only">{"// "}</span>resume
             <span className="sr-only"> - {profile.name}</span>
-          </>
-        }
-        lead={`${profile.shortBio} Pick a role and the PDF below swaps to the tailored version.`}
-      >
-        <div className="flex flex-col gap-3">
-          <div className="role-grid">
+          </h1>
+
+          <p className="resume-lead">
+            {profile.shortBio} Pick a role and the PDF swaps to the tailored version.
+          </p>
+
+          <ul className="role-list" aria-label="Resume versions">
             {RESUME_OPTIONS.map((option) => {
               const active = selected.id === option.id;
               return (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => setSelected(option)}
-                  className="role-button"
-                  aria-pressed={active}
-                >
-                  {option.icon}
-                  {option.label}
-                </button>
+                <li key={option.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelected(option)}
+                    className="role-option"
+                    aria-pressed={active}
+                  >
+                    <span className="role-option-name">
+                      {option.icon}
+                      {option.label}
+                    </span>
+                    <span className="role-option-desc">{option.description}</span>
+                  </button>
+                </li>
               );
             })}
+          </ul>
+
+          <div className="resume-actions flex flex-wrap items-center gap-3">
+            <a href={selected.file} download={fileName} className="action-primary">
+              <DownloadIcon className="size-3.5" aria-hidden />
+              Download the PDF
+            </a>
+            <a
+              href={selected.file}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="action-ghost"
+            >
+              <ExternalLinkIcon className="size-3.5" aria-hidden />
+              Open in a new tab
+            </a>
           </div>
 
-          <p key={selected.id} className="role-fade text-sm text-muted-foreground">
-            {selected.description}
-          </p>
-          <p className="measure text-sm leading-relaxed text-muted-foreground">
+          <p className="resume-note">
             These PDFs are tailored snapshots. The current full record, including LexContra and
             iGlobus, is on the{" "}
             <Link href="/experience" className="link-underline text-foreground">
@@ -106,57 +131,30 @@ export default function ResumeClient() {
           </p>
         </div>
 
-        <div className="link-row">
-          <a
-            href={selected.file}
-            download={`Aditya_Vikram_Mahendru_${selected.label.replace(/[^A-Za-z0-9]+/g, "_")}.pdf`}
-            className="action-primary"
-          >
-            <DownloadIcon className="size-3.5" aria-hidden />
-            download pdf
-          </a>
+        {/* The page itself, as a sheet of paper on the first screen. It is the
+            rendered first page of the PDF, so every browser shows the same
+            thing; clicking it opens the real document. */}
+        <div className="resume-view">
           <a
             href={selected.file}
             target="_blank"
             rel="noopener noreferrer"
-            className="action-ghost"
+            className="paper"
+            aria-label={`Open the ${selected.label} resume as a PDF`}
           >
-            <ExternalLinkIcon className="size-3.5" aria-hidden />
-            open in new tab
+            <Image
+              key={selected.id}
+              src={selected.file.replace(/\.pdf$/, ".webp")}
+              alt={`First page of the ${selected.label} resume`}
+              width={1240}
+              height={1605}
+              priority
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className="paper-img pdf-fade"
+            />
           </a>
         </div>
-      </PageHero>
-
-      <Section id="preview" label="// preview" h={2}>
-        <figure className="pdf-frame fill hidden lg:block" data-visual>
-          <iframe
-            key={selected.id}
-            src={selected.file}
-            className="pdf-fade h-full w-full"
-            title={`${profile.name} Resume - ${selected.label}`}
-          />
-        </figure>
-
-        {/* Phones and tablets show the page as a picture: few mobile
-            browsers render a PDF inside a frame. It opens the PDF. */}
-        <a
-          href={selected.file}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="pdf-sheet lg:hidden"
-          data-visual
-        >
-          <Image
-            key={selected.id}
-            src={selected.file.replace(/\.pdf$/, ".webp")}
-            alt={`First page of the ${selected.label} resume`}
-            width={1240}
-            height={1605}
-            sizes="(min-width: 640px) 36rem, 100vw"
-            className="pdf-fade h-auto w-full"
-          />
-        </a>
-      </Section>
-    </>
+      </div>
+    </section>
   );
 }

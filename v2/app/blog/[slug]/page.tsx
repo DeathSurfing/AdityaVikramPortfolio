@@ -31,11 +31,6 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 })
 
-const shortDate = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-})
-
 export async function generateStaticParams() {
   const blogDir = path.join(process.cwd(), "content/blog")
   if (!fs.existsSync(blogDir)) return []
@@ -150,18 +145,12 @@ export default async function BlogPostPage({ params }: PageProps) {
                   alt={data.title}
                   fill
                   priority
-                  sizes="(min-width: 1024px) 26rem, 9rem"
+                  sizes="(min-width: 1024px) 36vw, 45vw"
                   className="object-cover"
                 />
               </div>
             ) : undefined
           }
-          facts={[
-            { value: readingTimeText.replace(" read", ""), label: "to read" },
-            { value: shortDate.format(new Date(data.date)), label: post.updated && post.updated !== post.date ? `published; updated ${shortDate.format(new Date(post.updated))}` : "published" },
-            { value: String(toc.length || 1), label: toc.length === 1 ? "section" : "sections" },
-            { value: (post.tags[0] ?? "notes").toLowerCase(), label: "topic" },
-          ]}
         >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-label text-muted-foreground">
             <Link href="/about" className="transition-colors hover:text-foreground">

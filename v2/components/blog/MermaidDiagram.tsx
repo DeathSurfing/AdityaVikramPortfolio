@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 // The module is only imported in the browser and shared by every diagram on
 // the page, so the ~large Mermaid bundle loads once and only on posts that
@@ -73,6 +73,7 @@ function loadMermaid() {
 
 export default function MermaidDiagram({ chart }: { chart: string }) {
   const [svg, setSvg] = useState("")
+  const frameRef = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
@@ -99,6 +100,23 @@ export default function MermaidDiagram({ chart }: { chart: string }) {
     }
   }, [chart])
 
+  // Mermaid draws at a fixed pixel size. Hand its natural width to CSS, which
+  // scales it with the page (rem) and never past the column, so a diagram
+  // keeps the same proportion to the text at every screen size.
+  useEffect(() => {
+    const el = frameRef.current?.querySelector("svg")
+    if (!el) return
+    const width = el.viewBox?.baseVal?.width || parseFloat(el.getAttribute("width") || "0")
+    const height = el.viewBox?.baseVal?.height || 0
+    if (width > 0) {
+      el.style.removeProperty("max-width")
+      frameRef.current?.style.setProperty("--natural-width", String(width))
+      // A left-to-right chart gets the wider frame; a tall one keeps the
+      // text's width.
+      if (height > 0 && width > height * 1.6) frameRef.current?.setAttribute("data-wide", "")
+    }
+  }, [svg])
+
   return (
     <figure className="my-8 overflow-hidden border border-line bg-surface">
       <figcaption className="flex items-center justify-between gap-4 border-b border-line bg-surface-2 px-4 py-2">
@@ -114,6 +132,7 @@ export default function MermaidDiagram({ chart }: { chart: string }) {
           </pre>
         ) : svg ? (
           <div
+            ref={frameRef}
             data-mermaid
             dangerouslySetInnerHTML={{ __html: svg }}
           />

@@ -92,7 +92,7 @@ export default function HirePage() {
                 width={1000}
                 height={1250}
                 priority
-                sizes="(min-width: 1024px) 26rem, 9rem"
+                sizes="(min-width: 1024px) 36vw, 45vw"
                 className="size-full object-cover"
               />
             </div>

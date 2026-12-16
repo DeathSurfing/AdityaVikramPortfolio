@@ -100,29 +100,28 @@ export default function AboutPage() {
           ]}
         />
 
-        <Section
-          id="biography"
-          hm={2}
-          label="// biography"
-          second={
-            <div className="bio-columns">
+        <section id="biography" aria-label="Biography" className="about-bio-section">
+          <div className="wrap about-bio-grid">
+            <div className="about-bio-copy">
               <ProfileBio />
               <Link href="/experience" className="action-link">
                 Full experience <span className="arrow" aria-hidden>→</span>
               </Link>
             </div>
-          }
-        >
-          <div className="photo-band fill" data-visual>
-            <Image
-              src={profile.portraitWide}
-              alt={`${profile.name} reading in a hallway`}
-              fill
-              sizes="(min-width: 1280px) 1240px, 100vw"
-              className="object-cover"
-            />
+
+            <div className="about-bio-media" data-visual>
+              <Image
+                src={profile.aboutPhoto}
+                alt={`${profile.name} holding the Runner Up trophy and cheque at the Tensor v2.0 Hackathon`}
+                width={905}
+                height={864}
+                priority
+                sizes="(min-width: 1024px) 38vw, 100vw"
+                className="about-bio-img"
+              />
+            </div>
           </div>
-        </Section>
+        </section>
 
         <Section
           id="work"
