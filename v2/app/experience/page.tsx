@@ -1,12 +1,14 @@
 import Link from "next/link"
 
-import { experiences } from "@/data/identity"
-import { skillCategories } from "@/data/skills"
+import { experiences, heroFacts, metricNotes } from "@/data/identity"
 import { profile } from "@/data/profile"
 import { experienceJsonLd } from "@/lib/schema"
 import { pageMetadata } from "@/lib/seo"
 import IdentityFooter from "@/components/identity/IdentityFooter"
+import Ledger from "@/components/identity/Ledger"
+import PageHero from "@/components/identity/PageHero"
 import { Section } from "@/components/identity/Section"
+import StackTable from "@/components/identity/StackTable"
 
 export const metadata = pageMetadata({
   title: "Experience",
@@ -28,70 +30,51 @@ export default function ExperiencePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(experienceJsonLd()) }}
       />
       <main id="main" className="page-main">
-        <div className="shell page-content">
-          <header className="flex flex-col gap-5 border-b border-line pb-10">
-            <nav aria-label="Breadcrumb" className="breadcrumb">
-              <Link href="/">home</Link>
-              <span className="sep" aria-hidden>/</span>
-              <span>experience</span>
-            </nav>
-
-            <h1 className="page-title">
+        <PageHero
+          crumbs={[{ label: "home", href: "/" }, { label: "experience" }]}
+          title={
+            <>
               <span className="sr-only">{"// "}</span>experience
               <span className="sr-only"> - {profile.name}</span>
-            </h1>
-
-            <p className="lead">
-              {profile.name} is a {profile.title} based in{" "}
-              {profile.location.city}, {profile.location.country}. Roles in
-              order, most recent first.
-            </p>
-
-            <div className="link-row">
-              <Link href="/resume" className="action-link">
-                resume <span className="arrow" aria-hidden>→</span>
-              </Link>
-            </div>
-          </header>
-
-          <div className="mt-12 flex flex-col">
-            <Section label="// roles">
-              <div className="timeline">
-                {experiences.map((exp) => (
-                  <article key={`${exp.role}-${exp.company}`} className="timeline-row">
-                    <div className="timeline-meta">
-                      <span className="block text-foreground">{exp.duration}</span>
-                      <span className="mt-1 block">{exp.company}</span>
-                      <span className="mt-1 block">{exp.location}</span>
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <h3 className="timeline-role">{exp.role}</h3>
-                      <p className="timeline-summary">{exp.summary}</p>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </Section>
-
-            <Section label="// skills">
-              <div className="skill-grid">
-                {skillCategories.map((category) => (
-                  <article key={category.name} className="skill-block">
-                    <h3 className="skill-name">{category.label}</h3>
-                    <p className="skill-list">{category.skills.join(" · ")}</p>
-                    <div className="skill-evidence">
-                      {category.evidence.map((item) => (
-                        <Link key={item.href} href={item.href}>
-                          {item.label} <span aria-hidden>→</span>
-                        </Link>
-                      ))}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </Section>
+            </>
+          }
+          lead={`${profile.name} is a ${profile.title} based in ${profile.location.city}, ${profile.location.country}. Roles in order, most recent first.`}
+          facts={[
+            { value: String(experiences.length), label: "roles since January 2025" },
+            ...heroFacts.slice(1),
+          ]}
+        >
+          <div className="link-row">
+            <Link href="/resume" className="action-link">
+              resume <span className="arrow" aria-hidden>→</span>
+            </Link>
           </div>
-        </div>
+        </PageHero>
+
+        <Section id="roles" label="// roles" hm={2}>
+          <Ledger items={experiences.slice(0, 3)} showLocation />
+        </Section>
+
+        <Section id="earlier" label="// earlier roles" hm={2}>
+          <div className="flex flex-col gap-8">
+            <Ledger items={experiences.slice(3)} showLocation />
+            <div className="metric-notes flex flex-col gap-5">
+              <p className="upstream-title">How the numbers were measured</p>
+              <dl className="fact-list fact-list--wide">
+                {metricNotes.map((note) => (
+                  <div key={note.label} className="fact-row">
+                    <dt>{note.label}</dt>
+                    <dd>{note.detail}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </Section>
+
+        <Section id="skills" label="// skills" hm={2}>
+          <StackTable />
+        </Section>
       </main>
       <IdentityFooter />
     </>

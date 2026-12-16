@@ -62,12 +62,23 @@
 }
 
 :root {
-  --gutter: 1.25rem;
+  /* --gut: the page's side margin; --gutter: the column gutter (12px on a
+     phone, 24px from 640). */
+  --gut: 1.5rem;
+  --gutter: 12px;
+  /* Screen rhythm: every section after the hero is one or two screens tall,
+     padded --padt above and --padb below; the hero's words start --hgap
+     under the header and its content ends --hpadb above the fold. */
+  --padt: 96px;
+  --padb: 48px;
+  --hgap: 32px;
+  --hpadb: 24px;
+  --head-gap: 32px;
   /* Every two-column split sits on one 12-column grid with a 24px gutter:
      the left column spans 1-7, the right column 8-12, so all splits share
      the same right-hand line. */
   --cols: repeat(12, minmax(0, 1fr));
-  --col-gap: 24px;
+  --col-gap: var(--gutter);
   --background: #11110f;
   --background-hover: #141411;
   --foreground: #f4f1e8;
@@ -124,13 +135,19 @@
 
 @media (min-width: 640px) {
   :root {
-    --gutter: 2rem;
+    --gut: 2rem;
+    --gutter: 24px;
+    --padt: 120px;
+    --padb: 72px;
+    --hgap: 48px;
+    --hpadb: 56px;
+    --head-gap: 40px;
   }
 }
 
 @media (min-width: 1024px) {
   :root {
-    --gutter: 2.5rem;
+    --gut: 2.5rem;
   }
 }
 
@@ -140,7 +157,7 @@
   }
 
   html {
-    scroll-padding-top: calc(var(--header-height) + 1rem);
+    scroll-padding-top: 0;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -297,20 +314,126 @@
 @layer components {
   /* The container's box is its content box: equal margins, no padding,
      so every block inside starts and ends on the same two lines. */
-  .shell {
-    width: calc(100% - 2 * var(--gutter));
+  .wrap {
+    width: calc(100% - 2 * var(--gut));
     max-width: 1240px;
     margin-inline: auto;
+  }
+
+  /* ───────── Screen rhythm ─────────
+     Every section after the hero, and the closing footer, is at least one
+     or two screens (--h) and grows only when a short screen cannot hold
+     it, so nothing ever overlaps the next section. On a phone a section
+     is at least one screen and as tall as its content. */
+  main > section:not(.hero),
+  footer.closing {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(var(--h, 1) * 100vh);
+    min-height: calc(var(--h, 1) * 100svh);
+    padding: var(--padt) 0 var(--padb);
+  }
+
+  main > section:not(.hero) > .wrap,
+  footer.closing > .wrap {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: var(--head-gap);
+  }
+
+  @media (max-width: 639px) {
+    main > section:not(.hero),
+    footer.closing {
+      min-height: calc(var(--hm, 1) * 100vh);
+      min-height: calc(var(--hm, 1) * 100lvh);
+    }
+  }
+
+  /* A card: text inside it lines up with the card, not the page grid. A
+     frame holds one picture or drawing. */
+  .card,
+  .frame {
+    position: relative;
+  }
+
+  /* How many screens a section takes (--h), and on a phone (--hm). */
+  .screens-2 {
+    --h: 2;
+  }
+
+
+
+  .screens-m2 {
+    --hm: 2;
+  }
+
+  .screens-m3 {
+    --hm: 3;
+  }
+
+  /* Template names: header.nav, main sections, footer.closing. */
+  .nav {
+    isolation: isolate;
+  }
+
+  .site-footer {
+    color: var(--foreground);
+  }
+
+  .closing-foot {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .close {
+    display: flex;
+    flex-direction: column;
+    gap: var(--head-gap);
+  }
+
+  .page-hero {
+    position: relative;
+  }
+
+  .page-hero-extra {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  /* Two screens as two groups: the second group starts --padt under the
+     second screen's top, so each screen reads as its own frame. */
+  .group {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--head-gap);
+  }
+
+  @media (min-width: 1024px) {
+    main > section.g2 > .wrap {
+      display: grid;
+      grid-template-rows: minmax(min-content, 1fr) minmax(min-content, 1fr);
+      row-gap: calc(var(--padt) + var(--padb));
+    }
+  }
+
+  @media (max-width: 1023px) {
+    main > section.g2 > .wrap {
+      gap: var(--padt);
+    }
+  }
+
+  /* A block that takes what its section leaves (a frame, a viewer). */
+  .fill {
+    flex: 1 1 auto;
+    min-height: 0;
   }
 
   .page-main {
     background: var(--background);
     color: var(--foreground);
-  }
-
-  .page-content {
-    padding-top: clamp(6.5rem, 10vw, 9rem);
-    padding-bottom: clamp(4rem, 8vw, 6rem);
   }
 
   .display {
@@ -361,24 +484,6 @@
 
   /* Sections are separated by space, not rules. The header carries a chapter
      number, the heading, and an optional intro or link. */
-  .section {
-    display: flex;
-    flex-direction: column;
-    gap: clamp(2rem, 4vw, 3.25rem);
-    padding-block: clamp(3.5rem, 7vw, 6.5rem);
-  }
-
-  .section-inner {
-    display: flex;
-    flex-direction: column;
-    gap: inherit;
-  }
-
-  .section:first-child,
-  .hero + .section {
-    padding-top: clamp(2.5rem, 5vw, 4rem);
-  }
-
   .section-head {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -390,12 +495,11 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.5rem 1.25rem;
+    gap: 0.25rem 1.25rem;
   }
 
   .section-index {
-    align-self: flex-start;
-    padding-top: 0.35rem;
+    flex-basis: 100%;
     font-family: var(--font-plex), ui-monospace, monospace;
     font-size: 0.75rem;
     letter-spacing: 0.08em;
@@ -404,7 +508,7 @@
 
   .section-label {
     font-family: var(--font-display), Georgia, serif;
-    font-size: clamp(2.5rem, 5.2vw, 4.75rem);
+    font-size: clamp(2.5rem, 4.6vw, 4.25rem);
     font-weight: 400;
     letter-spacing: -0.025em;
     line-height: 0.95;
@@ -444,7 +548,10 @@
   }
 
   .section-body {
+    display: flex;
     min-width: 0;
+    flex: 1 0 auto;
+    flex-direction: column;
   }
 
 
@@ -572,10 +679,21 @@
     position: fixed;
     inset: 0 0 auto;
     z-index: 45;
-    background: color-mix(in srgb, var(--background) 84%, transparent);
     border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  }
+
+  /* The blur sits on a layer, not the header: a backdrop-filter on the
+     header would make it the containing block of the fixed menu and page
+     wipe that live inside it. */
+  .site-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in srgb, var(--background) 84%, transparent);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
+    pointer-events: none;
   }
 
   .site-header-inner {
@@ -652,7 +770,7 @@
   .skip-link {
     position: fixed;
     top: 0.75rem;
-    left: max(var(--gutter), calc((100vw - 1240px) / 2));
+    left: max(var(--gut), calc((100vw - 1240px) / 2));
     z-index: 120;
     transform: translateY(-200%);
     border: 1px solid var(--signal);
@@ -710,27 +828,44 @@
 
   /* Home hero: the first screen on its own. Name, one line, actions, and a
      row of hard numbers; the portrait sits beside them on wide screens. */
+  /* The hero: the first screen on its own. Words start --hgap under the
+     header; the facts row docks at its foot. */
   .hero {
     display: flex;
+    min-height: 100vh;
     min-height: 100svh;
     flex-direction: column;
-    justify-content: center;
-    padding-top: calc(var(--header-height) + clamp(2rem, 5vh, 3.5rem));
-    padding-bottom: clamp(2rem, 5vh, 3.5rem);
+    padding-top: calc(var(--header-height) + var(--hgap));
+    padding-bottom: var(--hpadb);
+  }
+
+  .hero > .wrap {
+    flex: 1 0 auto;
+  }
+
+  /* The hero's .wrap: the composition (.hero-text) and one docked strip. */
+  .hero-wrap {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    row-gap: 2.5rem;
+  }
+
+  .hero-text {
+    min-height: 0;
+  }
+
+  .hero-strip {
+    min-width: 0;
   }
 
   .hero-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "portrait"
-      "copy"
-      "facts";
+    align-content: start;
     gap: 2rem;
   }
 
   .hero-copy {
-    grid-area: copy;
     display: flex;
     min-width: 0;
     flex-direction: column;
@@ -758,6 +893,7 @@
   }
 
   .hero-kicker-sep {
+    margin-inline: 0.5rem;
     color: var(--line-strong);
   }
 
@@ -793,7 +929,6 @@
   }
 
   .hero-portrait {
-    grid-area: portrait;
     width: clamp(6.5rem, 20vw, 10rem);
   }
 
@@ -821,7 +956,7 @@
   }
 
   .hero-facts {
-    grid-area: facts;
+    align-self: end;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.5rem 1.5rem;
@@ -838,29 +973,58 @@
 
   .hero-fact-value {
     font-family: var(--font-display), Georgia, serif;
-    font-size: clamp(2rem, 3.2vw, 2.75rem);
+    font-size: clamp(1.75rem, 2.8vw, 2.5rem);
     letter-spacing: -0.02em;
     line-height: 1;
     color: var(--foreground);
   }
 
   .hero-fact-label {
-    max-width: 26ch;
-    font-size: 0.8125rem;
+    max-width: 44ch;
+    font-size: 0.75rem;
     line-height: 1.5;
     color: var(--muted-foreground);
   }
 
   @media (min-width: 1024px) {
     .hero-grid {
-      grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
-      grid-template-areas:
-        "copy portrait"
-        "facts facts";
-      column-gap: clamp(3rem, 6vw, 6rem);
-      row-gap: clamp(2.5rem, 6vh, 4rem);
-      align-items: end;
+      grid-template-columns: var(--cols);
+      column-gap: var(--col-gap);
+      align-items: start;
     }
+
+    .hero-grid {
+      height: 100%;
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    .hero-grid > .hero-copy {
+      grid-column: 1 / 8;
+      grid-row: 1;
+    }
+
+    /* The portrait takes the height the words give it, so the hero never
+       grows past the screen. */
+    .hero-grid > .hero-portrait {
+      position: relative;
+      grid-column: 8 / 13;
+      grid-row: 1;
+      align-self: stretch;
+      min-height: 20rem;
+    }
+
+    .hero-grid > .hero-portrait > * {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      aspect-ratio: auto;
+    }
+
+    .hero-grid--solo > .hero-copy {
+      grid-column: 1 / 11;
+    }
+
+
 
     .hero-portrait {
       width: 100%;
@@ -872,15 +1036,98 @@
     }
   }
 
+  /* Under 1024 the portrait sits beside the kicker, so the name, the lead
+     and the actions still fit the first screen. */
+  @media (max-width: 1023px) {
+    .hero-grid {
+      grid-template-columns: var(--cols);
+      grid-template-areas: none;
+      grid-template-rows: none;
+      align-content: start;
+      column-gap: var(--col-gap);
+      row-gap: 1.25rem;
+    }
+
+    .hero-grid > .hero-copy {
+      display: contents;
+    }
+
+    /* The kicker or breadcrumb shares the first row with the portrait;
+       everything else spans the row below in reading order. */
+    .hero-grid > .hero-copy > * {
+      grid-area: auto;
+      grid-column: 1 / -1;
+    }
+
+    .hero-grid > .hero-copy > :first-child {
+      grid-row: 1;
+      grid-column: 1 / 10;
+      align-self: start;
+    }
+
+    .hero-grid--solo > .hero-copy > :first-child {
+      grid-column: 1 / -1;
+    }
+
+    .hero-grid > .hero-portrait {
+      grid-row: 1;
+      grid-column: 10 / 13;
+      width: auto;
+    }
+
+    .hero-kicker {
+      display: block;
+      line-height: 1.7;
+    }
+
+    .hero-dot {
+      display: inline-block;
+      margin-right: 0.5rem;
+      vertical-align: 0.05em;
+    }
+  }
+
   @media (max-width: 639px) {
+    .hero-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--col-gap);
+    }
+
+    .hero-grid > .hero-copy > :first-child {
+      grid-column: 1;
+    }
+
+    .hero-grid--solo > .hero-copy > :first-child {
+      grid-column: 1 / -1;
+    }
+
+    .hero-grid > .hero-portrait {
+      grid-column: 2;
+    }
+
     .hero-links {
       margin-left: 0;
       width: 100%;
     }
 
     .hero-actions > a {
-      flex: 1 1 100%;
+      flex: 1 1 0;
       white-space: nowrap;
+      padding-inline: 0.75rem;
+    }
+
+    /* A phone shows the words and the actions; the docked strip waits for a
+       wider screen (the same numbers sit in the sections below). */
+    .hero-facts {
+      display: none;
+    }
+
+    .hero-fact-value {
+      font-size: 1.75rem;
+    }
+
+    .hero-fact-label {
+      font-size: 0.75rem;
     }
   }
 
@@ -1250,7 +1497,7 @@
   @media (min-width: 760px) {
     .post-index {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 2.5rem;
+      column-gap: var(--col-gap);
     }
   }
 
@@ -1471,6 +1718,13 @@
     padding-top: 0.25rem;
   }
 
+  /* A closed disclosure takes its rows out of layout entirely; the links
+     stay in the HTML for readers and crawlers. */
+  .more-block:not([open]) > :not(summary),
+  .tag-more:not([open]) > :not(summary) {
+    display: none;
+  }
+
   .more-block summary {
     display: inline-flex;
     cursor: pointer;
@@ -1549,18 +1803,27 @@
     color: var(--signal);
   }
 
-  .site-footer {
-    margin-top: clamp(4rem, 8vw, 7rem);
-    border-top: 1px solid var(--line);
+  /* The closing screen: the close on top, the site links at the foot, on
+     its own ground so it reads as the page's last frame. */
+  footer.closing {
     background: var(--surface);
+  }
+
+  footer.closing > .wrap {
+    justify-content: space-between;
+  }
+
+  .closing-close {
+    display: flex;
+    flex-direction: column;
+    gap: var(--head-gap);
   }
 
   .footer-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
-    padding-top: 4rem;
-    padding-bottom: 4rem;
+    padding-bottom: 2rem;
   }
 
   @media (min-width: 760px) {
@@ -1581,7 +1844,7 @@
 
   .footer-mark {
     font-family: var(--font-display), Georgia, serif;
-    font-size: clamp(2.5rem, 8vw, 5rem);
+    font-size: clamp(2.5rem, 6vw, 4rem);
     letter-spacing: -0.03em;
     line-height: 0.9;
     color: var(--foreground);
@@ -1661,10 +1924,20 @@
     margin-top: 2.5rem;
   }
 
-  @media (min-width: 900px) {
+  /* The table of contents on columns 1-2, the text centred on 4-9. */
+  @media (min-width: 1024px) {
     .article-layout {
-      grid-template-columns: 9rem minmax(0, 1fr);
-      gap: 4rem;
+      grid-template-columns: var(--cols);
+      column-gap: var(--col-gap);
+    }
+
+    .article-layout > .article-rail {
+      grid-column: 1 / 3;
+    }
+
+    .article-layout > .article-body {
+      grid-column: 4 / 10;
+      max-width: none;
     }
   }
 
@@ -1714,7 +1987,7 @@
     color: var(--foreground);
   }
 
-  @media (min-width: 900px) {
+  @media (min-width: 1024px) {
     .article-rail {
       position: sticky;
       top: calc(var(--header-height) + 2.5rem);
@@ -1801,7 +2074,7 @@
 
   .role-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
   }
 
@@ -1841,16 +2114,25 @@
     color: var(--signal-ink);
   }
 
+  /* The viewer fills what its section leaves. The iframe is pinned to the
+     frame's box rather than sized with height: 100%: Firefox does not treat
+     a flex-sized parent's height as definite, and the PDF then collapsed to
+     the 150px iframe default. */
   .pdf-frame {
+    position: relative;
+    min-height: min(80svh, 60rem);
     overflow: hidden;
     border: 1px solid var(--line-strong);
     background: var(--surface);
   }
 
   .pdf-frame iframe {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
+    border: 0;
     background: white;
   }
 
@@ -2004,7 +2286,7 @@
 
   .stack-name {
     font-family: var(--font-display), Georgia, serif;
-    font-size: clamp(1.6rem, 2.2vw, 2rem);
+    font-size: clamp(1.6rem, 2.3vw, 2.1rem);
     line-height: 1.1;
     color: var(--foreground);
     transition: color 200ms var(--ease-out);
@@ -2046,6 +2328,7 @@
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
+    align-items: flex-start;
     gap: 0.35rem 1rem;
   }
 
@@ -2073,14 +2356,26 @@
 
   @media (min-width: 1024px) {
     .stack-row {
-      grid-template-columns: 3rem minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 1fr);
-      align-items: start;
-      gap: 2rem;
-      padding: 1.75rem 0;
+      grid-template-columns: var(--cols);
+      align-items: stretch;
+      gap: var(--col-gap);
+      padding: 1rem 0;
     }
 
-    .stack-row > :nth-child(n + 3) {
-      grid-column: auto;
+    .stack-row > :nth-child(1) {
+      grid-column: 1 / 2;
+    }
+
+    .stack-row > :nth-child(2) {
+      grid-column: 2 / 5;
+    }
+
+    .stack-row > :nth-child(3) {
+      grid-column: 5 / 10;
+    }
+
+    .stack-row > :nth-child(4) {
+      grid-column: 10 / 13;
     }
 
     .stack-row--head {
@@ -2103,6 +2398,7 @@
 
   .ledger-row {
     display: grid;
+    align-items: stretch;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
     border-bottom: 1px solid var(--line);
@@ -2146,7 +2442,7 @@
   }
 
   .ledger-summary {
-    max-width: 62ch;
+    max-width: 72ch;
     font-size: 0.9375rem;
     line-height: 1.7;
     color: var(--muted-foreground);
@@ -2154,9 +2450,21 @@
 
   @media (min-width: 1024px) {
     .ledger-row {
-      grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1.25fr);
-      gap: 2.5rem;
-      padding: 2.25rem 0;
+      grid-template-columns: var(--cols);
+      gap: var(--col-gap);
+      padding: 1.5rem 0;
+    }
+
+    .ledger-row > :nth-child(1) {
+      grid-column: 1 / 3;
+    }
+
+    .ledger-row > :nth-child(2) {
+      grid-column: 3 / 7;
+    }
+
+    .ledger-row > :nth-child(3) {
+      grid-column: 7 / 13;
     }
 
     .ledger-meta {
@@ -2192,7 +2500,7 @@
   .showcase-media {
     position: relative;
     display: block;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 2 / 1;
     overflow: hidden;
     border-bottom: 1px solid var(--line);
     background:
@@ -2270,8 +2578,8 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 0.85rem;
-    padding: clamp(1.25rem, 2.5vw, 2rem);
+    gap: 0.75rem;
+    padding: clamp(1.25rem, 2.2vw, 1.75rem);
   }
 
   .showcase-tech {
@@ -2283,7 +2591,7 @@
 
   .showcase-title {
     font-family: var(--font-display), Georgia, serif;
-    font-size: clamp(2rem, 3vw, 2.75rem);
+    font-size: clamp(1.6rem, 2.3vw, 2.1rem);
     font-weight: 400;
     letter-spacing: -0.02em;
     line-height: 1.05;
@@ -2376,7 +2684,7 @@
   }
 
   .project-row-desc {
-    max-width: 60ch;
+    max-width: 72ch;
     font-size: 0.9375rem;
     line-height: 1.6;
     color: var(--muted-foreground);
@@ -2392,19 +2700,33 @@
   .project-row-links {
     display: flex;
     flex-wrap: wrap;
+    align-content: flex-start;
+    align-items: flex-start;
     gap: 0.25rem 1.25rem;
   }
 
   @media (min-width: 1024px) {
     .project-row {
-      grid-template-columns: 3rem minmax(0, 1fr) 14rem 9rem;
-      align-items: start;
-      gap: 2rem;
-      padding: 1.75rem 0;
+      grid-template-columns: var(--cols);
+      align-items: stretch;
+      gap: var(--col-gap);
+      padding: 1.25rem 0;
     }
 
-    .project-row > :nth-child(n + 3) {
-      grid-column: auto;
+    .project-row > :nth-child(1) {
+      grid-column: 1 / 2;
+    }
+
+    .project-row > :nth-child(2) {
+      grid-column: 2 / 9;
+    }
+
+    .project-row > :nth-child(3) {
+      grid-column: 9 / 11;
+    }
+
+    .project-row > :nth-child(4) {
+      grid-column: 11 / 13;
     }
 
     .project-row-tech {
@@ -2442,7 +2764,6 @@
 
   .post-lead {
     display: flex;
-    min-height: 100%;
     flex-direction: column;
     gap: 1.25rem;
     border: 1px solid var(--line);
@@ -2471,7 +2792,7 @@
 
   .post-lead-title {
     font-family: var(--font-display), Georgia, serif;
-    font-size: clamp(2rem, 3.4vw, 3rem);
+    font-size: clamp(1.6rem, 2.3vw, 2.1rem);
     font-weight: 400;
     letter-spacing: -0.02em;
     line-height: 1.05;
@@ -2510,8 +2831,78 @@
 
   /* ───────── Home: activity ───────── */
   /* The graph loads after paint; hold its space so the page does not jump. */
-  #activity .section-body {
+  .activity-slot {
     min-height: 9.5rem;
+  }
+
+  .upstream-title {
+    font-family: var(--font-plex), ui-monospace, monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  .upstream-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--col-gap);
+  }
+
+  @media (min-width: 640px) {
+    .upstream-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .upstream-list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .upstream-list > li {
+    display: flex;
+  }
+
+  .upstream-card {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 0.75rem;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 1.25rem;
+    transition:
+      transform 220ms var(--ease-out),
+      border-color 220ms var(--ease-out);
+  }
+
+  .upstream-repo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-plex), ui-monospace, monospace;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+
+  .upstream-pr {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--foreground);
+  }
+
+  .upstream-state {
+    margin-top: auto;
+    font-family: var(--font-plex), ui-monospace, monospace;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+
+  .upstream-state--merged {
+    color: var(--signal);
   }
 
   .activity-grid {
@@ -2528,7 +2919,7 @@
 
   .activity-count {
     font-family: var(--font-display), Georgia, serif;
-    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    font-size: clamp(2.5rem, 4vw, 3.5rem);
     letter-spacing: -0.03em;
     line-height: 0.9;
     color: var(--signal);
@@ -2574,7 +2965,7 @@
   .close-title {
     max-width: 16ch;
     font-family: var(--font-display), Georgia, serif;
-    font-size: clamp(2.125rem, 4.6vw, 4.25rem);
+    font-size: clamp(2rem, 4vw, 3.75rem);
     letter-spacing: -0.03em;
     line-height: 0.98;
     color: var(--foreground);
@@ -2607,6 +2998,472 @@
 
     .close-grid .link-row {
       grid-column: 1 / -1;
+    }
+  }
+
+  /* ───────── Inner pages ───────── */
+  .photo-band {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .photo-band img {
+    transition: transform 600ms var(--ease-out);
+  }
+
+  @media (min-width: 1024px) {
+    .photo-band {
+      aspect-ratio: auto;
+      min-height: 20rem;
+    }
+  }
+
+  .fact-list--wide .fact-row {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+
+  .fact-list--wide .fact-row {
+    padding: 0.75rem 0;
+  }
+
+  .fact-list--wide dd {
+    max-width: 72ch;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+
+  .page-title--long {
+    font-size: clamp(2.25rem, 5.6vw, 5.25rem);
+    line-height: 0.98;
+  }
+
+  .hire-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    font-family: var(--font-plex), ui-monospace, monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground);
+  }
+
+  .capability-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem var(--col-gap);
+  }
+
+  @media (min-width: 768px) {
+    .capability-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .capability,
+  .engage-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .capability {
+    border-top: 1px solid var(--line);
+    padding-top: 1.25rem;
+  }
+
+  .capability-num {
+    font-family: var(--font-plex), ui-monospace, monospace;
+    font-size: 0.75rem;
+    color: var(--signal);
+  }
+
+  .capability-title,
+  .engage-title {
+    font-family: var(--font-display), Georgia, serif;
+    font-size: clamp(1.6rem, 2.3vw, 2.1rem);
+    font-weight: 400;
+    line-height: 1.1;
+    color: var(--foreground);
+  }
+
+  .capability-detail {
+    max-width: 58ch;
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: var(--muted-foreground);
+  }
+
+  .engage-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--col-gap);
+  }
+
+  @media (min-width: 1024px) {
+    .engage-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .engage-card {
+    min-height: clamp(17rem, 46vh, 26rem);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+  }
+
+  .engage-card .capability-detail {
+    margin-top: auto;
+  }
+
+  .proof-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--col-gap);
+  }
+
+  @media (min-width: 640px) {
+    .proof-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .proof-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .proof-grid > :nth-child(-n + 2) {
+      grid-column: span 3;
+    }
+
+    .proof-grid > :nth-child(n + 3) {
+      grid-column: span 2;
+    }
+  }
+
+  .proof-tile {
+    display: flex;
+    min-height: 11rem;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    border-top: 1px solid var(--line);
+    padding-top: 1.25rem;
+  }
+
+  .proof-value {
+    font-family: var(--font-display), Georgia, serif;
+    font-size: clamp(2.25rem, 3.6vw, 3.25rem);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--foreground);
+  }
+
+  .proof-label {
+    max-width: 34ch;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--muted-foreground);
+  }
+
+  /* The index in two columns: each entry stacks its parts. */
+  .project-index--cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: var(--col-gap);
+  }
+
+  @media (min-width: 900px) {
+    .project-index--cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .project-index--cols .project-row {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0.5rem 1rem;
+    padding: 1.25rem 0;
+  }
+
+  .project-index--cols .project-row > :nth-child(1) {
+    grid-column: 1;
+  }
+
+  .project-index--cols .project-row > :nth-child(n + 2) {
+    grid-column: 2;
+  }
+
+  .project-index--cols .project-row > :nth-child(n + 3) {
+    padding-top: 0;
+  }
+
+  .project-index--cols .project-row-links {
+    justify-content: flex-start;
+  }
+
+  .hero-frame {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: radial-gradient(120% 90% at 50% 0%, var(--surface-2), var(--background) 75%);
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3rem var(--col-gap);
+  }
+
+  @media (min-width: 1024px) {
+    .detail-grid {
+      grid-template-columns: var(--cols);
+    }
+
+    .detail-grid > :first-child {
+      grid-column: 1 / 8;
+      padding-right: clamp(1rem, 3vw, 3rem);
+    }
+
+    .detail-grid > :nth-child(2) {
+      grid-column: 8 / 13;
+    }
+  }
+
+  .claim-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .claim-list > li {
+    border-top: 1px solid var(--line);
+    padding: 1rem 0;
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: var(--muted-foreground);
+  }
+
+  .project-index--cols.project-index--side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-frame--cover {
+    aspect-ratio: 4 / 5;
+  }
+
+  .article-section {
+    position: relative;
+  }
+
+  /* On the blog index the lead card runs the full width. */
+  .post-lead--wide {
+    min-height: 0;
+  }
+
+  .pdf-sheet {
+    display: block;
+    max-width: 36rem;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    background: white;
+    transition: transform 220ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pdf-sheet:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  /* The measurement notes are on the experience API and markdown; a phone
+     keeps the roles to two screens. */
+  @media (max-width: 639px) {
+    .metric-notes {
+      display: none;
+    }
+  }
+
+  .bio-columns {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .link-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    border: 1px solid var(--line);
+    background: var(--line);
+  }
+
+  .link-tile {
+    display: flex;
+    min-height: 3.5rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    background: var(--surface-2);
+    padding: 0.75rem 1rem;
+    font-family: var(--font-plex), ui-monospace, monospace;
+    font-size: 0.8125rem;
+    color: var(--foreground);
+    transition:
+      background-color 180ms var(--ease-out),
+      color 180ms var(--ease-out);
+  }
+
+  .link-tile > span {
+    color: var(--signal);
+    transition: transform 180ms var(--ease-out);
+  }
+
+  .link-tile:hover {
+    background: var(--accent);
+    color: var(--signal);
+  }
+
+  /* Under 1024 the index rows drop their numbers, so names start on the
+     page's left line. */
+  @media (max-width: 1023px) {
+    .stack-num,
+    .project-row-num {
+      display: none;
+    }
+
+    .stack-row,
+    .project-row,
+    .project-index--cols .project-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .stack-row > *,
+    .project-row > *,
+    .project-index--cols .project-row > * {
+      grid-column: 1;
+    }
+  }
+
+  /* ───────── Phone: one column on the page's left line ───────── */
+  @media (max-width: 639px) {
+    .stack-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .stack-row > :nth-child(n + 3) {
+      grid-column: 1;
+    }
+
+    /* A project row on a phone: name and line, then stack and links on one
+       line. */
+    .project-row,
+    .project-index--cols .project-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      row-gap: 0.25rem;
+    }
+
+    .project-row > .project-row-main,
+    .project-index--cols .project-row > .project-row-main {
+      grid-column: 1 / -1;
+    }
+
+    .project-row > .project-row-tech,
+    .project-index--cols .project-row > .project-row-tech {
+      grid-column: 1;
+    }
+
+    .project-row > .project-row-links,
+    .project-index--cols .project-row > .project-row-links {
+      grid-column: 2;
+      justify-content: flex-end;
+    }
+
+
+    /* Tool tags as two even tiles a row, so every tag starts on a line. */
+    .chip-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.375rem var(--col-gap);
+    }
+
+
+    .stack-proof,
+    .project-row-links {
+      gap: 0 1.25rem;
+    }
+
+    .fact-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.25rem;
+    }
+
+    .showcase-body {
+      padding: 1.25rem;
+    }
+
+    .project-row,
+    .project-index--cols .project-row {
+      padding: 0.875rem 0;
+    }
+
+    .stack-row {
+      padding: 0.875rem 0;
+    }
+
+    /* A showcase card on a phone: the picture beside the words. */
+    .showcase-card {
+      display: grid;
+      grid-template-columns: 38% minmax(0, 1fr);
+    }
+
+    .showcase-media {
+      aspect-ratio: auto;
+      min-height: 100%;
+      border-right: 1px solid var(--line);
+      border-bottom: 0;
+    }
+
+    .showcase-body {
+      gap: 0.5rem;
+      padding: 1rem;
+    }
+
+    .showcase-tech {
+      display: none;
+    }
+
+    /* The card names the project and links to it; its line is one tap
+       away on the project's page. */
+    .showcase-desc {
+      display: none;
+    }
+
+    .showcase-links {
+      padding-top: 0.5rem;
+    }
+
+    main > section.g2 > .wrap {
+      gap: var(--head-gap);
+    }
+
+    .ledger-row {
+      padding: 1.25rem 0;
+    }
+
+    .post-index--stack .post-index-item {
+      padding: 0.875rem 0;
+    }
+
+    /* The home page keeps three roles on a phone; all of them are one tap
+       away on the experience page. */
+    #experience .ledger > li:nth-child(n + 4) {
+      display: none;
     }
   }
 
@@ -2757,11 +3614,13 @@
   }
 
   .showcase-card:hover,
+  .upstream-card:hover,
   .post-lead:hover {
     transform: translateY(-2px);
     border-color: var(--line-strong);
   }
 
+  .photo-band:hover img,
   .showcase-card:hover .showcase-img,
   .showcase-card:hover .cluster-diagram,
   .hero-photo:hover img {

@@ -5,7 +5,10 @@ import { profile } from "@/data/profile"
 import { projectsIndexJsonLd } from "@/lib/schema"
 import { pageMetadata } from "@/lib/seo"
 import IdentityFooter from "@/components/identity/IdentityFooter"
-import ProjectCard from "@/components/identity/ProjectCard"
+import PageHero from "@/components/identity/PageHero"
+import ProjectRow from "@/components/identity/ProjectRow"
+import { Section } from "@/components/identity/Section"
+import Showcase from "@/components/identity/Showcase"
 
 export const metadata = pageMetadata({
   title: `Projects`,
@@ -20,8 +23,14 @@ export default function ProjectsPage() {
     "siela-bot",
     "autofeat",
   ])
-  const featured = projects.filter((project) => featuredSlugs.has(project.slug))
-  const remaining = projects.filter((project) => !featuredSlugs.has(project.slug))
+  const pictured = projects.filter((project) => Boolean(project.image))
+  const featured = projects.filter(
+    (project) => featuredSlugs.has(project.slug) && !project.image,
+  )
+  const remaining = projects.filter(
+    (project) => !featuredSlugs.has(project.slug) && !project.image,
+  )
+  const count = (type: string) => projects.filter((project) => project.type === type).length
 
   return (
     <>
@@ -30,54 +39,55 @@ export default function ProjectsPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(projectsIndexJsonLd()) }}
       />
       <main id="main" className="page-main">
-        <div className="shell page-content">
-          <header className="flex flex-col gap-5 border-b border-line pb-10">
-            <nav aria-label="Breadcrumb" className="breadcrumb">
-              <Link href="/">home</Link>
-              <span className="sep" aria-hidden>/</span>
-              <span>projects</span>
-            </nav>
-
-            <h1 id="projects-title" className="page-title">
+        <PageHero
+          crumbs={[{ label: "home", href: "/" }, { label: "projects" }]}
+          title={
+            <>
               <span className="sr-only">{"// "}</span>projects
               <span className="sr-only"> by {profile.alternateNames[0]}</span>
-            </h1>
+            </>
+          }
+          lead="Research, open source tools, and digital products. Each project has a permanent page at its own URL."
+          facts={[
+            { value: String(projects.length), label: "projects with a permanent page" },
+            { value: String(count("open-source")), label: "open source tools and libraries" },
+            { value: String(count("product")), label: "products running for users" },
+            { value: String(count("research")), label: "research projects with data and models" },
+          ]}
+        />
 
-            <p className="lead">
-              Research, open source tools, and digital products. Each project has a
-              permanent page at its own URL.
-            </p>
-          </header>
-
-          <div className="mt-10 flex flex-col gap-8">
-            {featured.length > 0 && (
-              <div className="project-feature-list">
-                {featured.map((project) => (
-                  <ProjectCard
-                    key={project.slug}
-                    project={project}
-                    variant="feature"
-                    headingLevel={2}
-                  />
-                ))}
-              </div>
-            )}
-
-            <div className="project-grid">
-              {remaining.map((project) => (
-                <ProjectCard
-                  key={project.slug}
-                  project={project}
-                  headingLevel={2}
-                />
+        <Section
+          id="selected"
+          free
+          hm={3}
+          label="// selected work"
+          second={
+            <ol className="project-index">
+              {featured.map((project, i) => (
+                <ProjectRow key={project.slug} project={project} index={i + 1} />
               ))}
-            </div>
+            </ol>
+          }
+        >
+          <Showcase projects={pictured} />
+        </Section>
 
+        <Section
+          id="more"
+          hm={2}
+          label="// more projects"
+          action={
             <Link href="/" className="action-link">
               <span className="arrow" aria-hidden>←</span> home
             </Link>
-          </div>
-        </div>
+          }
+        >
+          <ol className="project-index project-index--cols" start={featured.length + 1}>
+            {remaining.map((project, i) => (
+              <ProjectRow key={project.slug} project={project} index={featured.length + i + 1} />
+            ))}
+          </ol>
+        </Section>
       </main>
       <IdentityFooter />
     </>

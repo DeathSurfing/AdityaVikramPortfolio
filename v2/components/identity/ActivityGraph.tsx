@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 
-import { Section } from './Section';
 
 type Day = { date: string; count: number; level: string };
 type Month = { name: string; weekIndex: number };
@@ -111,7 +110,8 @@ export default function ActivityGraph() {
   const activeDays = weeks.flat().filter((day) => day.count > 0).length;
 
   return (
-    <Section contained id="activity" index="06" label="// contributions">
+    // The graph loads after paint; its box keeps its height meanwhile.
+    <div className="activity-slot">
       {weeks.length === 0 ? null : (
         <div className="activity-grid">
           <div className="activity-stat">
@@ -190,6 +190,6 @@ export default function ActivityGraph() {
           </div>
         </div>
       )}
-    </Section>
+    </div>
   );
 }

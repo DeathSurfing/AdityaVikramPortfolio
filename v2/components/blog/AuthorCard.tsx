@@ -17,7 +17,7 @@ const accounts = [
 
 export default function AuthorCard() {
   return (
-    <aside className="mt-16 flex flex-col gap-5 border-t border-line pt-8 sm:flex-row">
+    <aside className="card mt-16 flex flex-col gap-5 border-t border-line pt-8 sm:flex-row">
       <div className="relative size-16 shrink-0 overflow-hidden border border-line">
         <Image
           src={profile.image}

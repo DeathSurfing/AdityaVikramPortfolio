@@ -5,6 +5,8 @@ import { blogDescription } from "@/data/site"
 import { profile } from "@/data/profile"
 import { pageMetadata } from "@/lib/seo"
 import IdentityFooter from "@/components/identity/IdentityFooter"
+import PageHero from "@/components/identity/PageHero"
+import { Section } from "@/components/identity/Section"
 
 export const metadata = pageMetadata({
   title: "Blog: Postgres, self-hosting, and React",
@@ -28,6 +30,9 @@ export default async function BlogPage({
   const allPosts = getAllPosts()
   const posts = tag ? allPosts.filter((p) => p.tags.includes(tag)) : allPosts
   const [featured, ...rest] = posts
+  const firstRows = rest.slice(0, 4)
+  const laterRows = rest.slice(4)
+  const totalMinutes = allPosts.reduce((sum, post) => sum + (parseInt(post.readingTime, 10) || 0), 0)
 
   const tagCounts = new Map<string, number>()
   allPosts.forEach((post) => {
@@ -42,121 +47,126 @@ export default async function BlogPage({
   if (tag && !topTags.includes(tag)) topTags.unshift(tag)
   const moreTags = rankedTags.filter((name) => !topTags.includes(name))
 
+  const filters =
+    rankedTags.length > 0 ? (
+      <div className="flex flex-col gap-3">
+        <div className="filter-row">
+          <Link href="/blog" className="filter-link" data-active={!tag ? "true" : undefined}>
+            all
+          </Link>
+          {topTags.map((t) => (
+            <Link
+              key={t}
+              href={`/blog?tag=${encodeURIComponent(t)}`}
+              className="filter-link"
+              data-active={tag === t ? "true" : undefined}
+            >
+              {t.toLowerCase()}
+            </Link>
+          ))}
+        </div>
+
+        {moreTags.length > 0 && (
+          <details className="tag-more">
+            <summary>more tags</summary>
+            <div className="tag-more-list">
+              {moreTags.map((t) => (
+                <Link
+                  key={t}
+                  href={`/blog?tag=${encodeURIComponent(t)}`}
+                  className="filter-link"
+                  data-active={tag === t ? "true" : undefined}
+                >
+                  {t.toLowerCase()}
+                </Link>
+              ))}
+            </div>
+          </details>
+        )}
+      </div>
+    ) : null
+
+  const row = (post: (typeof posts)[number]) => (
+    <li key={post.slug} className="post-index-item post-index-item--with-time">
+      <time className="post-date" dateTime={post.date}>
+        {dateFormat.format(new Date(post.date))}
+      </time>
+      <h3 className="post-title">
+        <Link href={`/blog/${post.slug}`}>{post.title}</Link>
+      </h3>
+      <span className="post-time">{post.readingTime}</span>
+    </li>
+  )
+
+  const lead = featured ? (
+    <article className="card post-lead post-lead--wide">
+      <p className="post-lead-meta">
+        <span className="post-lead-tag">Latest</span>
+        <time dateTime={featured.date}>{dateFormat.format(new Date(featured.date))}</time>
+        <span aria-hidden>·</span>
+        <span>{featured.readingTime}</span>
+      </p>
+      <h3 className="post-lead-title">
+        <Link href={`/blog/${featured.slug}`}>{featured.title}</Link>
+      </h3>
+      {featured.description && <p className="post-lead-desc">{featured.description}</p>}
+      <Link href={`/blog/${featured.slug}`} className="project-detail-link">
+        Read the post <span className="sr-only">{featured.title}</span>
+        <span aria-hidden>↗</span>
+      </Link>
+    </article>
+  ) : null
+
   return (
     <>
       <main id="main" className="page-main">
-        <div className="shell page-content">
-          <header className="flex flex-col gap-5 border-b border-line pb-6 sm:pb-10">
-            <nav aria-label="Breadcrumb" className="breadcrumb">
-              <Link href="/">home</Link>
-              <span className="sep" aria-hidden>/</span>
-              <span>blog</span>
-            </nav>
-
-            <h1 className="page-title">
+        <PageHero
+          crumbs={[{ label: "home", href: "/" }, { label: "blog" }]}
+          title={
+            <>
               <span className="sr-only">{"// "}</span>blog
               <span className="sr-only"> by {profile.name}</span>
-            </h1>
+            </>
+          }
+          lead={blogDescription}
+          facts={[
+            { value: String(allPosts.length), label: "posts, newest first" },
+            { value: String(rankedTags.length), label: "topics to filter by" },
+            { value: `${totalMinutes} min`, label: "of reading in all" },
+            {
+              value: allPosts[0] ? dateFormat.format(new Date(allPosts[0].date)) : "-",
+              label: "latest post",
+            },
+          ]}
+        >
+          {filters}
+        </PageHero>
 
-            <p className="lead">{blogDescription}</p>
-          </header>
-
-          {rankedTags.length > 0 && (
-            <div className="mt-4 border-b border-line pb-4 sm:mt-8 sm:pb-8">
-              <div className="filter-row">
-                <Link
-                  href="/blog"
-                  className="filter-link"
-                  data-active={!tag ? "true" : undefined}
-                >
-                  all
-                </Link>
-                {topTags.map((t) => (
-                  <Link
-                    key={t}
-                    href={`/blog?tag=${encodeURIComponent(t)}`}
-                    className="filter-link"
-                    data-active={tag === t ? "true" : undefined}
-                  >
-                    {t.toLowerCase()}
-                  </Link>
-                ))}
-              </div>
-
-              {moreTags.length > 0 && (
-                <details className="tag-more">
-                  <summary>more tags</summary>
-                  <div className="tag-more-list">
-                    {moreTags.map((t) => (
-                      <Link
-                        key={t}
-                        href={`/blog?tag=${encodeURIComponent(t)}`}
-                        className="filter-link"
-                        data-active={tag === t ? "true" : undefined}
-                      >
-                        {t.toLowerCase()}
-                      </Link>
-                    ))}
-                  </div>
-                </details>
-              )}
+        {posts.length === 0 ? (
+          <Section id="posts" label="// posts">
+            <p className="empty-state">Nothing here yet. Check back soon.</p>
+          </Section>
+        ) : laterRows.length > 0 ? (
+          <Section
+            id="posts"
+            label={tag ? `// posts on ${tag.toLowerCase()}` : "// all posts"}
+            free
+            second={<ul className="post-index">{laterRows.map(row)}</ul>}
+          >
+            {lead}
+            {firstRows.length > 0 && <ul className="post-index">{firstRows.map(row)}</ul>}
+          </Section>
+        ) : (
+          <Section
+            id="posts"
+            label={tag ? `// posts on ${tag.toLowerCase()}` : "// all posts"}
+          >
+            <div className="flex flex-col gap-6">
+              {lead}
+              {firstRows.length > 0 && <ul className="post-index">{firstRows.map(row)}</ul>}
             </div>
-          )}
-
-          {posts.length === 0 ? (
-            <p className="empty-state mt-5 sm:mt-8">
-              Nothing here yet. Check back soon.
-            </p>
-          ) : (
-            <div className="mt-5 flex flex-col gap-5 sm:mt-8">
-              {featured && (
-                <article className="post-feature">
-                  <div className="post-feature-main">
-                    <h2 className="post-feature-title">
-                      <Link href={`/blog/${featured.slug}`}>{featured.title}</Link>
-                    </h2>
-
-                    {featured.description && (
-                      <p className="post-feature-description">{featured.description}</p>
-                    )}
-                  </div>
-
-                  <div className="post-feature-rail">
-                    <div className="post-feature-meta">
-                      <time dateTime={featured.date}>
-                        {dateFormat.format(new Date(featured.date))}
-                      </time>
-                      <span>{featured.readingTime}</span>
-                    </div>
-                    <Link href={`/blog/${featured.slug}`} className="action-link">
-                      read <span className="arrow" aria-hidden>→</span>
-                    </Link>
-                  </div>
-                </article>
-              )}
-
-              {rest.length > 0 && (
-                <ul className="post-index">
-                  {rest.map((post) => (
-                    <li key={post.slug} className="post-index-item post-index-item--with-time">
-                      <time className="post-date" dateTime={post.date}>
-                        {dateFormat.format(new Date(post.date))}
-                      </time>
-                      <h3 className="post-title">
-                        <Link href={`/blog/${post.slug}`}>{post.title}</Link>
-                      </h3>
-                      <span className="post-time">{post.readingTime}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <Link href="/" className="action-link">
-                <span className="arrow" aria-hidden>←</span> home
-              </Link>
-            </div>
-          )}
-        </div>
+          </Section>
+        )}
       </main>
       <IdentityFooter />
     </>

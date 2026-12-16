@@ -13,6 +13,7 @@ import readingTime from "reading-time"
 import { mdxComponents } from "@/components/blog/MDXComponents"
 import AuthorCard from "@/components/blog/AuthorCard"
 import IdentityFooter from "@/components/identity/IdentityFooter"
+import PageHero from "@/components/identity/PageHero"
 import { getPostBySlug, getRelatedPosts } from "@/lib/blog"
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/schema"
 import { pageMetadata } from "@/lib/seo"
@@ -28,6 +29,11 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   month: "long",
   day: "numeric",
   year: "numeric",
+})
+
+const shortDate = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
 })
 
 export async function generateStaticParams() {
@@ -119,7 +125,6 @@ export default async function BlogPostPage({ params }: PageProps) {
   return (
     <>
       <main id="main" className="page-main">
-        <div className="reading-progress" aria-hidden />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(article) }}
@@ -129,96 +134,104 @@ export default async function BlogPostPage({ params }: PageProps) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }}
         />
 
-        <div className="shell page-content">
-          <article>
-            <header className="article-header">
-              <nav aria-label="Breadcrumb" className="breadcrumb">
-                <Link href="/">home</Link>
-                <span className="sep" aria-hidden>/</span>
-                <Link href="/blog">blog</Link>
-              </nav>
-
-              <h1 className="article-title">{data.title}</h1>
-
-              {data.description && <p className="lead">{data.description}</p>}
-
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-label text-muted-foreground">
-                <Link href="/about" className="transition-colors hover:text-foreground">
-                  {data.author || profile.name}
-                </Link>
+        <PageHero
+          crumbs={[
+            { label: "home", href: "/" },
+            { label: "blog", href: "/blog" },
+          ]}
+          title={data.title}
+          titleClassName="article-title"
+          lead={data.description || undefined}
+          aside={
+            data.coverImage ? (
+              <div className="hero-frame hero-frame--cover">
+                <Image
+                  src={data.coverImage}
+                  alt={data.title}
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 26rem, 9rem"
+                  className="object-cover"
+                />
+              </div>
+            ) : undefined
+          }
+          facts={[
+            { value: readingTimeText.replace(" read", ""), label: "to read" },
+            { value: shortDate.format(new Date(data.date)), label: post.updated && post.updated !== post.date ? `published; updated ${shortDate.format(new Date(post.updated))}` : "published" },
+            { value: String(toc.length || 1), label: toc.length === 1 ? "section" : "sections" },
+            { value: (post.tags[0] ?? "notes").toLowerCase(), label: "topic" },
+          ]}
+        >
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-label text-muted-foreground">
+            <Link href="/about" className="transition-colors hover:text-foreground">
+              {data.author || profile.name}
+            </Link>
+            <span aria-hidden>·</span>
+            <time dateTime={data.date}>{dateFormat.format(new Date(data.date))}</time>
+            {post.updated && post.updated !== post.date && (
+              <>
                 <span aria-hidden>·</span>
-                <time dateTime={data.date}>{dateFormat.format(new Date(data.date))}</time>
-                {post.updated && post.updated !== post.date && (
-                  <>
-                    <span aria-hidden>·</span>
-                    <span>
-                      updated{" "}
-                      <time dateTime={post.updated}>
-                        {dateFormat.format(new Date(post.updated))}
-                      </time>
-                    </span>
-                  </>
+                <span>
+                  updated{" "}
+                  <time dateTime={post.updated}>{dateFormat.format(new Date(post.updated))}</time>
+                </span>
+              </>
+            )}
+            <span aria-hidden>·</span>
+            <span>{readingTimeText}</span>
+          </div>
+        </PageHero>
+
+        {/* The article reads as one long section: a reading page is not cut
+            into screens. */}
+        <section className="article-section" aria-label="Article" data-screen="free">
+          <div className="reading-progress" aria-hidden />
+          <div className="wrap">
+            <article>
+              <div className={toc.length > 0 ? "article-layout" : ""}>
+                {toc.length > 0 && (
+                  <nav className="article-rail" aria-label="On this page">
+                    <p className="eyebrow">On this page</p>
+                    <ol className="toc-list">
+                      {toc.map((item) => (
+                        <li key={item.id}>
+                          <a href={`#${item.id}`}>{item.text}</a>
+                        </li>
+                      ))}
+                    </ol>
+                  </nav>
                 )}
-                <span aria-hidden>·</span>
-                <span>{readingTimeText}</span>
+
+                <div className="article-body">
+                  <div data-mdx-content>{mdxContent}</div>
+                  <AuthorCard />
+                </div>
               </div>
 
-              {data.coverImage && (
-                <div className="mt-2 overflow-hidden border border-line">
-                  <Image
-                    src={data.coverImage}
-                    alt={data.title}
-                    width={post.coverWidth ?? 1200}
-                    height={post.coverHeight ?? 630}
-                    priority
-                    className="h-auto w-full object-cover"
-                  />
-                </div>
-              )}
-            </header>
-
-            <div className={toc.length > 0 ? "article-layout" : ""}>
-              {toc.length > 0 && (
-                <nav className="article-rail" aria-label="On this page">
-                  <p className="eyebrow">On this page</p>
-                  <ol className="toc-list">
-                    {toc.map((item) => (
-                      <li key={item.id}>
-                        <a href={`#${item.id}`}>{item.text}</a>
+              {related.length > 0 && (
+                <section className="mt-16 border-t border-line pt-8">
+                  <p className="eyebrow">Related</p>
+                  <ul className="post-list mt-4">
+                    {related.map((r) => (
+                      <li key={r.slug} className="border-b border-line py-3 last:border-b-0">
+                        <Link href={`/blog/${r.slug}`} className="post-title">
+                          {r.title}
+                        </Link>
                       </li>
                     ))}
-                  </ol>
-                </nav>
+                  </ul>
+                </section>
               )}
 
-              <div className="article-body">
-                <div data-mdx-content>{mdxContent}</div>
-                <AuthorCard />
-              </div>
-            </div>
-
-            {related.length > 0 && (
-              <section className="mt-16 border-t border-line pt-8">
-                <p className="eyebrow">Related</p>
-                <ul className="post-list mt-4">
-                  {related.map((r) => (
-                    <li key={r.slug} className="border-b border-line py-3 last:border-b-0">
-                      <Link href={`/blog/${r.slug}`} className="post-title">
-                        {r.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            <footer className="mt-16 border-t border-line pt-8">
-              <Link href="/blog" className="action-link">
-                <span className="arrow" aria-hidden>←</span> all posts
-              </Link>
-            </footer>
-          </article>
-        </div>
+              <footer className="mt-16 border-t border-line pt-8">
+                <Link href="/blog" className="action-link">
+                  <span className="arrow" aria-hidden>←</span> all posts
+                </Link>
+              </footer>
+            </article>
+          </div>
+        </section>
       </main>
       <IdentityFooter />
     </>

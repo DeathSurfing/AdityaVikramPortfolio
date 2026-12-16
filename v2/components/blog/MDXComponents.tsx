@@ -106,7 +106,8 @@ export const mdxComponents: MDXComponentsType = {
   hr: () => <hr className="my-12 border-t border-line" />,
   table: (props: ComponentProps<"table">) => (
     <div className="my-8 overflow-x-auto border border-line">
-      <table className="w-full text-sm" {...props} />
+      {/* A wide table scrolls inside its frame on a phone. */}
+      <table className="w-full text-sm" data-edge-free {...props} />
     </div>
   ),
   thead: (props: ComponentProps<"thead">) => (

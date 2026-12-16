@@ -1,5 +1,6 @@
 import { profile } from "@/data/profile"
 import { pageMetadata } from "@/lib/seo"
+import IdentityFooter from "@/components/identity/IdentityFooter"
 import ResumeClient from "./ResumeClient"
 
 export const metadata = pageMetadata({
@@ -9,5 +10,12 @@ export const metadata = pageMetadata({
 })
 
 export default function ResumePage() {
-  return <ResumeClient />
+  return (
+    <>
+      <main id="main" className="page-main">
+        <ResumeClient />
+      </main>
+      <IdentityFooter />
+    </>
+  )
 }

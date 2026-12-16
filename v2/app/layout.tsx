@@ -86,11 +86,12 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
         />
-        <SiteHeader />
-        {/* The menu is rendered before the page content so the mobile toggle is
-            early in the tab order. The fixed panel is inert while closed and
-            has no headings, so the page h1 remains the first heading. */}
-        <StaggeredMenu
+        <SiteHeader>
+          {/* The menu sits in the header, before the page content, so the
+              mobile toggle is early in the tab order. The fixed panel is inert
+              while closed and has no headings, so the page h1 remains the first
+              heading. */}
+          <StaggeredMenu
           isFixed
           items={menuItems}
           socialItems={socialItems}
@@ -101,9 +102,10 @@ export default function RootLayout({
           menuButtonColor="#f4f1e8"
           openMenuButtonColor="#ffcc00"
           accentColor="#ffcc00"
-        />
+          />
+          <PageWipe />
+        </SiteHeader>
         {children}
-        <PageWipe />
       </body>
     </html>
   );

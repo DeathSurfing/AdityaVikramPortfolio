@@ -7,7 +7,11 @@ import { getProject, projectClaims, projects } from "@/data/projects"
 import { profile } from "@/data/profile"
 import { projectPageJsonLd } from "@/lib/schema"
 import { pageMetadata } from "@/lib/seo"
+import ClusterDiagram from "@/components/identity/ClusterDiagram"
 import IdentityFooter from "@/components/identity/IdentityFooter"
+import PageHero from "@/components/identity/PageHero"
+import ProjectRow from "@/components/identity/ProjectRow"
+import { Section } from "@/components/identity/Section"
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -35,6 +39,26 @@ export default async function ProjectPage({ params }: PageProps) {
   const project = getProject(slug)
   if (!project) notFound()
   const claims = projectClaims(project)
+  const at = projects.findIndex((item) => item.slug === project.slug)
+  const others = [1, 2].map((step) => projects[(at + step) % projects.length])
+
+  const aside =
+    project.slug === "bare-metal-kubernetes-cluster" ? (
+      <div className="hero-frame">
+        <ClusterDiagram />
+      </div>
+    ) : project.image ? (
+      <div className="hero-frame">
+        <Image
+          src={project.image}
+          alt={`${project.name} preview`}
+          fill
+          priority
+          sizes="(min-width: 1024px) 26rem, 9rem"
+          className="showcase-img"
+        />
+      </div>
+    ) : undefined
 
   return (
     <>
@@ -43,105 +67,94 @@ export default async function ProjectPage({ params }: PageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(projectPageJsonLd(project)) }}
       />
       <main id="main" className="page-main">
-        <div className="shell page-content">
-          <nav aria-label="Breadcrumb" className="breadcrumb">
-            <Link href="/">home</Link>
-            <span className="sep" aria-hidden>/</span>
-            <Link href="/projects">projects</Link>
-            <span className="sep" aria-hidden>/</span>
-            <span>{project.name}</span>
-          </nav>
-
-          <header className="mt-8 flex flex-col gap-6 border-b border-line pb-10">
-            <h1 className="page-title">{project.name}</h1>
-            <p className="lead">{project.description}</p>
-
-            <p className="font-mono text-xs leading-relaxed text-muted-foreground">
-              {project.technologies.join(" · ")}
-              {" · "}
-              <Link href="/" className="link-underline text-foreground">
-                {project.author.name}
-              </Link>
-            </p>
-            <p className="text-body leading-body text-muted-foreground">
-              <strong className="text-foreground">Contribution:</strong> {project.contribution}{" "}
-              <strong className="text-foreground">Collaboration:</strong>{" "}
-              {project.collaboration === "unspecified"
-                ? "not specified in the available project sources."
-                : project.collaboration}{" "}
-              <strong className="text-foreground">Status:</strong> {project.status.replaceAll("-", " ")}
-            </p>
-
-            <nav className="link-row" aria-label="Project links">
-              {project.live && (
-                <a
-                  href={project.live}
-                  target={project.live.startsWith("/") ? undefined : "_blank"}
-                  rel={project.live.startsWith("/") ? undefined : "noopener noreferrer"}
-                  className="action-link"
-                >
-                  live <span className="arrow" aria-hidden>↗</span>
-                </a>
-              )}
-              {project.repository && (
-                <a
-                  href={project.repository}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="action-link"
-                >
-                  source <span className="arrow" aria-hidden>↗</span>
-                </a>
-              )}
-              {project.registry && (
-                <a
-                  href={project.registry}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="action-link"
-                >
-                  registry <span className="arrow" aria-hidden>↗</span>
-                </a>
-              )}
-              {project.dataset && (
-                <a href={project.dataset} target="_blank" rel="noopener noreferrer" className="action-link">
-                  dataset <span className="arrow" aria-hidden>↗</span>
-                </a>
-              )}
-              {project.modelCard && (
-                <a href={project.modelCard} target="_blank" rel="noopener noreferrer" className="action-link">
-                  model card <span className="arrow" aria-hidden>↗</span>
-                </a>
-              )}
+        <PageHero
+          crumbs={[
+            { label: "home", href: "/" },
+            { label: "projects", href: "/projects" },
+            { label: project.name },
+          ]}
+          title={project.name}
+          lead={project.description}
+          aside={aside}
+          facts={[
+            { value: project.status.replaceAll("-", " "), label: "status" },
+            { value: project.type.replace("-", " "), label: "kind of project" },
+            {
+              value: project.collaboration === "unspecified" ? "not stated" : project.collaboration,
+              label: "collaboration in the available sources",
+            },
+            { value: String(project.technologies.length), label: "tools in the stack" },
+          ]}
+        >
+          <p className="font-mono text-xs leading-relaxed text-muted-foreground">
+            {project.technologies.join(" · ")}
+            {" · "}
+            <Link href="/" className="link-underline text-foreground">
+              {project.author.name}
+            </Link>
+          </p>
+          <nav className="link-row" aria-label="Project links">
+            {project.live && (
               <a
-                href={`/projects/${project.slug}.md`}
-                type="text/markdown"
+                href={project.live}
+                target={project.live.startsWith("/") ? undefined : "_blank"}
+                rel={project.live.startsWith("/") ? undefined : "noopener noreferrer"}
                 className="action-link"
               >
-                markdown <span className="arrow" aria-hidden>→</span>
+                live <span className="arrow" aria-hidden>↗</span>
               </a>
-            </nav>
-          </header>
+            )}
+            {project.repository && (
+              <a href={project.repository} target="_blank" rel="noopener noreferrer" className="action-link">
+                source <span className="arrow" aria-hidden>↗</span>
+              </a>
+            )}
+            {project.registry && (
+              <a href={project.registry} target="_blank" rel="noopener noreferrer" className="action-link">
+                registry <span className="arrow" aria-hidden>↗</span>
+              </a>
+            )}
+            {project.dataset && (
+              <a href={project.dataset} target="_blank" rel="noopener noreferrer" className="action-link">
+                dataset <span className="arrow" aria-hidden>↗</span>
+              </a>
+            )}
+            {project.modelCard && (
+              <a href={project.modelCard} target="_blank" rel="noopener noreferrer" className="action-link">
+                model card <span className="arrow" aria-hidden>↗</span>
+              </a>
+            )}
+            <a href={`/projects/${project.slug}.md`} type="text/markdown" className="action-link">
+              markdown <span className="arrow" aria-hidden>→</span>
+            </a>
+          </nav>
+        </PageHero>
 
-          {project.image && (
-            <div className="project-media mt-10 max-w-3xl">
-              <Image
-                src={project.image}
-                alt={`${project.name} preview`}
-                fill
-                sizes="(min-width: 760px) 42rem, 100vw"
-                className="object-cover"
-              />
-            </div>
-          )}
-
-          <div className="mt-12 flex max-w-2xl flex-col gap-8">
-            {project.highlights && project.highlights.length > 0 && (
-              <section className="flex flex-col gap-4">
-                <h2 className="eyebrow">Details</h2>
-                <ul className="flex flex-col gap-3">
-                {claims.map(({ claim, sources }) => (
-                    <li key={claim} className="text-body leading-body text-muted-foreground">
+        <Section
+          id="details"
+          hm={2}
+          label="Details"
+          action={
+            <Link href="/projects" className="action-link">
+              <span className="arrow" aria-hidden>←</span> all projects
+            </Link>
+          }
+        >
+          <div className="detail-grid">
+            <div className="flex flex-col gap-6">
+              <p className="text-body leading-body text-muted-foreground">
+                <strong className="text-foreground">Contribution:</strong> {project.contribution}{" "}
+                <strong className="text-foreground">Collaboration:</strong>{" "}
+                {project.collaboration === "unspecified"
+                  ? "not specified in the available project sources."
+                  : project.collaboration}{" "}
+                <strong className="text-foreground">Status:</strong>{" "}
+                {project.status.replaceAll("-", " ")}
+              </p>
+              {claims.length > 0 && (
+                <ul className="claim-list">
+                  {claims.map(({ claim, sources }) => (
+                    <li key={claim}>
                       {claim}
                       {sources.length > 0 && (
                         <span className="ml-2 inline-flex flex-wrap gap-x-3 text-xs">
@@ -161,14 +174,19 @@ export default async function ProjectPage({ params }: PageProps) {
                     </li>
                   ))}
                 </ul>
-              </section>
-            )}
+              )}
+            </div>
 
-            <Link href="/projects" className="action-link">
-              <span className="arrow" aria-hidden>←</span> all projects
-            </Link>
+            <div className="flex flex-col gap-4">
+              <p className="upstream-title">More projects</p>
+              <ol className="project-index project-index--cols project-index--side">
+                {others.map((other, i) => (
+                  <ProjectRow key={other.slug} project={other} index={i + 1} />
+                ))}
+              </ol>
+            </div>
           </div>
-        </div>
+        </Section>
       </main>
       <IdentityFooter />
     </>

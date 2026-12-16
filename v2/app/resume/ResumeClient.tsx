@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 
-import { EmailOff } from "@/components/EmailOff";
 import {
   DownloadIcon,
   ExternalLinkIcon,
@@ -13,9 +12,9 @@ import {
   RocketIcon,
   TargetIcon,
 } from "@radix-ui/react-icons";
-import IdentityFooter from "@/components/identity/IdentityFooter";
+import PageHero from "@/components/identity/PageHero";
+import { Section } from "@/components/identity/Section";
 import { profile } from "@/data/profile";
-import { siteConfig } from "@/data/site";
 
 type ResumeOption = {
   id: string;
@@ -65,141 +64,99 @@ export default function ResumeClient() {
 
   return (
     <>
-      <main id="main" className="page-main">
-        <div className="shell page-content">
-          <header className="flex flex-col gap-5 border-b border-line pb-10">
-            <nav aria-label="Breadcrumb" className="breadcrumb">
-              <Link href="/">home</Link>
-              <span className="sep" aria-hidden>/</span>
-              <span>resume</span>
-            </nav>
-
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex flex-col gap-4">
-                <h1 className="page-title">
-                  <span className="sr-only">{"// "}</span>resume
-                  <span className="sr-only"> - {profile.name}</span>
-                </h1>
-                <p className="lead">
-                  {profile.shortBio} Pick a role and the PDF below swaps to the
-                  tailored version.
-                </p>
-              </div>
-
-              <div className="relative size-16 shrink-0 overflow-hidden border border-line">
-                <Image
-                  src={profile.image}
-                  alt={profile.name}
-                  fill
-                  sizes="64px"
-                  priority
-                  className="object-cover grayscale transition duration-300 hover:grayscale-0"
-                />
-              </div>
-            </div>
-          </header>
-
-          <div className="mt-10 flex flex-col gap-8">
-            <div className="flex flex-col gap-3">
-              <div className="role-grid">
-                {RESUME_OPTIONS.map((option) => {
-                  const active = selected.id === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => setSelected(option)}
-                      className="role-button"
-                      aria-pressed={active}
-                    >
-                      {option.icon}
-                      {option.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <p key={selected.id} className="role-fade text-sm text-muted-foreground">
-                {selected.description}
-              </p>
-              <p className="measure text-sm leading-relaxed text-muted-foreground">
-                These PDFs are tailored snapshots. The current full record,
-                including LexContra and iGlobus, is on the{" "}
-                <Link
-                  href="/experience"
-                  className="link-underline text-foreground"
+      <PageHero
+        crumbs={[{ label: "home", href: "/" }, { label: "resume" }]}
+        title={
+          <>
+            <span className="sr-only">{"// "}</span>resume
+            <span className="sr-only"> - {profile.name}</span>
+          </>
+        }
+        lead={`${profile.shortBio} Pick a role and the PDF below swaps to the tailored version.`}
+      >
+        <div className="flex flex-col gap-3">
+          <div className="role-grid">
+            {RESUME_OPTIONS.map((option) => {
+              const active = selected.id === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setSelected(option)}
+                  className="role-button"
+                  aria-pressed={active}
                 >
-                  experience page
-                </Link>
-                .
-              </p>
-            </div>
-
-            <div className="link-row">
-              <a
-                href={selected.file}
-                download={`Aditya_Vikram_Mahendru_${selected.label.replace(/[^A-Za-z0-9]+/g, "_")}.pdf`}
-                className="action-primary"
-              >
-                <DownloadIcon className="size-3.5" aria-hidden />
-                download pdf
-              </a>
-              <a
-                href={selected.file}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="action-ghost"
-              >
-                <ExternalLinkIcon className="size-3.5" aria-hidden />
-                open in new tab
-              </a>
-            </div>
-
-            <div className="pdf-frame hidden lg:block">
-              <div className="relative aspect-a4 w-full">
-                <iframe
-                  key={selected.id}
-                  src={selected.file}
-                  className="pdf-fade absolute inset-0 h-full w-full"
-                  title={`${profile.name} Resume - ${selected.label}`}
-                />
-              </div>
-            </div>
-
-            <div className="pdf-preview lg:hidden">
-              <div className="pdf-preview-sheet" aria-hidden>
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <p className="text-sm font-medium text-foreground">{selected.label}</p>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  Use download or open in a new tab above to read the full
-                  document.
-                </p>
-              </div>
-            </div>
-
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Interested in working together?{" "}
-              <EmailOff>
-                <a
-                  href={`mailto:${siteConfig.email}`}
-                  className="link-underline text-foreground"
-                >
-                  Get in touch
-                </a>
-              </EmailOff>
-              .
-            </p>
+                  {option.icon}
+                  {option.label}
+                </button>
+              );
+            })}
           </div>
+
+          <p key={selected.id} className="role-fade text-sm text-muted-foreground">
+            {selected.description}
+          </p>
+          <p className="measure text-sm leading-relaxed text-muted-foreground">
+            These PDFs are tailored snapshots. The current full record, including LexContra and
+            iGlobus, is on the{" "}
+            <Link href="/experience" className="link-underline text-foreground">
+              experience page
+            </Link>
+            .
+          </p>
         </div>
-      </main>
-      <IdentityFooter />
+
+        <div className="link-row">
+          <a
+            href={selected.file}
+            download={`Aditya_Vikram_Mahendru_${selected.label.replace(/[^A-Za-z0-9]+/g, "_")}.pdf`}
+            className="action-primary"
+          >
+            <DownloadIcon className="size-3.5" aria-hidden />
+            download pdf
+          </a>
+          <a
+            href={selected.file}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="action-ghost"
+          >
+            <ExternalLinkIcon className="size-3.5" aria-hidden />
+            open in new tab
+          </a>
+        </div>
+      </PageHero>
+
+      <Section id="preview" label="// preview" h={2}>
+        <figure className="pdf-frame fill hidden lg:block" data-visual>
+          <iframe
+            key={selected.id}
+            src={selected.file}
+            className="pdf-fade h-full w-full"
+            title={`${profile.name} Resume - ${selected.label}`}
+          />
+        </figure>
+
+        {/* Phones and tablets show the page as a picture: few mobile
+            browsers render a PDF inside a frame. It opens the PDF. */}
+        <a
+          href={selected.file}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="pdf-sheet lg:hidden"
+          data-visual
+        >
+          <Image
+            key={selected.id}
+            src={selected.file.replace(/\.pdf$/, ".webp")}
+            alt={`First page of the ${selected.label} resume`}
+            width={1240}
+            height={1605}
+            sizes="(min-width: 640px) 36rem, 100vw"
+            className="pdf-fade h-auto w-full"
+          />
+        </a>
+      </Section>
     </>
   );
 }
