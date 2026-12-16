@@ -1,0 +1,91 @@
+import Link from 'next/link';
+import type { CSSProperties, ReactNode } from 'react';
+
+export interface HeroFactItem {
+  value: string;
+  label: string;
+}
+
+interface Crumb {
+  label: string;
+  href?: string;
+}
+
+interface PageHeroProps {
+  crumbs: Crumb[];
+  // The page's h1 content (kept exactly as each page wrote it).
+  title: ReactNode;
+  titleClassName?: string;
+  lead?: ReactNode;
+  // Anything under the lead: actions, filters, meta lines.
+  children?: ReactNode;
+  // A picture or frame set beside the words on wide screens.
+  aside?: ReactNode;
+  facts?: HeroFactItem[];
+}
+
+// The first screen of an inner page: breadcrumb, h1, lead and actions, an
+// optional picture beside them and a row of facts docked at the foot.
+export default function PageHero({
+  crumbs,
+  title,
+  titleClassName = 'page-title',
+  lead,
+  children,
+  aside,
+  facts,
+}: PageHeroProps) {
+  return (
+    <section className="hero page-hero" data-enter>
+      <div className="wrap hero-wrap">
+        <div className={`hero-text hero-grid${aside ? '' : ' hero-grid--solo'}`}>
+        <div className="hero-copy">
+          <nav aria-label="Breadcrumb" className="breadcrumb enter" style={{ '--i': 0 } as CSSProperties}>
+            {crumbs.map((crumb, i) => (
+              <span key={crumb.label} className="contents">
+                {i > 0 && (
+                  <span className="sep" aria-hidden>
+                    /
+                  </span>
+                )}
+                {crumb.href ? <Link href={crumb.href}>{crumb.label}</Link> : <span>{crumb.label}</span>}
+              </span>
+            ))}
+          </nav>
+          <h1 className={`${titleClassName} enter`} style={{ '--i': 1 } as CSSProperties}>
+            {title}
+          </h1>
+          {lead && (
+            <p className="lead hero-lead enter" style={{ '--i': 2 } as CSSProperties}>
+              {lead}
+            </p>
+          )}
+          {children && (
+            <div className="page-hero-extra enter" style={{ '--i': 3 } as CSSProperties}>
+              {children}
+            </div>
+          )}
+        </div>
+
+        {aside && (
+          <div className="hero-portrait enter" style={{ '--i': 2 } as CSSProperties}>
+            {aside}
+          </div>
+        )}
+
+        </div>
+
+        {facts && facts.length > 0 && (
+          <dl className="hero-facts hero-strip enter" style={{ '--i': 4 } as CSSProperties}>
+            {facts.map((fact) => (
+              <div key={fact.label} className="hero-fact">
+                <dt className="hero-fact-label">{fact.label}</dt>
+                <dd className="hero-fact-value">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </section>
+  );
+}

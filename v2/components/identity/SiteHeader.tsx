@@ -14,15 +14,15 @@ const nav = [
   { href: '/hire', label: 'Hire' },
 ];
 
-export default function SiteHeader() {
+export default function SiteHeader({ children }: { children?: React.ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <header className="site-header">
+    <header className="site-header nav">
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <div className="shell site-header-inner">
+      <div className="wrap site-header-inner">
         <Link href="/" className="brand" aria-label={`Vikk. ${profile.name}, home`}>
           Vikk<span aria-hidden>.</span>
         </Link>
@@ -44,6 +44,9 @@ export default function SiteHeader() {
           })}
         </nav>
       </div>
+      {/* The mobile menu and the page wipe live inside the header, so the
+          page is only header.nav, main and footer.closing. */}
+      {children}
     </header>
   );
 }

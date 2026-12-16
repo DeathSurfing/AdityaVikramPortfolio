@@ -85,7 +85,14 @@ export function StaggeredMenu({
   const textInnerRef = useRef<HTMLSpanElement>(null);
   const textWrapRef = useRef<HTMLSpanElement>(null);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
-  const [textLines, setTextLines] = useState(['Menu', 'Close']);
+  // One label at rest; the swap shows both only while it animates.
+  const [textLines, setTextLines] = useState(['Menu']);
+  // Once the swap settles to one label, put the column back at its top in
+  // the same frame React renders the single line, so nothing flickers.
+  useLayoutEffect(() => {
+    const inner = textInnerRef.current;
+    if (inner && textLines.length === 1) inner.style.transform = 'translate(0px, 0%)';
+  }, [textLines]);
   const router = useRouter();
 
   const openTlRef = useRef<Gsap['timeline'] extends (...a: never[]) => infer R ? R : never | null>(null);
@@ -376,6 +383,7 @@ export function StaggeredMenu({
       yPercent: -finalShift,
       duration: 0.3 + lineCount * 0.04,
       ease: 'power4.out',
+      onComplete: () => setTextLines([targetLabel]),
     });
   }, []);
 

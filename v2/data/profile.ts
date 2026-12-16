@@ -23,6 +23,10 @@ export const profile = {
 
   url: 'https://adityavikram.dev',
   image: '/AdityaVikram.webp',
+  // Display-only pictures for the site's own pages. `image` above stays the
+  // 256x256 square that metadata and JSON-LD declare.
+  portrait: '/portrait.webp',
+  portraitWide: '/portrait-wide.webp',
   updated: '2026-12-04',
   email: 'jobs.aditya.vikram.mahendru@gmail.com',
 

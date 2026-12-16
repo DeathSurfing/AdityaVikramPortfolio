@@ -7,7 +7,7 @@ import WordHighlight from './WordHighlight';
 
 export default function AboutBlurb() {
   return (
-    <Section contained id="about" index="01" label="// about">
+    <Section id="about" index="01" label="// about">
       <div className="about-grid">
         <div className="about-main">
           <WordHighlight text={throughLine} className="about-statement" />

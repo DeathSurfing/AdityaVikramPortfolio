@@ -3,11 +3,13 @@ import Link from 'next/link';
 import { ctaLine } from '@/data/identity';
 import { profile } from '@/data/profile';
 import { socialLinks } from '@/data/social';
-import { Section } from './Section';
+import { SectionHead } from './Section';
 
-export default function ContactLinks() {
+// The default close of every page: one line, both actions, every profile.
+export default function ContactClose({ index }: { index?: string }) {
   return (
-    <Section contained id="contact" index="07" label="// contact" className="section--close">
+    <div className="close" id="contact">
+      <SectionHead index={index} label="// contact" headingId="contact-heading" />
       <div className="close-grid">
         <p className="close-title">{ctaLine}</p>
 
@@ -48,6 +50,6 @@ export default function ContactLinks() {
           })}
         </ul>
       </div>
-    </Section>
+    </div>
   );
 }

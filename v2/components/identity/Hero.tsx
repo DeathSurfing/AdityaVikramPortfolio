@@ -12,7 +12,8 @@ const firstName = nameParts.join(' ');
 export default function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-name" data-enter>
-      <div className="shell hero-grid">
+      <div className="wrap hero-wrap">
+        <div className="hero-text hero-grid">
         <div className="hero-copy">
           <p className="hero-kicker enter" style={{ '--i': 0 } as React.CSSProperties}>
             <span className="hero-dot" aria-hidden />
@@ -58,10 +59,10 @@ export default function Hero() {
         <div className="hero-portrait enter" style={{ '--i': 2 } as React.CSSProperties}>
           <div className="hero-photo">
             <Image
-              src={profile.image}
+              src={profile.portrait}
               alt={profile.name}
-              width={256}
-              height={256}
+              width={1000}
+              height={1250}
               priority
               sizes="(min-width: 1024px) 26rem, 60vw"
               className="size-full object-cover"
@@ -69,7 +70,9 @@ export default function Hero() {
           </div>
         </div>
 
-        <dl className="hero-facts enter" style={{ '--i': 5 } as React.CSSProperties}>
+        </div>
+
+        <dl className="hero-facts hero-strip enter" style={{ '--i': 5 } as React.CSSProperties}>
           {heroFacts.map((fact) => (
             <div key={fact.label} className="hero-fact">
               <dt className="hero-fact-label">{fact.label}</dt>

@@ -1,8 +1,10 @@
+import Image from "next/image"
 import Link from "next/link"
 
 import { EmailOff } from "@/components/EmailOff"
 import IdentityFooter from "@/components/identity/IdentityFooter"
-import { Section } from "@/components/identity/Section"
+import PageHero from "@/components/identity/PageHero"
+import { Section, SectionHead } from "@/components/identity/Section"
 import { hire } from "@/data/hire"
 import { profile } from "@/data/profile"
 import { hireJsonLd } from "@/lib/schema"
@@ -25,6 +27,50 @@ const channels = [
   { label: "Resume", value: "download or read", href: "/resume" },
 ]
 
+function HireContact() {
+  return (
+    <div className="close" id="contact">
+      <SectionHead label="// contact" headingId="contact-heading" />
+      <div className="close-grid">
+        <p className="close-title">Send the problem, the constraints, and the timeline.</p>
+        <div className="close-side">
+          <p className="body-text">
+            Compensation and rate are agreed per engagement, so there is no published number to
+            argue with.
+          </p>
+          <ul className="link-grid">
+            {channels.map((item) => {
+              const external = item.href.startsWith("http")
+              return (
+                <li key={item.label}>
+                  {external ? (
+                    <a href={item.href} className="link-tile" target="_blank" rel="noopener noreferrer">
+                      {item.label}
+                      <span aria-hidden>↗</span>
+                    </a>
+                  ) : item.href.startsWith("mailto:") ? (
+                    <EmailOff>
+                      <a href={item.href} className="link-tile">
+                        {item.label}
+                        <span aria-hidden>→</span>
+                      </a>
+                    </EmailOff>
+                  ) : (
+                    <Link href={item.href} className="link-tile">
+                      {item.label}
+                      <span aria-hidden>→</span>
+                    </Link>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function HirePage() {
   return (
     <>
@@ -33,126 +79,90 @@ export default function HirePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(hireJsonLd()) }}
       />
       <main id="main" className="page-main">
-        <div className="shell page-content">
-          <header className="flex flex-col gap-6 border-b border-line pb-10">
-            <nav aria-label="Breadcrumb" className="breadcrumb">
-              <Link href="/">home</Link>
-              <span className="sep" aria-hidden>
-                /
-              </span>
-              <span>hire</span>
-            </nav>
-            <h1 className="page-title">{hire.title}</h1>
-            <p className="lead">{hire.summary}</p>
-            <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-label text-muted-foreground">
-              <div>
-                <dt className="sr-only">Location</dt>
-                <dd>{hire.location}</dd>
-              </div>
-              <div>
-                <dt className="sr-only">Engagements</dt>
-                <dd>{hire.modes.join(" · ")}</dd>
-              </div>
-            </dl>
-          </header>
-
-          <div className="mt-12 flex flex-col">
-            <Section label="// what I do">
-              <ul className="grid grid-cols-1 gap-10 md:grid-cols-2">
-                {hire.capabilities.map((item) => (
-                  <li key={item.title} className="flex flex-col gap-2 border-l border-line pl-4">
-                    <h3 className="body-text text-foreground">{item.title}</h3>
-                    <p className="measure-xs text-muted-foreground">{item.detail}</p>
-                    <Link href={item.evidence.href} className="action-link w-fit">
-                      {item.evidence.label}
-                      <span className="arrow" aria-hidden>
-                        →
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-
-            <Section label="// how to work together">
-              <ul className="grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-3">
-                {hire.engagements.map((item) => (
-                  <li key={item.title} className="flex flex-col gap-2 bg-card p-4">
-                    <h3 className="font-mono text-label uppercase tracking-wide text-foreground">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-muted-foreground">{item.detail}</p>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-
-            <Section label="// evidence">
-              <ul className="grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-2">
-                {hire.proof.map((item) => (
-                  <li key={item.label} className="flex flex-col gap-1 bg-card p-4">
-                    <span className="font-mono text-lg text-foreground">{item.value}</span>
-                    <span className="text-sm leading-relaxed text-muted-foreground">
-                      {item.label}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-
-            <Section label="// contact">
-              <div className="flex flex-col gap-5">
-                <p className="measure-xs text-muted-foreground">
-                  Send the problem, the constraints, and the timeline. Compensation and rate are
-                  agreed per engagement, so there is no published number to argue with.
-                </p>
-                <ul className="grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-2">
-                  {channels.map((item) => {
-                    const external = item.href.startsWith("http")
-                    const className =
-                      "flex items-center justify-between gap-4 bg-card p-3 font-mono text-xs leading-relaxed text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
-
-                    return (
-                      <li key={item.label}>
-                        {external ? (
-                          <a
-                            href={item.href}
-                            className={className}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {item.label}
-                            <span aria-hidden className="text-line-strong">
-                              ↗
-                            </span>
-                          </a>
-                        ) : item.href.startsWith("mailto:") ? (
-                          <EmailOff>
-                            <a href={item.href} className={className}>
-                              {item.label}
-                              <span aria-hidden className="text-line-strong">
-                                →
-                              </span>
-                            </a>
-                          </EmailOff>
-                        ) : (
-                          <Link href={item.href} className={className}>
-                            {item.label}
-                            <span aria-hidden className="text-line-strong">
-                              →
-                            </span>
-                          </Link>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            </Section>
+        <PageHero
+          crumbs={[{ label: "home", href: "/" }, { label: "hire" }]}
+          title={hire.title}
+          titleClassName="page-title page-title--long"
+          lead={hire.summary}
+          aside={
+            <div className="hero-photo">
+              <Image
+                src={profile.portrait}
+                alt={profile.name}
+                width={1000}
+                height={1250}
+                priority
+                sizes="(min-width: 1024px) 26rem, 9rem"
+                className="size-full object-cover"
+              />
+            </div>
+          }
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <EmailOff>
+              <a href={`mailto:${profile.email}`} className="action-primary">
+                Email me the brief <span aria-hidden>↗</span>
+              </a>
+            </EmailOff>
+            <Link href="/resume" className="action-ghost">
+              Read the resume <span aria-hidden>→</span>
+            </Link>
           </div>
-        </div>
+          <dl className="hire-modes">
+            <div>
+              <dt className="sr-only">Location</dt>
+              <dd>{hire.location}</dd>
+            </div>
+            <div>
+              <dt className="sr-only">Engagements</dt>
+              <dd>{hire.modes.join(" · ")}</dd>
+            </div>
+          </dl>
+        </PageHero>
+
+        <Section id="what-i-do" label="// what I do" hm={2}>
+          <ul className="capability-grid">
+            {hire.capabilities.map((item, i) => (
+              <li key={item.title} className="capability">
+                <span className="capability-num" aria-hidden>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 className="capability-title">{item.title}</h3>
+                <p className="capability-detail">{item.detail}</p>
+                <Link href={item.evidence.href} className="proof-link">
+                  {item.evidence.label} <span aria-hidden>→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section id="engage" label="// how to work together" hm={2}>
+          <ul className="engage-grid">
+            {hire.engagements.map((item, i) => (
+              <li key={item.title} className="card engage-card">
+                <span className="capability-num" aria-hidden>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 className="engage-title">{item.title}</h3>
+                <p className="capability-detail">{item.detail}</p>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section id="evidence" label="// evidence">
+          <ul className="proof-grid">
+            {hire.proof.map((item) => (
+              <li key={item.label} className="proof-tile">
+                <span className="proof-value">{item.value}</span>
+                <span className="proof-label">{item.label}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
       </main>
-      <IdentityFooter />
+      <IdentityFooter close={<HireContact />} />
     </>
   )
 }

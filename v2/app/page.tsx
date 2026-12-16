@@ -1,17 +1,12 @@
-import dynamic from 'next/dynamic';
-
 import Hero from '@/components/identity/Hero';
 import AboutBlurb from '@/components/identity/AboutBlurb';
-import ContactLinks from '@/components/identity/ContactLinks';
+import ContactClose from '@/components/identity/ContactLinks';
 import StackSection from '@/components/identity/StackSection';
 import StorySection from '@/components/identity/StorySection';
 import ProjectsSection from '@/components/identity/ProjectsSection';
 import BlogTeaser from '@/components/identity/BlogTeaser';
+import ContributionsSection from '@/components/identity/ContributionsSection';
 import IdentityFooter from '@/components/identity/IdentityFooter';
-
-const ActivityGraph = dynamic(
-  () => import('@/components/identity/ActivityGraph'),
-);
 
 export default function HomePage() {
   return (
@@ -23,10 +18,9 @@ export default function HomePage() {
         <StorySection />
         <ProjectsSection />
         <BlogTeaser />
-        <ActivityGraph />
-        <ContactLinks />
+        <ContributionsSection />
       </main>
-      <IdentityFooter />
+      <IdentityFooter close={<ContactClose index="07" />} />
     </>
   );
 }

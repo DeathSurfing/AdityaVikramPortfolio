@@ -1,24 +1,29 @@
 import Link from "next/link"
 
 import IdentityFooter from "@/components/identity/IdentityFooter"
+import PageHero from "@/components/identity/PageHero"
 
 export default function NotFound() {
   return (
     <>
       <main id="main" className="page-main">
-        <div className="shell page-content">
-          <div className="flex max-w-2xl flex-col gap-6">
-            <h1 className="page-title">page not found</h1>
-
-            <p className="lead">
-              The page you&apos;re looking for doesn&apos;t exist or has been moved.
-            </p>
-
-            <Link href="/" className="action-primary self-start">
+        <PageHero
+          crumbs={[{ label: "home", href: "/" }, { label: "not found" }]}
+          title="page not found"
+          lead="The page you're looking for doesn't exist or has been moved."
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/" className="action-primary">
               <span aria-hidden>←</span> home
             </Link>
+            <Link href="/projects" className="action-ghost">
+              projects <span aria-hidden>→</span>
+            </Link>
+            <Link href="/blog" className="action-ghost">
+              blog <span aria-hidden>→</span>
+            </Link>
           </div>
-        </div>
+        </PageHero>
       </main>
       <IdentityFooter />
     </>

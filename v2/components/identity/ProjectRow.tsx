@@ -27,7 +27,7 @@ export default function ProjectRow({ project, index }: { project: Project; index
         </h3>
         <p className="project-row-desc">{project.description}</p>
       </div>
-      <p className="project-row-tech">{project.technologies.slice(0, 3).join(' · ')}</p>
+      <p className="project-row-tech">{project.technologies.slice(0, 4).join(' · ')}</p>
       <span className="project-row-links">
         {external.map((link) => {
           const internal = link.href.startsWith('/');
