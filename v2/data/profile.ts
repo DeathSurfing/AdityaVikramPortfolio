@@ -27,6 +27,7 @@ export const profile = {
   // 256x256 square that metadata and JSON-LD declare.
   portrait: '/portrait.webp',
   portraitWide: '/portrait-wide.webp',
+  aboutPhoto: '/about-hackathon.webp',
   updated: '2026-12-04',
   email: 'jobs.aditya.vikram.mahendru@gmail.com',
 

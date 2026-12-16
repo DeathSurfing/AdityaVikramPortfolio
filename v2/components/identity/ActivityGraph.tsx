@@ -130,13 +130,14 @@ export default function ActivityGraph() {
               <div className="relative mb-1 flex h-5">
                 {months.map((m, i) => {
                   const nextIndex = months[i + 1]?.weekIndex ?? weeks.length;
-                  const w = (nextIndex - m.weekIndex) * 13;
-                  const l = m.weekIndex * 13;
+                  // One week is a 0.625rem cell and a 0.1875rem gap.
+                  const w = (nextIndex - m.weekIndex) * 0.8125;
+                  const l = m.weekIndex * 0.8125;
                   return (
                     <div
                       key={m.name + i}
                       className="absolute font-mono text-micro text-muted-foreground"
-                      style={{ left: `${l}px`, width: `${w}px` }}
+                      style={{ left: `${l}rem`, width: `${w}rem` }}
                       aria-hidden
                     >
                       {m.name}

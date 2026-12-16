@@ -54,7 +54,7 @@ export default async function ProjectPage({ params }: PageProps) {
           alt={`${project.name} preview`}
           fill
           priority
-          sizes="(min-width: 1024px) 26rem, 9rem"
+          sizes="(min-width: 1024px) 36vw, 45vw"
           className="showcase-img"
         />
       </div>

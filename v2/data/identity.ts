@@ -58,7 +58,7 @@ export interface HeroFact {
 // Hard numbers for the home page's first screen. Each one is stated in the
 // project or experience records below; change them there first.
 export const heroFacts: HeroFact[] = [
-  { value: '74★', label: 'featrs on GitHub, 579 crates.io downloads' },
+  { value: '74', label: 'GitHub stars on featrs, 579 crates.io downloads' },
   { value: '6,000+', label: 'users on a production ERP I contributed to' },
   { value: '5', label: 'DPDP client engagements with US teams' },
   { value: '55%', label: 'hosting cost cut by moving services in-house' },

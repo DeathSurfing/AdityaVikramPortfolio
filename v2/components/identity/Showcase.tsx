@@ -36,7 +36,7 @@ export default function Showcase({
                 src={project.image as string}
                 alt={`${project.name} preview`}
                 fill
-                sizes="(min-width: 900px) 40rem, 100vw"
+                sizes="(min-width: 900px) 44vw, 40vw"
                 className="showcase-img"
               />
             )}

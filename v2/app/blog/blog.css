@@ -41,11 +41,18 @@
   background: var(--muted-foreground);
 }
 
-/* Mermaid sets width to 100% and a max-width of the natural size, which keeps
-   the diagram inside the article column. */
+/* A diagram is drawn at its natural size scaled with the root size (so a
+   large screen draws it larger, like the text around it), never wider than
+   its frame and never taller than most of a screen. */
+[data-mermaid] {
+  --natural-width: 600;
+}
+
 [data-mermaid] svg {
   display: block;
-  max-width: 100%;
+  width: min(100%, calc(var(--natural-width) * 0.0625rem));
+  max-height: 80svh;
+  max-width: none !important;
   height: auto;
   margin-inline: auto;
 }
@@ -155,4 +162,12 @@
    header. */
 [data-mdx-content] :is(h2, h3, h4) {
   scroll-margin-top: calc(var(--header-height) + 1.5rem);
+}
+
+/* A wide left-to-right diagram runs wider than the text: on a desktop its
+   figure spans the text's six columns plus the three to its right. */
+@media (min-width: 1024px) {
+  .article-body figure:has([data-mermaid][data-wide]) {
+    width: calc((100% + var(--col-gap)) * 1.5 - var(--col-gap));
+  }
 }

@@ -50,16 +50,11 @@ export default function IdentityFooter({
                 </a>
                 <BackToTop />
               </nav>
-              <p className="font-mono text-label leading-relaxed text-muted-foreground">
-                Built with Next.js and Tailwind. Product names and logos are trademarks of
-                their owners.
-              </p>
             </div>
           </div>
 
           <div className="footer-legal">
             <span>© 2026 {profile.name}</span>
-            <span>Last updated {profile.updated}</span>
           </div>
         </div>
       </div>
