@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { EmailOff } from '@/components/EmailOff';
+import { heroFacts } from '@/data/identity';
 import { profile } from '@/data/profile';
 
 const nameParts = profile.name.split(' ');
@@ -10,61 +11,72 @@ const firstName = nameParts.join(' ');
 
 export default function Hero() {
   return (
-    <section className="hero" aria-labelledby="hero-name">
-      <div className="flex min-w-0 flex-col gap-6">
-        <p className="hero-kicker">Portfolio <span aria-hidden="true">/</span> Hyderabad, India</p>
-        <h1 id="hero-name" className="hero-name">
-          <span>{firstName}</span>{' '}
-          <span>{lastName}</span>
-        </h1>
-
-        <div className="hero-meta">
-          <span>{profile.title}</span>
-          <span className="sep" aria-hidden>
-            /
-          </span>
-          <span>
+    <section className="hero" aria-labelledby="hero-name" data-enter>
+      <div className="shell hero-grid">
+        <div className="hero-copy">
+          <p className="hero-kicker enter" style={{ '--i': 0 } as React.CSSProperties}>
+            <span className="hero-dot" aria-hidden />
+            {profile.title}
+            <span className="hero-kicker-sep" aria-hidden>/</span>
             {profile.location.city}, {profile.location.country}
-          </span>
+          </p>
+
+          <h1 id="hero-name" className="hero-name">
+            <span className="enter" style={{ '--i': 1 } as React.CSSProperties}>{firstName}</span>{' '}
+            <span className="enter" style={{ '--i': 2 } as React.CSSProperties}>{lastName}</span>
+          </h1>
+
+          <p className="lead hero-lead enter" style={{ '--i': 3 } as React.CSSProperties}>
+            {profile.shortBio}
+          </p>
+
+          <div className="hero-actions enter" style={{ '--i': 4 } as React.CSSProperties}>
+            <Link href="/projects" className="action-primary">
+              Explore my work <span aria-hidden>↗</span>
+            </Link>
+            <EmailOff>
+              <a href={`mailto:${profile.email}`} className="action-ghost">
+                Email me <span aria-hidden>↗</span>
+              </a>
+            </EmailOff>
+            <span className="hero-links">
+              <Link href="/resume" className="action-link">
+                Resume <span className="arrow" aria-hidden>→</span>
+              </Link>
+              <a
+                href={profile.accounts.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="action-link"
+              >
+                GitHub <span className="arrow" aria-hidden>↗</span>
+              </a>
+            </span>
+          </div>
         </div>
 
-        <p className="lead">{profile.shortBio}</p>
-
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          <Link href="/projects" className="action-primary">
-            Explore my work <span aria-hidden>↗</span>
-          </Link>
-          <EmailOff>
-            <a href={`mailto:${profile.email}`} className="action-ghost">
-              Email me <span aria-hidden>↗</span>
-            </a>
-          </EmailOff>
-          <Link href="/resume" className="action-link">
-            Resume <span aria-hidden>→</span>
-          </Link>
-          <a
-            href={profile.accounts.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="action-link"
-          >
-            GitHub <span className="arrow" aria-hidden>↗</span>
-          </a>
+        <div className="hero-portrait enter" style={{ '--i': 2 } as React.CSSProperties}>
+          <div className="hero-photo">
+            <Image
+              src={profile.image}
+              alt={profile.name}
+              width={256}
+              height={256}
+              priority
+              sizes="(min-width: 1024px) 26rem, 60vw"
+              className="size-full object-cover"
+            />
+          </div>
         </div>
-      </div>
 
-      <div className="hero-aside">
-        <div className="hero-avatar portrait-frame">
-          <Image
-            src={profile.image}
-            alt={profile.name}
-            width={256}
-            height={256}
-            priority
-            className="size-full object-cover"
-          />
-        </div>
-        <p className="hero-caption"><span>01 / Introduction</span><span>Developer &amp; ML engineer</span></p>
+        <dl className="hero-facts enter" style={{ '--i': 5 } as React.CSSProperties}>
+          {heroFacts.map((fact) => (
+            <div key={fact.label} className="hero-fact">
+              <dt className="hero-fact-label">{fact.label}</dt>
+              <dd className="hero-fact-value">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );

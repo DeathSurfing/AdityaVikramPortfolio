@@ -108,76 +108,83 @@ export default function ActivityGraph() {
   const activeDays = weeks.flat().filter((day) => day.count > 0).length;
 
   return (
-    <Section label="// contributions">
+    <Section contained id="activity" index="06" label="// contributions">
       {weeks.length === 0 ? null : (
-        <div className="flex flex-col gap-4">
-          <div
-            ref={scrollRef}
-            className="relative overflow-x-auto pb-1"
-            role="img"
-            aria-label={`GitHub contribution graph for the last year. ${activeDays} active days.`}
-            tabIndex={0}
-            onMouseLeave={() => setTooltip((p) => ({ ...p, show: false }))}
-          >
-            <div className="relative mb-1 flex h-5">
-              {months.map((m, i) => {
-                const nextIndex = months[i + 1]?.weekIndex ?? weeks.length;
-                const w = (nextIndex - m.weekIndex) * 13;
-                const l = m.weekIndex * 13;
-                return (
-                  <div
-                    key={m.name + i}
-                    className="absolute font-mono text-micro text-muted-foreground"
-                    style={{ left: `${l}px`, width: `${w}px` }}
-                    aria-hidden
-                  >
-                    {m.name}
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="flex gap-cell" aria-hidden>
-              {weeks.map((week, wi) => (
-                <div key={wi} className="flex flex-col gap-cell">
-                  {week.map((day, di) => (
-                    <div
-                      key={di}
-                      className="size-2.5 cursor-default rounded-cell"
-                      style={{ backgroundColor: LEVEL_COLORS[day.level] ?? LEVEL_COLORS['0'] }}
-                      onMouseMove={(e) => handleMove(e, day)}
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
+        <div className="activity-grid">
+          <div className="activity-stat">
+            <p className="activity-count">{activeDays}</p>
+            <p className="activity-caption">active days on GitHub in the last year</p>
           </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-label text-muted-foreground">
-            <span>{activeDays} active days in the last year</span>
-            <div className="flex items-center gap-1.5">
-              <span>Less</span>
-              {['0', '1', '2', '3', '4'].map((level) => (
-                <span
-                  key={level}
-                  className="size-2.5 rounded-cell"
-                  style={{ backgroundColor: LEVEL_COLORS[level] }}
-                  aria-hidden
-                />
-              ))}
-              <span>More</span>
-            </div>
-          </div>
-
-          {tooltip.show && (
+          <div className="flex min-w-0 flex-col gap-4">
             <div
-              className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full border border-line-strong bg-card px-2.5 py-1.5 font-mono text-xs text-foreground"
-              style={{ left: tooltip.x, top: tooltip.y }}
-              role="status"
+              ref={scrollRef}
+              className="relative overflow-x-auto pb-1"
+              role="img"
+              aria-label={`GitHub contribution graph for the last year. ${activeDays} active days.`}
+              tabIndex={0}
+              onMouseLeave={() => setTooltip((p) => ({ ...p, show: false }))}
             >
-              {tooltip.content}
+              <div className="relative mb-1 flex h-5">
+                {months.map((m, i) => {
+                  const nextIndex = months[i + 1]?.weekIndex ?? weeks.length;
+                  const w = (nextIndex - m.weekIndex) * 13;
+                  const l = m.weekIndex * 13;
+                  return (
+                    <div
+                      key={m.name + i}
+                      className="absolute font-mono text-micro text-muted-foreground"
+                      style={{ left: `${l}px`, width: `${w}px` }}
+                      aria-hidden
+                    >
+                      {m.name}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex gap-cell" aria-hidden>
+                {weeks.map((week, wi) => (
+                  <div key={wi} className="flex flex-col gap-cell">
+                    {week.map((day, di) => (
+                      <div
+                        key={di}
+                        className="size-2.5 cursor-default rounded-cell"
+                        style={{
+                          backgroundColor: LEVEL_COLORS[day.level] ?? LEVEL_COLORS['0'],
+                        }}
+                        onMouseMove={(e) => handleMove(e, day)}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
-          )}
+
+            <div className="flex flex-wrap items-center justify-end gap-3 font-mono text-label text-muted-foreground">
+              <div className="flex items-center gap-1.5">
+                <span>Less</span>
+                {['0', '1', '2', '3', '4'].map((level) => (
+                  <span
+                    key={level}
+                    className="size-2.5 rounded-cell"
+                    style={{ backgroundColor: LEVEL_COLORS[level] }}
+                    aria-hidden
+                  />
+                ))}
+                <span>More</span>
+              </div>
+            </div>
+
+            {tooltip.show && (
+              <div
+                className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full border border-line-strong bg-card px-2.5 py-1.5 font-mono text-xs text-foreground"
+                style={{ left: tooltip.x, top: tooltip.y }}
+                role="status"
+              >
+                {tooltip.content}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </Section>

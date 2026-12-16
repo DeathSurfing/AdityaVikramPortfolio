@@ -58,7 +58,7 @@ export default function HirePage() {
 
           <div className="mt-12 flex flex-col">
             <Section label="// what I do">
-              <ul className="flex flex-col gap-8">
+              <ul className="grid grid-cols-1 gap-10 md:grid-cols-2">
                 {hire.capabilities.map((item) => (
                   <li key={item.title} className="flex flex-col gap-2 border-l border-line pl-4">
                     <h3 className="body-text text-foreground">{item.title}</h3>

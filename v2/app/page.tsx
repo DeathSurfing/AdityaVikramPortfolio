@@ -17,19 +17,14 @@ export default function HomePage() {
   return (
     <>
       <main id="main" className="page-main">
-        <div className="shell page-content">
-          <Hero />
-
-          <div className="mt-16 flex flex-col">
-            <AboutBlurb />
-            <StackSection />
-            <StorySection />
-            <ProjectsSection />
-            <BlogTeaser />
-            <ActivityGraph />
-            <ContactLinks />
-          </div>
-        </div>
+        <Hero />
+        <AboutBlurb />
+        <StackSection />
+        <StorySection />
+        <ProjectsSection />
+        <BlogTeaser />
+        <ActivityGraph />
+        <ContactLinks />
       </main>
       <IdentityFooter />
     </>
