@@ -77,7 +77,7 @@ export default function ExperiencePage() {
               <div className="skill-grid">
                 {skillCategories.map((category) => (
                   <article key={category.name} className="skill-block">
-                    <h3 className="skill-name">{category.name}</h3>
+                    <h3 className="skill-name">{category.label}</h3>
                     <p className="skill-list">{category.skills.join(" · ")}</p>
                     <div className="skill-evidence">
                       {category.evidence.map((item) => (

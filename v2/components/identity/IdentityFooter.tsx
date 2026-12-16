@@ -23,7 +23,7 @@ export default function IdentityFooter() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-5 sm:items-end">
+          <div className="flex flex-col gap-5">
             <nav aria-label="Footer" className="footer-meta">
               <Link href="/hire" className="footer-link">
                 hire
@@ -44,8 +44,9 @@ export default function IdentityFooter() {
                 top ↑
               </button>
             </nav>
-            <p className="font-mono text-label leading-relaxed text-muted-foreground sm:text-right">
-              Built with Next.js and Tailwind.
+            <p className="font-mono text-label leading-relaxed text-muted-foreground">
+              Built with Next.js and Tailwind. Product names and logos are
+              trademarks of their owners.
             </p>
           </div>
         </div>

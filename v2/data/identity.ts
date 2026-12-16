@@ -50,6 +50,37 @@ export const bioParagraphs: BioSegment[][] = [
   ],
 ];
 
+export interface HeroFact {
+  value: string;
+  label: string;
+}
+
+// Hard numbers for the home page's first screen. Each one is stated in the
+// project or experience records below; change them there first.
+export const heroFacts: HeroFact[] = [
+  { value: '74★', label: 'featrs on GitHub, 579 crates.io downloads' },
+  { value: '6,000+', label: 'users on a production ERP platform I contributed to' },
+  { value: '5', label: 'DPDP client engagements with US teams' },
+  { value: '55%', label: 'hosting cost cut by moving campus services in-house' },
+];
+
+// The one statement the home page's about section is built around. It is
+// the closing sentence of the third bio paragraph.
+export const throughLine =
+  'The through-line is systems I can operate end to end: the model, the service, and the machine it runs on.';
+
+export interface AboutFact {
+  label: string;
+  value: string;
+}
+
+export const aboutFacts: AboutFact[] = [
+  { label: 'Studying', value: 'Computer Science (AI & ML), Woxsen University, 2024 to 2028' },
+  { label: 'Founder', value: 'LexContra, a corporate law practice, and Tech by LexContra' },
+  { label: 'Certified', value: 'Data protection officer (CDPO), DPO Club, July 2026' },
+  { label: 'Maintaining', value: 'featrs, a Polars-native feature engineering library for Rust' },
+];
+
 export const ctaLine = "Got something to build? Let's make it happen.";
 
 export const stackSummary =

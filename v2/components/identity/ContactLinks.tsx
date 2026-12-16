@@ -1,16 +1,31 @@
 import { EmailOff } from '@/components/EmailOff';
 import Link from 'next/link';
 import { ctaLine } from '@/data/identity';
+import { profile } from '@/data/profile';
 import { socialLinks } from '@/data/social';
 import { Section } from './Section';
 
 export default function ContactLinks() {
   return (
-    <Section label="// contact">
-      <div className="cta-band">
-        <div className="flex flex-col gap-3">
-          <p className="cta-title">{ctaLine}</p>
-          <Link href="/hire" className="contact-action">Work with me <span aria-hidden>↗</span></Link>
+    <Section contained id="contact" index="07" label="// contact" className="section--close">
+      <div className="close-grid">
+        <p className="close-title">{ctaLine}</p>
+
+        <div className="close-side">
+          <p className="body-text">
+            Open to full-time roles and contract work: on-site or hybrid in{' '}
+            {profile.location.city}, remote for a scoped build.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/hire" className="action-primary">
+              Work with me <span aria-hidden>↗</span>
+            </Link>
+            <EmailOff>
+              <a href={`mailto:${profile.email}`} className="action-ghost">
+                Email me <span aria-hidden>↗</span>
+              </a>
+            </EmailOff>
+          </div>
         </div>
 
         <ul className="link-row">
@@ -21,9 +36,7 @@ export default function ContactLinks() {
                 <EmailOff>
                   <a
                     href={url}
-                    {...(external
-                      ? { target: '_blank', rel: 'noopener noreferrer' }
-                      : {})}
+                    {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                     className="social-link"
                   >
                     <Icon className="size-3.5" aria-hidden />
