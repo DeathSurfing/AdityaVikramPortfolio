@@ -62,9 +62,12 @@
 }
 
 :root {
-  /* One pair of column lines for every two-column split on the page. */
-  --split: minmax(0, 7fr) minmax(0, 5fr);
-  --split-gap: clamp(3rem, 5vw, 5rem);
+  --gutter: 1.25rem;
+  /* Every two-column split sits on one 12-column grid with a 24px gutter:
+     the left column spans 1-7, the right column 8-12, so all splits share
+     the same right-hand line. */
+  --cols: repeat(12, minmax(0, 1fr));
+  --col-gap: 24px;
   --background: #11110f;
   --background-hover: #141411;
   --foreground: #f4f1e8;
@@ -117,6 +120,18 @@
 
 .dark {
   color-scheme: dark;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --gutter: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --gutter: 2.5rem;
+  }
 }
 
 @layer base {
@@ -280,23 +295,12 @@
 }
 
 @layer components {
+  /* The container's box is its content box: equal margins, no padding,
+     so every block inside starts and ends on the same two lines. */
   .shell {
-    width: 100%;
-    max-width: 1320px;
+    width: calc(100% - 2 * var(--gutter));
+    max-width: 1240px;
     margin-inline: auto;
-    padding-inline: 1.25rem;
-  }
-
-  @media (min-width: 640px) {
-    .shell {
-      padding-inline: 2rem;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .shell {
-      padding-inline: 2.5rem;
-    }
   }
 
   .page-main {
@@ -412,7 +416,14 @@
   }
 
   .section-action {
-    margin-left: auto;
+    flex-basis: 100%;
+  }
+
+  @media (min-width: 640px) {
+    .section-action {
+      flex-basis: auto;
+      margin-left: auto;
+    }
   }
 
   .section-intro {
@@ -436,10 +447,19 @@
     min-width: 0;
   }
 
+
   @media (min-width: 900px) {
     .section-head:has(.section-intro) {
-      grid-template-columns: var(--split);
-      column-gap: var(--split-gap);
+      grid-template-columns: var(--cols);
+      column-gap: var(--col-gap);
+    }
+
+    .section-head:has(.section-intro) > .section-title-row {
+      grid-column: 1 / 8;
+    }
+
+    .section-head:has(.section-intro) > .section-intro {
+      grid-column: 8 / 13;
     }
   }
 
@@ -632,7 +652,7 @@
   .skip-link {
     position: fixed;
     top: 0.75rem;
-    left: 1rem;
+    left: max(var(--gutter), calc((100vw - 1240px) / 2));
     z-index: 120;
     transform: translateY(-200%);
     border: 1px solid var(--signal);
@@ -1448,8 +1468,7 @@
   }
 
   .more-block {
-    border-top: 1px solid var(--line);
-    padding-top: 0.85rem;
+    padding-top: 0.25rem;
   }
 
   .more-block summary {
@@ -1546,9 +1565,17 @@
 
   @media (min-width: 760px) {
     .footer-grid {
-      grid-template-columns: var(--split);
-      column-gap: var(--split-gap);
+      grid-template-columns: var(--cols);
+      column-gap: var(--col-gap);
       align-items: start;
+    }
+
+    .footer-grid > :first-child {
+      grid-column: 1 / 8;
+    }
+
+    .footer-grid > :nth-child(2) {
+      grid-column: 8 / 13;
     }
   }
 
@@ -1931,8 +1958,17 @@
 
   @media (min-width: 1024px) {
     .about-grid {
-      grid-template-columns: var(--split);
-      gap: var(--split-gap);
+      grid-template-columns: var(--cols);
+      column-gap: var(--col-gap);
+    }
+
+    .about-main {
+      grid-column: 1 / 8;
+      padding-right: clamp(1rem, 4vw, 4rem);
+    }
+
+    .fact-list {
+      grid-column: 8 / 13;
     }
   }
 
@@ -1982,6 +2018,9 @@
   }
 
   .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
     border: 1px solid var(--line);
     background: var(--surface);
     padding: 0.3rem 0.6rem;
@@ -1989,6 +2028,18 @@
     font-size: 0.75rem;
     line-height: 1.4;
     color: var(--foreground);
+  }
+
+  .chip-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    object-fit: contain;
+    flex: none;
+  }
+
+  /* A black mark (Rust) turns light on the dark ground. */
+  .chip-icon--ink {
+    filter: invert(1);
   }
 
   .stack-proof {
@@ -2034,7 +2085,8 @@
 
     .stack-row--head {
       display: grid;
-      padding: 0.75rem 0;
+      border-bottom: 0;
+      padding: 0 0 0.25rem;
       font-family: var(--font-plex), ui-monospace, monospace;
       font-size: 0.6875rem;
       letter-spacing: 0.1em;
@@ -2374,9 +2426,17 @@
 
   @media (min-width: 1024px) {
     .writing-grid {
-      grid-template-columns: var(--split);
-      gap: var(--split-gap);
+      grid-template-columns: var(--cols);
+      column-gap: var(--col-gap);
       align-items: start;
+    }
+
+    .writing-grid > :first-child {
+      grid-column: 1 / 8;
+    }
+
+    .writing-grid > :nth-child(2) {
+      grid-column: 8 / 13;
     }
   }
 
@@ -2483,9 +2543,20 @@
 
   @media (min-width: 1100px) {
     .activity-grid {
-      grid-template-columns: minmax(0, 1fr) max-content;
+      grid-template-columns: var(--cols);
+      column-gap: var(--col-gap);
       align-items: start;
-      gap: 4rem;
+    }
+
+    /* The graph needs the wide column; the count reads beside it. */
+    .activity-grid > .activity-graph {
+      grid-column: 1 / 8;
+      grid-row: 1;
+    }
+
+    .activity-grid > .activity-stat {
+      grid-column: 8 / 13;
+      grid-row: 1;
     }
   }
 
@@ -2503,9 +2574,9 @@
   .close-title {
     max-width: 16ch;
     font-family: var(--font-display), Georgia, serif;
-    font-size: clamp(3rem, 6.5vw, 6.5rem);
-    letter-spacing: -0.035em;
-    line-height: 0.92;
+    font-size: clamp(2.125rem, 4.6vw, 4.25rem);
+    letter-spacing: -0.03em;
+    line-height: 0.98;
     color: var(--foreground);
   }
 
@@ -2521,9 +2592,17 @@
 
   @media (min-width: 1024px) {
     .close-grid {
-      grid-template-columns: var(--split);
-      column-gap: var(--split-gap);
+      grid-template-columns: var(--cols);
+      column-gap: var(--col-gap);
       align-items: start;
+    }
+
+    .close-title {
+      grid-column: 1 / 8;
+    }
+
+    .close-side {
+      grid-column: 8 / 13;
     }
 
     .close-grid .link-row {

@@ -4,6 +4,24 @@ import { stackSummary } from '@/data/identity';
 import { skillCategories } from '@/data/skills';
 import { Section } from './Section';
 
+// Real marks for the tools that have one (public/icons, from the gilbarbara
+// logos set, CC0; credits in public/icons/icons-credits.json). Tools without
+// a published mark show their name only.
+const toolIcons: Record<string, { src: string; ink?: boolean }> = {
+  Kubernetes: { src: '/icons/kubernetes.svg' },
+  Docker: { src: '/icons/docker.svg' },
+  Nginx: { src: '/icons/nginx.svg' },
+  'Raspberry Pi': { src: '/icons/raspberry-pi.svg' },
+  'Next.js': { src: '/icons/nextjs.svg' },
+  React: { src: '/icons/react.svg' },
+  TypeScript: { src: '/icons/typescript.svg' },
+  'Tailwind CSS': { src: '/icons/tailwindcss.svg' },
+  PyTorch: { src: '/icons/pytorch.svg' },
+  Python: { src: '/icons/python.svg' },
+  Rust: { src: '/icons/rust.svg', ink: true },
+  Pandas: { src: '/icons/pandas.svg' },
+};
+
 export default function StackSection() {
   return (
     <Section
@@ -35,11 +53,25 @@ export default function StackSection() {
             </span>
             <h3 className="stack-name">{category.label}</h3>
             <ul className="chip-list" aria-label={`${category.label} tools`}>
-              {category.skills.map((skill) => (
-                <li key={skill} className="chip">
-                  {skill}
-                </li>
-              ))}
+              {category.skills.map((skill) => {
+                const icon = toolIcons[skill];
+                return (
+                  <li key={skill} className="chip">
+                    {icon && (
+                      // eslint-disable-next-line @next/next/no-img-element -- a 16px local SVG; the optimiser adds nothing
+                      <img
+                        src={icon.src}
+                        alt=""
+                        width={20}
+                        height={20}
+                        loading="lazy"
+                        className={`chip-icon${icon.ink ? ' chip-icon--ink' : ''}`}
+                      />
+                    )}
+                    {skill}
+                  </li>
+                );
+              })}
             </ul>
             <div className="stack-proof">
               {category.evidence.map((item) => (

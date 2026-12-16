@@ -100,8 +100,11 @@ export default function ActivityGraph() {
   }, []);
 
   useEffect(() => {
-    if (scrollRef.current && weeks.length) {
-      scrollRef.current.scrollLeft = scrollRef.current.scrollWidth;
+    const el = scrollRef.current;
+    // Show the latest weeks first, but only when the graph is really wider
+    // than its column; a few pixels of overflow would just clip the first label.
+    if (el && weeks.length && el.scrollWidth - el.clientWidth > 16) {
+      el.scrollLeft = el.scrollWidth;
     }
   }, [weeks]);
 
@@ -115,7 +118,7 @@ export default function ActivityGraph() {
             <p className="activity-count">{activeDays}</p>
             <p className="activity-caption">active days on GitHub in the last year</p>
           </div>
-          <div className="flex min-w-0 flex-col gap-4">
+          <div className="activity-graph flex min-w-0 flex-col gap-4">
             <div
               ref={scrollRef}
               className="relative overflow-x-auto pb-1"
@@ -160,7 +163,7 @@ export default function ActivityGraph() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-3 font-mono text-label text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-3 font-mono text-label text-muted-foreground">
               <div className="flex items-center gap-1.5">
                 <span>Less</span>
                 {['0', '1', '2', '3', '4'].map((level) => (
