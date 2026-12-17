@@ -4,7 +4,7 @@ import { pageCacheControl } from "./lib/cache";
 import permanentRedirects from "./data/redirects.json";
 
 const nextConfig: NextConfig = {
-  output: 'standalone',
+  output: process.env.NEXT_STANDALONE === '1' ? 'standalone' : undefined,
   async redirects() {
     return [
       {
