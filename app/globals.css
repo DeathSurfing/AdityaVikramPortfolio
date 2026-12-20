@@ -417,6 +417,10 @@
       aspect-ratio: 4 / 3;
       align-self: start;
     }
+
+    .page-hero .hero-grid > .hero-portrait[data-aspect] {
+      aspect-ratio: var(--aside-aspect);
+    }
   }
 
   .page-hero-extra {
@@ -3521,7 +3525,7 @@
   }
 
   .hero-frame--cover {
-    aspect-ratio: 4 / 5;
+    aspect-ratio: var(--aside-aspect, 4 / 5);
   }
 
   .article-section {

@@ -72,14 +72,15 @@ export const mdxComponents: MDXComponentsType = {
   h2: (props: ComponentProps<"h2">) => (
     <h2
       {...props}
-      id={props.id ?? slugifyHeading(textFromNode(props.children))}
+      id={props.id ?? (slugifyHeading(textFromNode(props.children)) || undefined)}
       className="mt-12 mb-4 border-t border-line pt-6 text-2xl font-semibold tracking-tight text-foreground lg:text-3xl"
     />
   ),
   h3: (props: ComponentProps<"h3">) => (
     <h3
-      className="mt-8 mb-2 text-xl font-medium tracking-tight text-foreground"
       {...props}
+      id={props.id ?? (slugifyHeading(textFromNode(props.children)) || undefined)}
+      className="mt-8 mb-2 text-xl font-medium tracking-tight text-foreground"
     />
   ),
   h4: (props: ComponentProps<"h4">) => (

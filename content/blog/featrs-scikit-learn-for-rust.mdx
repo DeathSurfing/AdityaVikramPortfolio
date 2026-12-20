@@ -3,7 +3,7 @@ title: "featrs: Bringing scikit-learn's Feature Engineering to Rust and Polars"
 seoTitle: "featrs: scikit-learn style features for Rust and Polars"
 description: "Why I built a feature engineering library for Rust, what AutoScaler decides per column, and the design choices that come from Polars expressions, not NumPy."
 date: "2026-10-07"
-updated: "2026-11-02"
+updated: "2026-12-20"
 tags: ["rust", "polars", "machine-learning", "data-engineering", "open-source"]
 coverImage: "https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=1200&h=630&fit=crop"
 author: "Aditya Vikram Mahendru"
@@ -66,5 +66,7 @@ Plus `PolynomialFeatures` with a builder pattern, feature selection, `FeatureHas
 The library is at 0.4 on [crates.io](https://crates.io/crates/featrs), and it is maintained in the open. Recent work added `AutoScaler`, which is the piece I am most interested in: the more the library can infer from the data itself, the less of the pipeline you have to specify by hand.
 
 This is not an attempt to replace scikit-learn. It is for the case where the rest of your stack is already Rust and you do not want a Python process in the data path. Polars is fast, and the boundary costs more than the familiar API saves.
+
+Reviewing 166 outside pull requests from 45 contributors on `featrs` (142 merged) made the patterns behind fast merges obvious. I wrote those lessons up in a guide on [how to prepare for GSoC 2027](/blog/how-to-prepare-for-gsoc).
 
 Code: **[github.com/featrs/featrs](https://github.com/featrs/featrs)** · Docs: **[docs.rs/featrs](https://docs.rs/featrs)** · Registry: **[crates.io/crates/featrs](https://crates.io/crates/featrs)**

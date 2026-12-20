@@ -1,0 +1,394 @@
+---
+title: "How to Prepare for Google Summer of Code (GSoC 2027): From First PR to Proposal"
+seoTitle: "How to Prepare for Google Summer of Code (GSoC) 2027"
+description: "How to prepare for Google Summer of Code (GSoC 2027): official dates, tested gh org-vetting commands, real merged PR teardowns, AI rules, and a template."
+date: "2026-12-20"
+tags: ["open-source", "gsoc", "rust", "programming"]
+about:
+  - name: "Google Summer of Code"
+    sameAs:
+      - "https://summerofcode.withgoogle.com/"
+      - "https://developers.google.com/open-source/gsoc"
+      - "https://en.wikipedia.org/wiki/Google_Summer_of_Code"
+coverImage: "/blog/how-to-prepare-for-gsoc.png"
+coverWidth: 1200
+coverHeight: 630
+author: "Aditya Vikram Mahendru"
+---
+
+To prepare for Google Summer of Code (GSoC 2027), shortlist one or two active organizations in a language you already debug, build their repository locally, reproduce a real issue with a failing test, open a scoped contribution where appropriate, and submit a proposal built around verifiable milestones before March 30, 2027 (18:00 UTC).
+
+I have not participated in GSoC as a contributor or a mentor. I maintain [featrs](/projects/featrs), a Polars-native feature engineering library for Rust that has received 166 outside pull requests from 45 contributors, and I send upstream fixes to repositories I use, including `tracel-ai/burn`, `Stremio/stremio-core`, and `exo-explore/exo` (see my [homepage activity section](/#activity) for the live list). Every program date and rule below links to Google's official GSoC 2027 documentation. Every engineering recommendation comes from the reviewing side of a pull request queue: what makes a maintainer trust a stranger's code, and what stalls a PR in review.
+
+Here is the preparation sequence from December through August:
+
+1. Verify eligibility and pick a project size (~90, ~175, or ~350 hours) that fits your real schedule.
+2. Practice local builds and narrow PRs on active open-source repos in January, then lock in one or two organizations once the official GSoC 2027 list is published on February 18, 2027.
+3. Build each candidate repo locally, run its test suite, read its welcome guide and last ten merged PRs, and introduce yourself in its public channel before opening a PR.
+4. Read the organization's published AI policy before touching any LLM tool.
+5. Reproduce one real bug or missing test case and open a focused, tested pull request (or complete the org's required evaluation task).
+6. Draft your proposal early using the organization's template, get mentor feedback during March, and submit up to two proposals before March 30, 2027 (18:00 UTC).
+7. If accepted, lock down design details during Community Bonding, ship weekly reviewable PRs, and raise blockers early.
+
+## What GSoC is and who can apply in 2027
+
+Google Summer of Code is a global, remote open-source program funded by Google where contributors spend 8 to 22 weeks (depending on project size and agreed extensions, per the [official 2027 project dates](https://developers.google.com/open-source/gsoc/help/project-dates)) writing code for an accepted open-source mentoring organization under volunteer mentors. It is not a Google internship and not a competitive programming test. Mentors pick contributors whose code they expect to review reliably for an entire summer.
+
+Verify every eligibility rule directly against the [official GSoC program rules](https://summerofcode.withgoogle.com/rules) (especially Section 7 for employment and family conflicts) and the [official GSoC FAQ](https://developers.google.com/open-source/gsoc/faq).
+
+| Requirement | Official GSoC 2027 rule | Practical implication |
+|---|---|---|
+| Age | At least 18 years old at registration | Strict cutoff with no exceptions |
+| Student status | Open to students and non-student open-source beginners | University enrollment is not required |
+| Open-source experience | "Regular contributors to an open source project are not beginners." and "GSoC is not for experienced open source developers." (FAQ) | If you already maintain projects or contribute regularly upstream, check eligibility carefully |
+| Prior participation | Accepted into GSoC no more than once previously; former mentors and org admins are ineligible | Lifetime cap is two contributor participations |
+| Work authorization and location | Legally eligible to work in your country of residence throughout the program and not residing in a US-embargoed country | False residency or work-authorization claims lead to disqualification |
+| Proposal cap | Maximum of 2 proposals submitted, at most 1 accepted | Older guides still cite 3; verify in the current FAQ |
+| Team applications | Individual contributors only | Group submissions are disallowed |
+| Project sizes and lengths | Small (~90h, 8 to 12 weeks); Medium (~175h, 10 to 22 weeks); Large (~350h, 10 to 22 weeks) | Extensions require mentor and org admin approval |
+| Stipend and payment | Base USD $1,500 (Small), $3,000 (Medium), $6,000 (Large); PPP-adjusted ranges $750 to $1,650, $1,500 to $3,300, and $3,000 to $6,600 | Receiving payment requires Payoneer support in your country; paid 45% after midterm and 55% after final evaluation ([official stipend guide](https://developers.google.com/open-source/gsoc/help/student-stipends)) |
+
+### Beginner to open source is not beginner to programming
+
+GSoC welcomes people who have never merged a pull request into a public repository before, but it does not teach programming fundamentals from scratch. According to the [official FAQ](https://developers.google.com/open-source/gsoc/faq), you need working proficiency in the languages your target project uses. If you can write, debug, and test a non-trivial project in Python, Rust, C++, or TypeScript without copying a tutorial, you have enough baseline skill to start reading an open-source codebase.
+
+### Picking between 90, 175, and 350 hours
+
+Match project size to your calendar. A 350-hour project over a standard 12-week coding period takes roughly 29 hours per week. If you have university exams, a part-time job, or travel during the summer, a 175-hour medium project (around 15 hours per week) or a 90-hour small project is far more realistic. Mentors prefer a contributor who finishes a 175-hour scope cleanly with tests over someone who overcommits to 350 hours and misses midterm milestones.
+
+## GSoC 2027 timeline and preparation plan
+
+Google announced GSoC 2027 on December 9, 2026 in the [Google Open Source Blog](https://opensource.googleblog.com/2026/12/collaborate-code-create-gsoc-2027-is-here.html) and published the schedule on the [official GSoC 2027 timeline](https://developers.google.com/open-source/gsoc/timeline) and [2027 project dates](https://developers.google.com/open-source/gsoc/help/project-dates) pages. Keep Google's official deadlines separate from your personal preparation plan.
+
+| Official GSoC 2027 date (UTC) | Program milestone |
+|---|---|
+| January 18, 2027 (18:00 UTC) | Mentoring organizations begin applying to Google |
+| February 2, 2027 (18:00 UTC) | Organization application deadline |
+| February 18, 2027 (18:00 UTC) | List of accepted mentoring organizations published |
+| February 18 to March 14, 2027 | Contributors discuss project ideas with mentoring organizations |
+| March 15, 2027 (18:00 UTC) | Contributor application period opens |
+| March 30, 2027 (18:00 UTC) | Contributor application deadline |
+| April 20, 2027 (18:00 UTC) | Organization admin proposal rankings due |
+| April 29, 2027 (18:00 UTC) | Accepted GSoC 2027 projects announced |
+| April 29 to May 23, 2027 | Community Bonding Period |
+| May 24, 2027 | Coding officially begins |
+| June 21 to June 25, 2027 (18:00 UTC) | Midterm evaluations for 8-week Small projects |
+| July 5 to July 9, 2027 (18:00 UTC) | Midterm evaluations for standard 12-week projects |
+| July 19 to July 26, 2027 (18:00 UTC) | Final week for 8-week Small projects (contributor final submission) |
+| July 26 to August 2, 2027 (18:00 UTC) | Mentor final evaluations for 8-week Small projects |
+| August 16 to August 23, 2027 (18:00 UTC) | Final week for standard 12-week projects (contributor final work product and evaluation of mentor) |
+| August 23 to August 30, 2027 (18:00 UTC) | Mentor final evaluations for standard 12-week projects |
+| November 1, 2027 (18:00 UTC) | Extended coding timeline deadline for contributor final submissions |
+| November 8, 2027 (18:00 UTC) | Extended coding timeline deadline for mentor final evaluations |
+
+### Suggested preparation schedule (not official deadlines)
+
+Upstream reviews often take one to two weeks, and sometimes longer on busy repositories. Starting narrow pull requests only in mid-March leaves too little time for review cycles before the March 30 deadline. Remember that past participation never guarantees an organization will be accepted again in 2027, so treat January work as skill building and early familiarity with repeat organizations.
+
+| Window | Recommended work | Concrete output |
+|---|---|---|
+| January to February 17 | Build 2 to 3 repeat GSoC repositories locally, read their welcome guides, introduce yourself in public channels, and open a small bug fix or test PR where appropriate | Local dev environments and real code-review practice |
+| February 18 to March 14 | Confirm accepted 2027 organizations, run the `gh` vetting commands below, narrow to 1 primary and 1 backup org, discuss ideas publicly, and land a scoped contribution if appropriate | Shortlist of 2 confirmed orgs, public design discussion, and verified PR or evaluation task |
+| March 15 to March 24 | Draft your proposal in the organization's requested template and request mentor feedback early | Reviewed draft with real file paths and testable weekly deliverables |
+| March 25 to March 29 | Incorporate mentor feedback, trim vague scope, and upload your final PDF at least 24 hours before March 30 (18:00 UTC) | Submitted proposal on the GSoC portal |
+
+## How to pick an organization you can actually ship in
+
+As a personal heuristic, chasing the most famous foundation on the list is usually the slowest path for a newcomer. High-profile repos attract dozens of applicants competing over a handful of `good first issue` tickets. A smaller, active organization with fast code review and a codebase you can build in 15 minutes gives you faster feedback loops and cleaner discussions with mentors.
+
+Before investing weeks in a repository, measure how it handles outside pull requests using the GitHub CLI (`gh`). Both commands below were tested against `gh` v2.103.3.
+
+```bash
+# 1. Sample 20 recently merged PRs: check author association (MEMBER vs CONTRIBUTOR /
+#    FIRST_TIME_CONTRIBUTOR) and how many days passed between opening and closing.
+gh search prs --repo ORG/REPO --merged --sort updated --limit 20 \
+  --json number,title,authorAssociation,createdAt,closedAt \
+  --jq '.[] | "\(.number)\t\(.authorAssociation)\t\(.createdAt[0:10]) -> \(.closedAt[0:10])\t\(.title)"'
+
+# 2. Inspect the 20 oldest open PRs and see whether humans actually review or comment on them.
+gh pr list --repo ORG/REPO --state open --search "sort:created-asc" --limit 20 \
+  --json number,createdAt,reviews,comments,title \
+  --jq '.[] | "\(.number)\t\(.createdAt[0:10])\treviews:\(.reviews|length)\tcomments:\(.comments|length)\t\(.title)"'
+```
+
+Here is real output from running Command 1 against `tracel-ai/burn` on December 20, 2026 (limited to 5 rows for readability):
+
+```text
+6951	MEMBER     	2026-12-19 -> 2026-12-19	chore(deps): bump cubecl to dc5195f57 and cubek to fc538ce37
+6945	MEMBER     	2026-12-18 -> 2026-12-18	chore(deps): bump cubecl to 75e13aa12 and cubek to d2092f005
+6935	MEMBER     	2026-12-18 -> 2026-12-18	ci(gpu): measure device peaks once per backend and fusion mode
+6911	MEMBER     	2026-12-16 -> 2026-12-18	test(optim): make optimizer precision tests portable across backends
+6943	CONTRIBUTOR	2026-12-18 -> 2026-12-18	perf(cubecl): avoid wasted copies and repeated candidate scans in conv_tile
+```
+
+Read that output carefully, and respect what a 20-PR sample cannot prove. Seeing `CONTRIBUTOR` alongside `MEMBER` merges and same-day turnarounds shows the repo is actively maintained and accepts external patches. It does not by itself tell you median time to first human response, how many external PRs were closed unmerged, or whether the repo is participating in GSoC 2027. Note also that `reviews` and `comments` counts in Command 2 include automated bots such as CI checks, so open two or three older PRs in your browser to confirm real human replies. Pair the CLI output with the seven signals below:
+
+| Signal | Healthy organization | Warning sign | How to check |
+|---|---|---|---|
+| Review turnaround | First human comment within 3 to 7 days | Open PRs sit for months with zero comments or reviews | Run Command 2 and inspect recent PR timestamps |
+| Evidence of outside merges | `FIRST_TIME_CONTRIBUTOR` and `CONTRIBUTOR` appear in recent merges | Only `MEMBER` and `OWNER` PRs appear across 20+ merges | Inspect `authorAssociation` in Command 1 |
+| Local build time | Builds and passes tests locally in under an hour | Broken build docs, missing private deps, or failing CI on `main` | Clone the repo and run its documented test command |
+| Idea list specificity | Names target modules, concrete outcomes, and assigned mentors | Vague one-line wishes with no named mentor | Read the org's 2027 GSoC ideas page |
+| Contributor crowding | Real bugs and test gaps remain unclaimed | Dozens of "Please assign me" comments on every small issue | Open five recent issues and read the threads |
+| Language match | Uses a language and toolchain you already debug daily | Requires learning a new language and domain from scratch in March | Check repo language breakdown and build system |
+| AI policy clarity | Publishes clear rules on LLM use for proposals and code | Ambiguous or ignored rules | Read the org's GSoC page and `CONTRIBUTING.md` |
+
+Filter down to **one primary organization and at most one backup**: confirmed on the February 18 list, builds and passes tests locally in under an hour, shows recent human reviews on outside PRs, and lists a specific project idea with an active mentor.
+
+## Reading an unfamiliar codebase before writing a line
+
+Documentation goes stale. Merged pull requests show the actual conventions the team enforces today. Spend your first 48 hours in a new repository on four concrete tasks:
+
+1. **Run the test suite before editing anything.** Find the command that runs a single unit test rather than the full workspace so your edit-test loop takes seconds.
+2. **Read the last ten merged pull requests.** Note commit message format, error-handling rules, test layout, and recurring reviewer comments. When I built [featrs](/blog/featrs-scikit-learn-for-rust), returning explicit `Result` errors instead of silent defaults was a deliberate design rule; every active codebase has three or four similar conventions that show up immediately in review threads.
+3. **Trace one real code path from entry point to test.** Pick an open issue, run a test with a debugger or print statements, and follow the data until you can name the exact module and function involved.
+4. **Search closed issues and PRs before asking a question.** Citing a prior issue or PR number proves you did your homework before taking a maintainer's time.
+
+## What I see reviewing outside PRs on featrs
+
+Before looking at PRs I sent upstream, here is what the queue looks like from the maintainer chair. As of December 20, 2026, [featrs](https://github.com/featrs/featrs) has received **166 outside pull requests from 45 human contributors** (excluding my own PRs and bots): **142 merged, 15 open, and 9 closed unmerged**.
+
+Looking at the outside PRs that merged the same day or next day reveals three consistent habits:
+
+- **One exact invariant per PR.** [`featrs#633`](https://github.com/featrs/featrs/pull/633) refused finite inputs that scaled to infinity during `transform`, and [`featrs#634`](https://github.com/featrs/featrs/pull/634) refused polynomial and interaction terms that overflowed. Both opened and merged on December 17, 2026 because each changed one numerical guard with a tight regression test rather than bundling five unrelated cleanups.
+- **Reproducible edge cases over vague complaints.** [`featrs#665`](https://github.com/featrs/featrs/pull/665) preserved exact `TimeSince` datetime deltas (opened and merged December 18, 2026). When a contributor demonstrates the exact precision loss with a concrete input and expected output, reviewing the diff takes minutes.
+- **Deterministic test fixes.** [`featrs#626`](https://github.com/featrs/featrs/pull/626) isolated allocation-budget measurements to the calling thread to fix issue `#619` (opened December 16, merged December 17, 2026). Fixing a flaky or noisy test is one of the highest-trust first contributions you can make because it speeds up CI for every maintainer on the project.
+
+Notice what none of those fast merges were: README typo patches or unsolicited whole-file rewrites. Every single one solved a concrete failure mode that a maintainer could verify by running `cargo test`.
+
+## What makes a real first PR (two merged upstream examples)
+
+Here are two real upstream PRs I opened and got merged in large Rust codebases, plus two open ones that show how review queues behave. None of these were for GSoC; they are standard upstream bug fixes that illustrate how to turn a bug report into a reviewable patch.
+
+### Case study 1: a one-line behavioral fix backed by a spec (Burn #5191)
+
+In `tracel-ai/burn`, [PR #5191](https://github.com/tracel-ai/burn/pull/5191) fixed issue `#5128` in `CosineAnnealingLrScheduler` (+22 lines, -13 lines across 1 file, roughly nine days from opening to approval).
+
+The scheduler's `step()` method wrapped its iteration counter with `% (self.num_iters + 1)`. Every `num_iters + 1` steps, the learning rate jumped back to `max_lr`, producing an unintended half-cosine restart instead of standard cosine annealing. The behavioral change was one line: replace the modulo wrap with monotonic `wrapping_add(1)` so `current_iter` climbs continuously, matching PyTorch's `CosineAnnealingLR` specification.
+
+Three surrounding details made the PR straightforward to approve:
+
+- **Proof against a reference specification:** The PR description cited PyTorch's `CosineAnnealingLR` contract (`T_cur = t` monotonically, no restarts) so reviewers did not have to debate intended behavior.
+- **Corrected unit test:** The existing test asserted the buggy restart; updating it proved the new curve matched the spec.
+- **Documentation parity in the same PR:** Two follow-up commits in the same PR updated the config and doc comments so the docs would not contradict the new behavior.
+
+### Case study 2: reproducing a race condition and defending tradeoffs (Stremio #1174)
+
+In `Stremio/stremio-core`, [PR #1174](https://github.com/Stremio/stremio-core/pull/1174) fixed issue `#57` (+506 lines, -21 lines across 4 files, most additions being regression tests, roughly twelve days from opening to approval).
+
+An addon collection pull could be in flight while the user installed, removed, or upgraded an addon locally. When the older response returned, it overwrote `profile.addons` and erased the local change. A late failure had a similar effect by locking addon management even though local state was already valid.
+
+The issue suggested using a `last_modified` timestamp to reject stale responses. After reading the codebase, I chose a monotonic runtime `addons_generation` counter inside `Ctx` instead:
+
+- **Why not timestamps:** Timestamps depend on clock resolution and on a clock that unit tests pin, making race tests fragile.
+- **Why a generation counter:** `StreamingServer` in the same repo already used monotonic counters for the same class of stale-response race, and runtime state left persisted profile schemas untouched.
+- **Verification:** Four new regression tests covered a delayed install being removed, a delayed uninstall being restored, a delayed failure locking addons, and an older pull overwriting a newer one. All four failed on the base commit and passed with the patch.
+
+The PR description used six short sections: **Why**, **What changed**, **Scope** (explicitly stating what it does not handle), **Tradeoffs**, **Blast Radius**, and **Verification** (exact `cargo test`, `cargo check --features env-future-send`, `cargo check --workspace`, and `cargo fmt` commands run). Answering those six questions up front saves reviewers from guessing your intent.
+
+### What open PRs teach you about review queues
+
+Clean patches still wait in maintainer queues. Two other upstream PRs I opened, [exo-explore/exo #2273](https://github.com/exo-explore/exo/pull/2273) (hardening model deletion and download paths against path traversal) and [tracel-ai/burn #6900](https://github.com/tracel-ai/burn/pull/6900) (wrapping unsigned integer negation on CubeCL backends), remain open as of December 20, 2026. Security boundaries and backend changes need review from specific core maintainers with finite time.
+
+If your PR sits for five days without a reply, do not ping daily with "Any update?" Wait at least a week, confirm CI is green and your branch merges cleanly, and spend the wait investigating another issue or refining your proposal design.
+
+### Illustrative issue comment vs. noise
+
+Before opening a PR on a non-trivial issue, leave a comment that saves the maintainer time. The right column below is an illustrative example (not a comment posted verbatim on `#57`) showing the level of technical grounding that gets answers:
+
+| Unhelpful comment (usually ignored) | Illustrative grounded comment (what gets answered) |
+|---|---|
+| "Hi, I am a GSoC 2027 aspirant and I want to work on this issue. Please assign this to me and guide me on where to start." | "I reproduced `#57` by delaying the addon pull response past a local install in `src/models/ctx/update_profile.rs`. The issue suggests `last_modified`, but tests pin the clock. Would you prefer a monotonic `addons_generation` counter in `Ctx`, matching `StreamingServer`, to avoid schema and clock issues? Happy to open a PR with regression tests for all four race paths." |
+
+### Reviewer checklist before opening a pull request
+
+1. **Reproduce first:** Point to a test that fails before your change and passes after it.
+2. **Keep the diff narrow:** Strip unrelated formatting changes, debug prints, and drive-by renames.
+3. **Explain tradeoffs:** If two fixes were plausible, write two sentences explaining why you chose yours.
+4. **State scope limits:** Note what your PR intentionally leaves out.
+5. **Run CI checks locally:** Linter, formatter, feature flags, and unit tests before pushing.
+6. **Check compatibility:** Note any change to public APIs, serialized schemas, or CLI flags.
+
+## How to check your organization's AI policy
+
+Every GSoC 2027 mentoring organization publishes its own AI policy on its GSoC page and documentation, as explained in [Google's GSoC 2027 AI tool guidance](https://developers.google.com/open-source/gsoc/resources/ai_guidance). Enforcement varies sharply by community. Some organizations ban AI tools completely, including for proposals and code. The [official GSoC contributor guide](https://google.github.io/gsocguides/student/writing-a-proposal) puts the risk plainly: *"Using AI-generated materials is an automatic reject for most orgs."*
+
+Check your target organization's rules before opening an editor. Breaking a stated policy ends your application regardless of code quality.
+
+Even where an organization allows bounded AI assistance, there is a sharp line between transparent, verified engineering and low-effort LLM output. In [Burn #6900](https://github.com/tracel-ai/burn/pull/6900), for example, I added an explicit `### AI Usage` section disclosing that an AI coding agent reproduced the bug and drafted the description, and that the code changes were human-driven with AI assistance. I verified the modular arithmetic (`2^bits - 1` congruent to `-1 mod 2^bits`) and ran targeted verification on an RTX 4080 SUPER: `tensor::int::ops::neg` on Vulkan and CUDA (with and without fusion), `tensor::int::` on Vulkan, `tensor::int::ops` on Flex, plus `cargo fmt`, `cargo clippy`, and `cargo check`. That is the exact opposite of drive-by LLM spam:
+
+| Low-effort AI usage (reviewers close or reject) | Responsible assistance (only where org policy allows) |
+|---|---|
+| Asking an LLM to refactor a whole module you barely read | Using AI locally to explain unfamiliar syntax or trace an error message |
+| Submitting a generic proposal with hallucinated file paths and nonexistent APIs | Writing your own architecture and verifying every file path in a local checkout |
+| Pasting unrun LLM code you cannot defend in review | Retaining 100% responsibility, running every edge-case test, and disclosing AI use per org rules |
+| Auto-generated PR summaries that only restate the diff | Explaining root cause, rejected alternatives, and verification commands yourself |
+
+Google's 2027 guidance states the universal floor: never submit pull requests containing AI-generated code that you do not fully understand and have not fully tested.
+
+## Contacting mentors without becoming noise
+
+Read the organization's welcome guide and contact the community in its public channel before submitting any PR (as recommended in [Google's GSoC applicant advice](https://developers.google.com/open-source/gsoc/help/student-advice)). Post in a public channel (Zulip, Matrix, Discord, Discourse, or GitHub Discussions) rather than sending unsolicited direct messages so other maintainers can help and answers stay searchable.
+
+Below is an illustrative comparison (using a real Rust crate layout from `tracel-ai/burn` purely as a syntax example; check the February 18 list for confirmed GSoC 2027 organizations):
+
+| Bad first message | Illustrative good first message |
+|---|---|
+| DM: "Hello sir, I am a CS student eager to contribute to your esteemed org for GSoC 2027. I know Python and C++. Please tell me which project I should choose and which issues to solve." | Public channel: "Hi everyone, I am looking at the GSoC 2027 idea for [Project Name]. I built the repo locally (`cargo test` passes) and read `crates/burn-optim/src/lr_scheduler/cosine.rs` plus recent PR `#5191`. For milestone 2, should the new scheduler live alongside `CosineAnnealingLrScheduler` in `burn-optim` or behind a separate trait? Once I confirm the boundary, I will draft a short design note." |
+
+The second message proves three things in four sentences: you built the codebase, you read the exact source files, and you asked a bounded architectural question a mentor can answer quickly.
+
+## How to write a GSoC proposal mentors can review fast
+
+Always check whether your organization supplies its own proposal template first. The [official GSoC contributor guide](https://google.github.io/gsocguides/student/writing-a-proposal) tells applicants to follow the organization's format whenever one exists. If none is provided, use the template below (shown with a **standard 12-week schedule**; for an **8-week Small project**, swap midterm to June 21 to 25 and final week to July 19 to 26 per [Google's 2027 project dates](https://developers.google.com/open-source/gsoc/help/project-dates)).
+
+### Copyable GSoC 2027 proposal template (12-week example)
+
+```markdown
+# [Project Title]
+
+## 1. Contact and Basics
+- Name: [Your Full Name]
+- GitHub / GitLab: [Profile URL]
+- Email: [Email]
+- Timezone: [e.g., UTC+5:30]
+- Target Organization: [Organization Name]
+- Project Size: [Small ~90h (8-12w) | Medium ~175h (10-22w) | Large ~350h (10-22w)]
+- Coding Period: [Standard 12 weeks | 8-week Small | Extended up to 22 weeks (state why)]
+
+## 2. Synopsis
+[3 to 5 sentences: what concrete problem exists in the repo today, what you will build, and how users or maintainers benefit.]
+
+## 3. Prior Contributions and Repo Familiarity
+- Merged / Open PRs:
+  - [PR #123](URL) - [One sentence on root cause and verification]
+- Issue Discussions / Bug Reproductions:
+  - [Issue #456](URL) - [One sentence on what you investigated]
+- Local Build Proof: [Exact build and test command verified on your machine]
+
+## 4. Problem Statement and Technical Design
+### Current behavior
+[Reference actual files, structs, modules, and lines in the current codebase.]
+
+### Proposed architecture
+[Concrete data structures, function signatures, API changes, or state transitions. Keep it specific enough that a mentor can disagree with a detail.]
+
+### Alternatives considered
+- Option A: [Why you rejected it]
+- Option B (chosen): [Why it fits existing repo patterns and limits risk]
+
+### Scope boundaries (non-goals)
+- List 2 to 3 things this project will NOT change.
+
+## 5. Deliverables and Acceptance Criteria
+- Deliverable 1: [Artifact + exact test or benchmark that proves completion]
+- Deliverable 2: [Artifact + exact test or benchmark that proves completion]
+- Deliverable 3: [Documentation, migration notes, or CLI examples]
+
+## 6. Week-by-Week Milestones (Standard 12-Week Schedule)
+- Community Bonding (Apr 29 to May 23): [Finalize design doc, agree on PR size and review cadence, land small prep PR]
+- Weeks 1 to 2 (May 24 to Jun 6): [Concrete PR #1 + tests]
+- Weeks 3 to 4 (Jun 7 to Jun 20): [Concrete PR #2 + tests]
+- Weeks 5 to 6 (Jun 21 to Jul 4): [Integration, edge cases, prep for midterm evaluation]
+- Midterm Evaluation (Jul 5 to Jul 9): [Exact working state verifiable by mentor]
+- Weeks 7 to 9 (Jul 5 to Jul 25): [Concrete PR #3 + docs]
+- Weeks 10 to 12 (Jul 26 to Aug 15): [Buffer for review feedback and edge-case hardening]
+- Final Week (Aug 16 to Aug 23): [Final cleanup, final report, and evaluation submission]
+
+## 7. Risks and Fallback Plan
+| Risk | Likelihood | Impact | Mitigation / Fallback |
+|---|---|---|---|
+| [e.g., Upstream API changes mid-summer] | Medium | High | [Isolate behind adapter module; sync weekly with mentor] |
+
+## 8. Availability and Commitments
+- Hours per week committed: [Exact realistic number]
+- Exams, classes, jobs, or planned vacations: [List exact dates upfront]
+- Communication plan: [Weekly public progress thread + PR reviews in org's preferred channel]
+
+## 9. Post-GSoC Maintenance
+[Honest 2-sentence statement on how you will handle bug fixes or follow-ups after August.]
+```
+
+### Worked example: turning a real scope limit into verifiable milestones
+
+Every real PR documents what it left out. In `Stremio/stremio-core` [#1174](https://github.com/Stremio/stremio-core/pull/1174), the Scope section explicitly noted one remaining limitation: *"it does not make a pull wait for a local push that has not reached the server yet."*
+
+Here is how that single verified gap would translate into a **hypothetical Small (~90-hour) proposal deliverable**:
+
+- **Weak deliverable:** "Fix remaining sync race conditions in `Ctx` and improve addon reliability."
+- **Strong deliverable:** "Coordinate in-flight local addon pushes with incoming addon collection pulls in `src/models/ctx/update_profile.rs` so a pull triggered before a local push completes cannot race against unpersisted mutations. Preserve the existing runtime `addons_generation` design from `#1174` with zero persisted schema changes, and ship three deterministic unit tests in `pull_addons_from_api` covering push-before-pull, failed push rollback, and back-to-back local mutations."
+
+A mentor can evaluate the strong deliverable immediately: it cites the real file and existing mechanism, respects the schema constraint, and defines exact pass/fail tests.
+
+### How proposals are judged and how to self-review
+
+There is no universal scoring rubric across organizations. Google enforces eligibility, deadlines, and total slot allocations per organization, while each mentoring organization decides its own ranking criteria based on mentor availability and project fit (see the [official GSoC mentor selection guide](https://google.github.io/gsocguides/mentor/selecting-a-student)). A strong proposal for a project with no available mentor still cannot be selected.
+
+Share your draft with mentors 10 to 14 days before March 30, and check every section against this table first:
+
+| Section | Weak version (red flag) | Strong version (high signal) |
+|---|---|---|
+| Timeline | "Weeks 1-4: Research. Weeks 5-8: Coding. Weeks 9-12: Testing." | Tests written inside every milestone; at least one buffer week before final submission |
+| Design | Abstract paragraphs copied from the idea list | Verified file paths, function signatures, and one rejected alternative with reasons |
+| Availability | "Free 40 hours a week all summer" (while taking classes) | Exact realistic weekly hours plus exam or travel dates upfront |
+| Prior work | Links to unrelated personal CRUD apps | Links to issues, discussions, or PRs inside this exact repository |
+| Proof of effort | Generic praise for the organization | Local build verification and a concrete bug reproduction |
+
+## After acceptance: Community Bonding to final evaluation
+
+Acceptance on April 29, 2027 is the start of execution. Use the Community Bonding Period (April 29 to May 23) to de-risk coding week one: re-confirm your proposal scope with your mentor, agree on target PR size (roughly 150 to 400 lines per PR) and weekly update cadence, verify every local build and CI check, and land one small preparatory PR before May 24.
+
+During coding, merge small slices every week instead of holding work on a private branch until midterm. Follow a 24-hour rule when blocked: spend up to a day debugging and narrowing a minimal reproduction; if you are still stuck, post what you tried, what failed, and your best hypothesis in your public channel. Post a concise weekly log on the same day each week:
+
+```markdown
+## Week [N] Status Update (YYYY-MM-DD)
+
+### Completed
+- Merged [PR #201](URL): implemented [Milestone 1 component] with 3 deterministic regression tests.
+- Opened [PR #208](URL): [Milestone 2 slice] (CI green, ready for review).
+
+### Blockers / Decisions Needed
+- [Component B] overlaps with [existing helper]. Should I extend the shared helper or isolate a local state struct first? My recommendation is isolating locally to keep existing callers untouched.
+
+### Next Week
+- Address review comments on PR #208.
+- Start regression tests and implementation for [Milestone 3 slice].
+```
+
+### If you are not selected
+
+Slots are capped by Google and mentor availability, so strong applicants get rejected every year. If you are not selected on April 29, ask your mentor politely if they have two sentences of feedback, finish any open PR you started, and stay active on the repo at a sustainable pace. Returning contributors who already have merged code and reviewer trust enter the next cycle from a completely different starting line.
+
+## Frequently asked questions about GSoC 2027
+
+### Can non-students or beginners apply to GSoC 2027?
+
+Yes. GSoC is open to university students and non-student beginners to open source who are at least 18 years old at registration. You must be legally eligible to work in your country of residence throughout the program, not reside in a US-embargoed country, and meet every requirement in the [official GSoC rules](https://summerofcode.withgoogle.com/rules). Receiving a stipend separately requires Payoneer payment coverage in your country.
+
+### How many proposals can I submit in GSoC 2027?
+
+You can submit up to **two** proposals, and at most one can be accepted, according to the current [official GSoC FAQ](https://developers.google.com/open-source/gsoc/faq). Many older articles still state a three-proposal cap. Focus deeply on one primary organization and at most one backup.
+
+### How many pull requests do I need to get selected for GSoC?
+
+Google sets no mandatory PR count, and requirements vary by organization. In practice, one or two merged pull requests that fix real bugs with regression tests carry far more weight than ten README edits. Check each organization's GSoC page to see whether it requires a starter patch or evaluation task.
+
+### Can I get selected without a merged PR?
+
+Yes, depending on the organization. Some projects have slow review queues or rely on a dedicated technical evaluation task instead of GitHub PRs. Even when your PR is still open at the deadline, clear issue reproductions, thoughtful review replies, and CI-passing commits show mentors how you work.
+
+### Can I use ChatGPT or Claude for my GSoC 2027 proposal and PRs?
+
+Check each organization's published AI policy first. Under [Google's GSoC 2027 AI guidance](https://developers.google.com/open-source/gsoc/resources/ai_guidance), some organizations ban AI tools completely, and the [official contributor guide](https://google.github.io/gsocguides/student/writing-a-proposal) warns that AI-generated proposal materials are an automatic reject for most orgs. Where bounded AI assistance is allowed, disclose it per org rules and never submit code or technical claims you cannot verify and explain yourself.
+
+### Do I need competitive programming or DSA to get into GSoC?
+
+No. GSoC selection tests practical software engineering: reading unfamiliar codebases, using Git cleanly, debugging, writing tests, and communicating asynchronously. Algorithms and data structures matter only to the extent your chosen project actually uses them.
+
+### Can I propose my own project idea instead of picking from the ideas list?
+
+Yes. Google permits original project ideas subject to organization and mentor approval. Discuss your idea in public channels weeks before March 15, because an unvetted idea with no willing mentor cannot be accepted.
+
+### How much is the GSoC 2027 stipend?
+
+Per [Google's official 2027 stipend guide](https://developers.google.com/open-source/gsoc/help/student-stipends), base USD stipends are $1,500 for Small (~90h), $3,000 for Medium (~175h), and $6,000 for Large (~350h) projects, adjusted by Purchasing Power Parity based on your country of residence to ranges of **$750 to $1,650** (Small), **$1,500 to $3,300** (Medium), and **$3,000 to $6,600** (Large). Stipends are paid through Payoneer in two installments tied to passing evaluations: 45% after the midterm evaluation and 55% after the final evaluation.

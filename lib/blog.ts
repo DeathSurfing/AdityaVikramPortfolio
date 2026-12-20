@@ -15,6 +15,11 @@ export function getLatestPostDate(): Date {
   return new Date(stamps.length > 0 ? Math.max(...stamps) : Date.UTC(2026, 0, 1))
 }
 
+export interface BlogPostEntity {
+  name: string
+  sameAs?: string[]
+}
+
 export interface BlogPost {
   slug: string
   title: string
@@ -24,15 +29,58 @@ export interface BlogPost {
   date: string
   updated?: string
   tags: string[]
+  about?: BlogPostEntity[]
   coverImage?: string
   coverWidth?: number
   coverHeight?: number
   author: string
   readingTime: string
+  wordCount: number
 }
 
 function formatReadingTime(minutes: number): string {
   return `${Math.ceil(minutes)} min read`
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value)
+    return (
+      (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+      parsed.hostname.length > 0
+    )
+  } catch {
+    return false
+  }
+}
+
+function parseAbout(raw: unknown): BlogPostEntity[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+
+  const entities: BlogPostEntity[] = []
+  for (const item of raw) {
+    if (typeof item === "string") {
+      const name = item.trim()
+      if (name) entities.push({ name })
+      continue
+    }
+    if (!item || typeof item !== "object") continue
+
+    const record = item as Record<string, unknown>
+    const name = typeof record.name === "string" ? record.name.trim() : ""
+    if (!name) continue
+
+    const sameAs = Array.isArray(record.sameAs)
+      ? record.sameAs
+          .filter((url): url is string => typeof url === "string")
+          .map((url) => url.trim())
+          .filter(isHttpUrl)
+      : undefined
+
+    entities.push(sameAs && sameAs.length > 0 ? { name, sameAs } : { name })
+  }
+
+  return entities.length > 0 ? entities : undefined
 }
 
 export function getAllPosts(): BlogPost[] {
@@ -44,8 +92,8 @@ export function getAllPosts(): BlogPost[] {
     .map((file) => {
       const slug = file.replace(/\.mdx$/, "")
       const source = fs.readFileSync(path.join(blogDir, file), "utf8")
-      const { data } = matter(source)
-      const stats = readingTime(source)
+      const { data, content } = matter(source)
+      const stats = readingTime(content)
 
       return {
         slug,
@@ -55,11 +103,13 @@ export function getAllPosts(): BlogPost[] {
         date: data.date || "",
         updated: data.updated || undefined,
         tags: data.tags || [],
+        about: parseAbout(data.about),
         coverImage: data.coverImage || undefined,
         coverWidth: data.coverWidth || undefined,
         coverHeight: data.coverHeight || undefined,
         author: data.author || "Aditya Vikram Mahendru",
         readingTime: formatReadingTime(stats.minutes),
+        wordCount: stats.words,
       }
     })
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())

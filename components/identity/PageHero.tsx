@@ -22,6 +22,7 @@ interface PageHeroProps {
   children?: ReactNode;
   // A picture or frame set beside the words on wide screens.
   aside?: ReactNode;
+  asideAspectRatio?: string;
   facts?: HeroFactItem[];
 }
 
@@ -35,6 +36,7 @@ export default function PageHero({
   lead,
   children,
   aside,
+  asideAspectRatio,
   facts,
 }: PageHeroProps) {
   return (
@@ -70,7 +72,11 @@ export default function PageHero({
         </div>
 
         {aside && (
-          <div className="hero-portrait enter" style={{ '--i': 2 } as CSSProperties}>
+          <div
+            className="hero-portrait enter"
+            data-aspect={asideAspectRatio ? '' : undefined}
+            style={{ '--i': 2, '--aside-aspect': asideAspectRatio } as CSSProperties}
+          >
             {aside}
           </div>
         )}

@@ -188,7 +188,7 @@ export function articleJsonLd(post: BlogPost, slug: string) {
     '@id': `${url}/#article`,
     headline: post.title,
     description: post.description,
-    image: post.coverImage ? absoluteUrl(post.coverImage) : undefined,
+    image: absoluteUrl(post.coverImage ?? '/opengraph-image'),
     datePublished: post.date,
     dateModified: post.updated || post.date,
     author: { '@id': `${profile.url}/#person` },
@@ -197,6 +197,18 @@ export function articleJsonLd(post: BlogPost, slug: string) {
     isPartOf: { '@id': `${profile.url}/#website` },
     keywords: post.tags.join(', '),
     articleSection: post.tags[0],
+    wordCount: post.wordCount,
+    ...(post.about && post.about.length > 0
+      ? {
+          about: post.about.map((entity) => ({
+            '@type': 'Thing',
+            name: entity.name,
+            ...(entity.sameAs && entity.sameAs.length > 0
+              ? { sameAs: entity.sameAs }
+              : {}),
+          })),
+        }
+      : {}),
     inLanguage: 'en',
   }
 }

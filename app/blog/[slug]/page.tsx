@@ -8,7 +8,6 @@ import rehypeHighlight from "rehype-highlight"
 import fs from "fs"
 import path from "path"
 import matter from "gray-matter"
-import readingTime from "reading-time"
 
 import { mdxComponents } from "@/components/blog/MDXComponents"
 import AuthorCard from "@/components/blog/AuthorCard"
@@ -79,7 +78,6 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   const source = fs.readFileSync(filePath, "utf8")
   const { data, content } = matter(source)
-  const stats = readingTime(source)
   const related = getRelatedPosts(slug)
 
   const { content: mdxContent } = await compileMDX({
@@ -93,7 +91,7 @@ export default async function BlogPostPage({ params }: PageProps) {
     components: mdxComponents,
   })
 
-  const readingTimeText = `${Math.ceil(stats.minutes)} min read`
+  const readingTimeText = post.readingTime
   const toc: { text: string; id: string }[] = []
   let inFence = false
   for (const line of content.split("\n")) {
@@ -122,11 +120,15 @@ export default async function BlogPostPage({ params }: PageProps) {
       <main id="main" className="page-main">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(article) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(article).replace(/</g, "\\u003c"),
+          }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c"),
+          }}
         />
 
         <PageHero
@@ -137,6 +139,14 @@ export default async function BlogPostPage({ params }: PageProps) {
           title={data.title}
           titleClassName="article-title"
           lead={data.description || undefined}
+          asideAspectRatio={
+            post.coverWidth &&
+            post.coverHeight &&
+            post.coverWidth / post.coverHeight >= 0.75 &&
+            post.coverWidth / post.coverHeight <= 2.1
+              ? `${post.coverWidth} / ${post.coverHeight}`
+              : undefined
+          }
           aside={
             data.coverImage ? (
               <div className="hero-frame hero-frame--cover">
