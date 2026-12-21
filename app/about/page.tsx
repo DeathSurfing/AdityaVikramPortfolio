@@ -127,6 +127,7 @@ export default function AboutPage() {
           id="work"
           hm={2}
           label="// what I work on"
+          drawing="sleep"
           intro={<p>{stackSummary}</p>}
         >
           <StackTable />

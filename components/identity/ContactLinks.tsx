@@ -9,7 +9,7 @@ import { SectionHead } from './Section';
 export default function ContactClose({ index }: { index?: string }) {
   return (
     <div className="close" id="contact">
-      <SectionHead index={index} label="// contact" headingId="contact-heading" />
+      <SectionHead index={index} label="// contact" headingId="contact-heading" drawing="letter" />
       <div className="close-grid">
         <p className="close-title">{ctaLine}</p>
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Doodle, { type Drawing } from './Doodle';
 
 interface HeadProps {
   label: string;
@@ -9,6 +10,7 @@ interface HeadProps {
   // A link set at the end of the header row (for example "All posts").
   action?: ReactNode;
   headingId?: string;
+  drawing?: Drawing;
 }
 
 // Labels are written "// name" in the callers; the slashes were decoration.
@@ -16,7 +18,7 @@ function visibleLabel(label: string) {
   return label.replace(/^\/\/\s*/, '');
 }
 
-export function SectionHead({ label, index, intro, action, headingId }: HeadProps) {
+export function SectionHead({ label, index, intro, action, headingId, drawing }: HeadProps) {
   return (
     <header className="section-head">
       <div className="section-title-row">
@@ -27,6 +29,7 @@ export function SectionHead({ label, index, intro, action, headingId }: HeadProp
         )}
         <h2 id={headingId} className="section-label">
           {visibleLabel(label)}
+          {drawing && <Doodle name={drawing} />}
         </h2>
         {action && <div className="section-action">{action}</div>}
       </div>
@@ -58,6 +61,7 @@ export function Section({
   index,
   intro,
   action,
+  drawing,
   children,
   className,
   h,
@@ -77,7 +81,7 @@ export function Section({
     .filter(Boolean)
     .join(' ');
   const head = (
-    <SectionHead label={label} index={index} intro={intro} action={action} headingId={headingId} />
+    <SectionHead label={label} index={index} intro={intro} action={action} headingId={headingId} drawing={drawing} />
   );
 
   return (

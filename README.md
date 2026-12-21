@@ -11,9 +11,11 @@ bun run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-## Blog illustrations
+## Blog and project illustrations
 
-The site serves finished 1200 × 630 JPEGs from `public/blog/covers`. Only new artwork needs a GPU. The drawing style uses the site's charcoal paper (`#11110f`), ivory marker (`#f4f1e8`) and signal yellow (`#ffcc00`). Keep the title in HTML. Choose one visual joke, a clear silhouette and an expressive gesture that survives at 150 pixels wide.
+For projects, add the scene to [project-scenes.json](scripts/project-scenes.json) and set the project's `image` in [data/projects.ts](data/projects.ts) to `/projects/covers/<slug>.jpg`. Add `--projects` to any thumbnail command below. For example, `bun run thumbnails --projects --check` validates the project gallery and writes `.thumbnails/project-sheet.png`. The separate `screenshot` field keeps product screenshots on the detail page.
+
+The site serves finished 1200 × 630 JPEGs from `public/blog/covers` and `public/projects/covers`. Only new artwork needs a GPU. The drawing style uses the site's charcoal paper (`#11110f`), ivory marker (`#f4f1e8`) and signal yellow (`#ffcc00`). Keep the title in HTML. Choose one visual joke, a clear silhouette and an expressive gesture that survives at 150 pixels wide.
 
 ### Make a cover
 

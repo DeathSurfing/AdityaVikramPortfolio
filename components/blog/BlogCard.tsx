@@ -14,7 +14,7 @@ export function BlogCard({ post, featured = false }: { post: BlogPost; featured?
   return (
     <Link className="blog-story" data-featured={featured || undefined} href={`/blog/${post.slug}`}>
       {post.coverImage && (
-        <div className="blog-art">
+        <div className="cover-art">
           <Image
             src={post.coverImage}
             alt=""

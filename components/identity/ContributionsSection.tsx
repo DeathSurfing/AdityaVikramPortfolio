@@ -4,7 +4,7 @@ import { Section } from './Section';
 
 export default function ContributionsSection() {
   return (
-    <Section id="activity" index="06" label="// contributions">
+    <Section id="activity" index="06" label="// contributions" drawing="sprout">
       <div className="flex flex-col gap-12">
         <ActivityGraph />
 

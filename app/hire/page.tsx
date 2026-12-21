@@ -30,7 +30,7 @@ const channels = [
 function HireContact() {
   return (
     <div className="close" id="contact">
-      <SectionHead label="// contact" headingId="contact-heading" />
+      <SectionHead label="// contact" headingId="contact-heading" drawing="letter" />
       <div className="close-grid">
         <p className="close-title">Send the problem, the constraints, and the timeline.</p>
         <div className="close-side">

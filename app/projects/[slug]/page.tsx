@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: project.name,
     description: project.description,
     path: `/projects/${project.slug}`,
-    image: project.image ? { url: project.image, alt: project.name } : undefined,
+    image: { url: project.image, alt: project.name, width: 1200, height: 630 },
   })
 }
 
@@ -42,31 +42,13 @@ export default async function ProjectPage({ params }: PageProps) {
   const at = projects.findIndex((item) => item.slug === project.slug)
   const others = [1, 2].map((step) => projects[(at + step) % projects.length])
 
-  const aside =
-    project.slug === "bare-metal-kubernetes-cluster" ? (
-      <div className="hero-frame">
-        <ClusterDiagram />
-      </div>
-    ) : project.image ? (
-      <div className="hero-frame">
-        <Image
-          src={project.image}
-          alt={`${project.name} preview`}
-          fill
-          priority
-          sizes="(min-width: 1024px) 36vw, 45vw"
-          className="showcase-img"
-        />
-      </div>
-    ) : undefined
-
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(projectPageJsonLd(project)) }}
       />
-      <main id="main" className="page-main">
+      <main id="main" className="page-main illustrated-page project-page">
         <PageHero
           crumbs={[
             { label: "home", href: "/" },
@@ -75,7 +57,12 @@ export default async function ProjectPage({ params }: PageProps) {
           ]}
           title={project.name}
           lead={project.description}
-          aside={aside}
+          asideAspectRatio="1200 / 630"
+          aside={
+            <div className="cover-art">
+              <Image src={project.image} alt="" width={1200} height={630} preload sizes="(min-width: 1024px) 42vw, 100vw" />
+            </div>
+          }
           facts={[
             { value: project.status.replaceAll("-", " "), label: "status" },
             { value: project.type.replace("-", " "), label: "kind of project" },
@@ -151,6 +138,21 @@ export default async function ProjectPage({ params }: PageProps) {
                 <strong className="text-foreground">Status:</strong>{" "}
                 {project.status.replaceAll("-", " ")}
               </p>
+              {project.slug === "bare-metal-kubernetes-cluster" && (
+                <div className="project-diagram">
+                  <ClusterDiagram />
+                </div>
+              )}
+              {project.screenshot && (
+                <Image
+                  src={project.screenshot}
+                  alt={`${project.name} product preview`}
+                  width={720}
+                  height={450}
+                  sizes="(min-width: 1024px) 54vw, 100vw"
+                  className="h-auto w-full"
+                />
+              )}
               {claims.length > 0 && (
                 <ul className="claim-list">
                   {claims.map(({ claim, sources }) => (

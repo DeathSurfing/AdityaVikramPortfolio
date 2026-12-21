@@ -9,6 +9,7 @@ export default function StackSection() {
       hm={2}
       index="02"
       label="// tools I use"
+      drawing="sleep"
       intro={
         <>
           <p>{stackSummary}</p>

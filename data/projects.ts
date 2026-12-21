@@ -2,7 +2,7 @@
 // the homepage listing, /projects, /projects/<slug>, JSON-LD, llms.txt,
 // llms-full.txt, /api/projects, the sitemap, and markdown negotiation.
 //
-// To add a project: append one object here and commit. Nothing else.
+// To add a project: add its record, scene and cover (see README).
 //
 // Descriptions and highlights are specific to the work. Do not add a claim
 // here that the linked artifact or write-up does not support. The MLP project
@@ -24,7 +24,8 @@ export interface Project {
   registry?: string
   dataset?: string
   modelCard?: string
-  image?: string
+  image: string
+  screenshot?: string
   // Long-form verified detail, one bullet each. Rendered on the project page
   // and in markdown/API output.
   highlights?: string[]
@@ -40,6 +41,7 @@ export interface Project {
 export const projects: Project[] = [
   {
     slug: 'featrs',
+    image: '/projects/covers/featrs.jpg',
     name: 'featrs',
     description:
       'A Polars-native feature engineering library for Rust - scikit-learn inspired transforms, built for performance and composability.',
@@ -59,6 +61,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'siela-bot',
+    image: '/projects/covers/siela-bot.jpg',
     name: 'siela-bot',
     description:
       'Self-hosted Discord bot with music, a PostgreSQL coin economy, daily card auctions, Tambola, TTS, and a web dashboard - built on Bun, TypeScript, and Podman.',
@@ -77,6 +80,7 @@ export const projects: Project[] = [
   },
   {
     slug: '69k-lol',
+    image: '/projects/covers/69k-lol.jpg',
     name: '69k.lol',
     description:
       'End-to-end digital product platform - secure auth via WorkOS, subscription billing with Stripe, and a real-time Convex backend.',
@@ -86,7 +90,7 @@ export const projects: Project[] = [
     live: 'https://69k.lol',
     contribution: 'Built the product end to end, including schema and API design, auth boundaries, billing webhooks, and deployment.',
     collaboration: 'unspecified',
-    image: '/card/69k-lol.png',
+    screenshot: '/card/69k-lol.png',
     highlights: [
       'Live at 69k.lol with WorkOS authentication, Stripe subscription billing, and a real-time Convex backend.',
       'Owned the stack 0 to 1: schema and API design, auth boundaries, billing webhooks, and production deployment.',
@@ -95,6 +99,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'essetai',
+    image: '/projects/covers/essetai.jpg',
     name: 'EssetAI',
     description:
       'AI website builder that generates complete sites from Google Maps business links - Next.js 16, React 19, and TypeScript. 2nd place at the Tensor V2.0 hackathon, February 2026.',
@@ -113,6 +118,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'indian-offence-classification',
+    image: '/projects/covers/indian-offence-classification.jpg',
     name: 'Data Expansion for Indian Offence Classification',
     description:
       'Research on expanding training data for an 85-way Indian criminal-offence classifier, with template-grouped evaluation and an external domain-shift check on long legal judgments.',
@@ -133,6 +139,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'pre-mortem',
+    image: '/projects/covers/pre-mortem.jpg',
     name: 'pre-mortem',
     description:
       'Memory-backed reviewer for business decisions - cites your own past decisions by id, says no_precedent instead of guessing.',
@@ -152,6 +159,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'askline',
+    image: '/projects/covers/askline.jpg',
     name: 'Askline',
     description:
       'Chat agent with one tool, web search - cited answers, timestamped SQLite memory, and OpenUI cards on a LangGraph loop that runs in one compose command.',
@@ -171,6 +179,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'kronos-vs-alphazerobeta',
+    image: '/projects/covers/kronos-vs-alphazerobeta.jpg',
     name: 'kronos-vs-alphazerobeta',
     description:
       'Leakage-free benchmark: a financial foundation model against a CNN-GRU recurrent-PPO portfolio agent on the S&P 500.',
@@ -184,6 +193,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'aiter-commerce',
+    image: '/projects/covers/aiter-commerce.jpg',
     name: 'aiter-commerce',
     description:
       'Rust-first agentic commerce - makes any merchant catalog AI-buyable with spend caps, signed requests, and an audit log.',
@@ -202,6 +212,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'autofeat',
+    image: '/projects/covers/autofeat.jpg',
     name: 'AutoFeat',
     description:
       'Interactive AI-powered feature engineering CLI in Rust - proposes preprocessing pipelines, explains each step, and lets you inspect, edit, or reject any change.',
@@ -220,6 +231,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'bare-metal-kubernetes-cluster',
+    image: '/projects/covers/bare-metal-kubernetes-cluster.jpg',
     name: 'Bare-Metal Kubernetes Cluster',
     description:
       'High-availability compute cluster running K3s on Raspberry Pis and recycled hardware - MetalLB load balancing, Proxmox VMs, self-hosted services.',
@@ -230,7 +242,6 @@ export const projects: Project[] = [
     live: '/blog/k3s-bare-metal',
     contribution: 'Built and operates the five-node home lab cluster and its service infrastructure.',
     collaboration: 'unspecified',
-    image: '/card/kubernetes.png',
     highlights: [
       'Five-node K3s cluster on Raspberry Pi 5 and x86 hardware, hosting 10+ self-hosted services.',
       'MetalLB and Nginx ingress for service routing; Longhorn for storage; Prometheus and Grafana for monitoring.',
@@ -239,6 +250,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'mlp-from-scratch',
+    image: '/projects/covers/mlp-from-scratch.jpg',
     name: 'MLP From Scratch',
     description:
       'A 784-128-64-10 multilayer perceptron written from scratch in Rust - manual forward and backward passes, trained to 97.46% on MNIST.',

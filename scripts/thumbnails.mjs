@@ -6,20 +6,28 @@ import { parseArgs } from "node:util"
 import sharp from "sharp"
 import matter from "gray-matter"
 
-const scenes = JSON.parse(readFileSync("scripts/thumbnail-scenes.json", "utf8"))
-const posts = readdirSync("content/blog").filter(file => file.endsWith(".mdx")).map(file => file.slice(0, -4))
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     check: { type: "boolean" },
+    projects: { type: "boolean" },
     force: { type: "boolean" },
     preview: { type: "boolean" },
     export: { type: "boolean" },
   },
 })
-const slugs = positionals.length ? positionals : posts
+const collection = values.projects ? "projects" : "blog"
+const source = values.projects ? "scripts/project-scenes.json" : "scripts/thumbnail-scenes.json"
+const scenes = JSON.parse(readFileSync(source, "utf8"))
+const records = values.projects
+  ? (await import("../data/projects.ts")).projects.map(project => [project.slug, { coverImage: project.image }])
+  : readdirSync("content/blog").filter(file => file.endsWith(".mdx")).map(file => [
+    file.slice(0, -4), matter(readFileSync(`content/blog/${file}`, "utf8")).data,
+  ])
+const entries = new Map(records)
+const slugs = positionals.length ? positionals : [...entries.keys()]
 const server = (process.env.COMFY_URL || "http://127.0.0.1:8188").replace(/\/$/, "")
-const folder = values.preview ? ".thumbnails" : "public/blog/covers"
+const folder = values.preview ? (values.projects ? ".thumbnails/projects" : ".thumbnails") : `public/${collection}/covers`
 
 // Hand-written Ideogram captions keep the art direction stable across the series.
 function workflow(slug) {
@@ -98,10 +106,10 @@ function checkPalette(slug, rgb) {
 }
 
 for (const slug of slugs) {
-  if (!posts.includes(slug) || !Object.hasOwn(scenes, slug)) throw new Error("Missing post or scene for " + slug)
+  if (!entries.has(slug) || !Object.hasOwn(scenes, slug)) throw new Error("Missing entry or scene for " + slug)
 }
 if (values.export) {
-  if (slugs.length !== 1) throw new Error("Export one post at a time")
+  if (slugs.length !== 1) throw new Error("Export one cover at a time")
   console.log(JSON.stringify(workflow(slugs[0]), null, 2))
   process.exit(0)
 }
@@ -114,9 +122,9 @@ for (const [i, slug] of slugs.entries()) {
   if (values.check) {
     const bytes = readFileSync(file)
     const info = await sharp(bytes).metadata()
-    const { data } = matter(readFileSync(`content/blog/${slug}.mdx`, "utf8"))
+    const data = entries.get(slug)
     if (info.format !== "jpeg" || info.width !== 1200 || info.height !== 630 ||
-        data.coverImage !== `/blog/covers/${slug}.jpg` ||
+        data.coverImage !== `/${collection}/covers/${slug}.jpg` ||
         (data.coverWidth ?? 1200) !== 1200 || (data.coverHeight ?? 630) !== 630) {
       throw new Error("Check dimensions and coverImage for " + slug)
     }
@@ -144,11 +152,12 @@ for (const [i, slug] of slugs.entries()) {
 if (values.check) {
   // Review at roughly the size of a blog row, in the same order as the console list.
   mkdirSync(".thumbnails", { recursive: true })
+  const sheet = values.projects ? ".thumbnails/project-sheet.png" : ".thumbnails/contact-sheet.png"
   await sharp({
     create: {
       width: columns * 206 - 6, height: Math.ceil(slugs.length / columns) * 111 - 6,
       channels: 3, background: "#11110f",
     },
-  }).composite(tiles).png().toFile(".thumbnails/contact-sheet.png")
-  console.log(`Verified ${seen.size} distinct blog covers. Review .thumbnails/contact-sheet.png`)
+  }).composite(tiles).png().toFile(sheet)
+  console.log(`Verified ${seen.size} distinct ${values.projects ? "project" : "blog"} covers. Review ${sheet}`)
 }

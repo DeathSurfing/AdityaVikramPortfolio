@@ -6,8 +6,9 @@ import { Section } from './Section';
 import Showcase from './Showcase';
 
 export default function ProjectsSection() {
-  const featured = projects.filter((project) => Boolean(project.image));
-  const remaining = projects.filter((project) => !project.image);
+  const featuredSlugs = new Set(['69k-lol', 'bare-metal-kubernetes-cluster']);
+  const featured = projects.filter((project) => featuredSlugs.has(project.slug));
+  const remaining = projects.filter((project) => !featuredSlugs.has(project.slug));
   const visible = remaining.slice(0, 4);
   const extra = remaining.slice(4);
 

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { EmailOff } from '@/components/EmailOff';
 import { heroFacts } from '@/data/identity';
 import { profile } from '@/data/profile';
+import Doodle from './Doodle';
 
 const nameParts = profile.name.split(' ');
 const lastName = nameParts.pop() ?? '';
@@ -75,6 +76,7 @@ export default function Hero() {
                 className="size-full object-cover"
               />
             </div>
+            <Doodle name="hello" />
           </div>
         </div>
 

@@ -1150,6 +1150,39 @@
     min-width: 0;
   }
 
+  .doodle {
+    display: inline-block;
+    width: 1.65em;
+    height: auto;
+    margin-left: 0.28em;
+    vertical-align: -0.2em;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .home-hero-portrait > .doodle {
+    position: absolute;
+    width: clamp(5.5rem, calc(10 * var(--vw)), 9rem);
+    bottom: -0.6rem;
+    left: -1.15rem;
+    margin: 0;
+    transform: rotate(-5deg);
+  }
+
+  @media (max-width: 420px) {
+    .page-title .doodle,
+    .section-label .doodle {
+      width: 1.28em;
+      margin-left: 0.16em;
+    }
+  }
+
+  @media print {
+    .doodle {
+      display: none;
+    }
+  }
+
   .home-hero-photo {
     position: relative;
     aspect-ratio: 4 / 3;
@@ -2172,13 +2205,13 @@
     overflow-wrap: anywhere;
   }
 
-  .blog-art {
+  .cover-art {
     overflow: hidden;
     background: var(--surface);
     border: 1px solid var(--line);
   }
 
-  .blog-art img {
+  .cover-art img {
     width: 100%;
     height: auto;
     display: block;
@@ -2243,7 +2276,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .blog-story .blog-art img {
+    .blog-story .cover-art img {
       transition: transform 350ms var(--ease-out);
     }
 
@@ -2252,11 +2285,11 @@
     }
   }
 
-  .blog-article .hero-grid > .hero-portrait {
+  .illustrated-page .hero-grid > .hero-portrait {
     align-self: center;
   }
 
-  .blog-article .hero-wrap {
+  .illustrated-page .hero-wrap {
     row-gap: 0;
   }
 
@@ -2265,12 +2298,12 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .blog-article .hero-grid > .hero-copy > .breadcrumb,
-    .blog-article .hero-grid > .hero-portrait {
+    .illustrated-page .hero-grid > .hero-copy > .breadcrumb,
+    .illustrated-page .hero-grid > .hero-portrait {
       grid-column: 1 / -1;
     }
 
-    .blog-article .hero-grid > .hero-portrait {
+    .illustrated-page .hero-grid > .hero-portrait {
       grid-row: 3;
       width: min(100%, 40rem);
       justify-self: center;
@@ -2885,10 +2918,69 @@
     gap: 1.5rem;
   }
 
-  @media (min-width: 900px) {
+  @media (min-width: 640px) {
     .showcase {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+  }
+
+  @media (min-width: 1024px) {
+    .project-gallery .showcase {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .project-masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: calc(var(--header-height) + var(--hgap)) 1.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .project-masthead .page-title {
+    font-size: clamp(3.25rem, calc(5 * var(--vw)), 4.5rem);
+  }
+
+  .project-masthead .post-time {
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .project-gallery > #selected {
+    padding-top: 2rem;
+  }
+
+  .project-gallery .section-label {
+    font-size: clamp(2rem, calc(3 * var(--vw)), 2.75rem);
+  }
+
+  .project-gallery .showcase-title {
+    font-size: clamp(1.75rem, calc(2.4 * var(--vw)), 2.125rem);
+    overflow-wrap: anywhere;
+  }
+
+  .project-gallery .showcase-body {
+    padding: 1.25rem;
+  }
+
+  .project-page .page-title {
+    font-size: clamp(2.5rem, calc(5 * var(--vw)), 4.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .project-diagram {
+    position: relative;
+    aspect-ratio: 600 / 375;
+    background: var(--surface);
+  }
+
+  .project-row-art {
+    width: clamp(4.5rem, calc(9 * var(--vw)), 7rem);
+    height: auto;
+    flex: none;
   }
 
   .showcase-card {
@@ -2905,22 +2997,14 @@
   .showcase-media {
     position: relative;
     display: block;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 1200 / 630;
     overflow: hidden;
     border-bottom: 1px solid var(--line);
-    background:
-      radial-gradient(120% 90% at 50% 0%, var(--surface-2), var(--background) 75%);
   }
 
   .showcase-img {
     object-fit: contain;
-    padding: clamp(1.25rem, calc(4 * var(--vw)), 2.5rem);
     transition: transform 500ms var(--ease-out);
-  }
-
-  /* The home page fits its showcase into one screen. */
-  .home .showcase-media {
-    aspect-ratio: 2 / 1;
   }
 
   .cluster-diagram {
@@ -3086,7 +3170,8 @@
 
   .project-row-title a {
     display: inline-flex;
-    align-items: baseline;
+    overflow-wrap: anywhere;
+    align-items: center;
     gap: 0.6rem;
     transition: color 180ms var(--ease-out);
   }
@@ -4112,20 +4197,6 @@
       padding: 0.875rem 0;
     }
 
-    /* A showcase card on a phone: the picture beside the words. */
-    .showcase-card {
-      display: grid;
-      grid-template-columns: 38% minmax(0, 1fr);
-    }
-
-    .showcase-media,
-    .home .showcase-media {
-      aspect-ratio: auto;
-      min-height: 100%;
-      border-right: 1px solid var(--line);
-      border-bottom: 0;
-    }
-
     .showcase-body,
     .home .showcase-body {
       gap: 0.5rem;
@@ -4136,9 +4207,7 @@
       display: none;
     }
 
-    /* The card names the project and links to it; its line is one tap
-       away on the project's page. */
-    .showcase-desc {
+    .home .showcase-desc {
       display: none;
     }
 
@@ -4199,7 +4268,7 @@
   animation-delay: calc(var(--i, 0) * 90ms + 80ms);
 }
 
-.blog-article [data-enter] .enter {
+.illustrated-page [data-enter] .enter {
   animation: none;
 }
 
@@ -4324,7 +4393,6 @@
 
   .photo-band:hover img,
   .showcase-card:hover .showcase-img,
-  .showcase-card:hover .cluster-diagram,
   .hero-photo:hover img {
     transform: scale(1.03);
   }

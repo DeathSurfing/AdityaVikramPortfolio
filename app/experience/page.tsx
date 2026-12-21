@@ -7,6 +7,7 @@ import { pageMetadata } from "@/lib/seo"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 import Ledger from "@/components/identity/Ledger"
 import PageHero from "@/components/identity/PageHero"
+import Doodle from "@/components/identity/Doodle"
 import { Section } from "@/components/identity/Section"
 import StackTable from "@/components/identity/StackTable"
 
@@ -36,6 +37,7 @@ export default function ExperiencePage() {
             <>
               <span className="sr-only">{"// "}</span>experience
               <span className="sr-only"> - {profile.name}</span>
+              <Doodle name="commute" />
             </>
           }
           lead={`${profile.name} is a ${profile.title} based in ${profile.location.city}, ${profile.location.country}. Roles in order, most recent first.`}

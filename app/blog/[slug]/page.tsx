@@ -118,7 +118,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   return (
     <>
-      <main id="main" className="page-main blog-article">
+      <main id="main" className="page-main illustrated-page">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -143,7 +143,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           asideAspectRatio={`${post.coverWidth ?? 1200} / ${post.coverHeight ?? 630}`}
           aside={
             post.coverImage ? (
-              <div className="blog-art">
+              <div className="cover-art">
                 <Image
                   src={post.coverImage}
                   alt=""
