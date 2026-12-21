@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/.thumbnails/
 
 # next.js
 /.next/

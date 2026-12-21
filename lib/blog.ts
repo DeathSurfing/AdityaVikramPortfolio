@@ -26,6 +26,7 @@ export interface BlogPost {
   /** Search-result title, for posts whose editorial title exceeds 60 chars. */
   seoTitle?: string
   description: string
+  teaser?: string
   date: string
   updated?: string
   tags: string[]
@@ -100,6 +101,7 @@ export function getAllPosts(): BlogPost[] {
         title: data.title || slug,
         seoTitle: data.seoTitle || undefined,
         description: data.description || "",
+        teaser: data.teaser,
         date: data.date || "",
         updated: data.updated || undefined,
         tags: data.tags || [],

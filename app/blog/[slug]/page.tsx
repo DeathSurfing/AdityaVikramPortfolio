@@ -12,6 +12,7 @@ import matter from "gray-matter"
 import { mdxComponents } from "@/components/blog/MDXComponents"
 import AuthorCard from "@/components/blog/AuthorCard"
 import IdentityFooter from "@/components/identity/IdentityFooter"
+import { BlogGrid } from "@/components/blog/BlogCard"
 import PageHero from "@/components/identity/PageHero"
 import { getPostBySlug, getRelatedPosts } from "@/lib/blog"
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/schema"
@@ -117,7 +118,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   return (
     <>
-      <main id="main" className="page-main">
+      <main id="main" className="page-main blog-article">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -139,24 +140,17 @@ export default async function BlogPostPage({ params }: PageProps) {
           title={data.title}
           titleClassName="article-title"
           lead={data.description || undefined}
-          asideAspectRatio={
-            post.coverWidth &&
-            post.coverHeight &&
-            post.coverWidth / post.coverHeight >= 0.75 &&
-            post.coverWidth / post.coverHeight <= 2.1
-              ? `${post.coverWidth} / ${post.coverHeight}`
-              : undefined
-          }
+          asideAspectRatio={`${post.coverWidth ?? 1200} / ${post.coverHeight ?? 630}`}
           aside={
-            data.coverImage ? (
-              <div className="hero-frame hero-frame--cover">
+            post.coverImage ? (
+              <div className="blog-art">
                 <Image
-                  src={data.coverImage}
-                  alt={data.title}
-                  fill
+                  src={post.coverImage}
+                  alt=""
+                  width={post.coverWidth ?? 1200}
+                  height={post.coverHeight ?? 630}
                   preload
-                  sizes="(min-width: 1024px) 36vw, (min-width: 640px) 23vw, 45vw"
-                  className="object-cover"
+                  sizes="(min-width: 1024px) 42vw, 100vw"
                 />
               </div>
             ) : undefined
@@ -210,16 +204,8 @@ export default async function BlogPostPage({ params }: PageProps) {
 
               {related.length > 0 && (
                 <section className="mt-16 border-t border-line pt-8">
-                  <p className="eyebrow">Related</p>
-                  <ul className="post-list mt-4">
-                    {related.map((r) => (
-                      <li key={r.slug} className="border-b border-line py-3 last:border-b-0">
-                        <Link href={`/blog/${r.slug}`} className="post-title">
-                          {r.title}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+                  <h2 className="section-label mb-6">Related posts</h2>
+                  <BlogGrid posts={related} />
                 </section>
               )}
 

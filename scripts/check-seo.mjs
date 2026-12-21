@@ -82,7 +82,7 @@ const pages = walk(appDir).filter((file) => {
 })
 
 function expectedPath(file) {
-  const route = `/${path.relative(appDir, file).replace(/\.html$/, "")}`
+  const route = `/${path.relative(appDir, file).split(path.sep).join("/").replace(/\.html$/, "")}`
   return route.replace(/\/index$/, "") || "/"
 }
 

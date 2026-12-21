@@ -1,40 +1,53 @@
+import Image from "next/image"
 import Link from "next/link"
 import type { BlogPost } from "@/lib/blog"
 
-export function BlogCard({ post }: { post: BlogPost }) {
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+})
+
+export function BlogCard({ post, featured = false }: { post: BlogPost; featured?: boolean }) {
+  const Heading = featured ? "h2" : "h3"
+
   return (
-    <Link
-      href={`/blog/${post.slug}`}
-      className="group block border-b border-border py-6 transition-colors"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="text-base font-medium text-foreground transition-transform duration-300 group-hover:translate-x-1.5">
-          {post.title}
-        </h3>
-        <span className="shrink-0 font-mono text-xs text-muted-foreground">
-          <time dateTime={post.date}>
-            {new Date(post.date).toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-            })}
-          </time>
-          {" · "}
+    <Link className="blog-story" data-featured={featured || undefined} href={`/blog/${post.slug}`}>
+      {post.coverImage && (
+        <div className="blog-art">
+          <Image
+            src={post.coverImage}
+            alt=""
+            width={post.coverWidth ?? 1200}
+            height={post.coverHeight ?? 630}
+            sizes={featured ? "(min-width: 900px) 54vw, 100vw" : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"}
+            preload={featured}
+          />
+        </div>
+      )}
+      <div className="blog-story-copy">
+        <div className="blog-byline">
+          {featured && <span className="post-lead-tag">Latest</span>}
+          <time dateTime={post.date}>{dateFormat.format(new Date(post.date))}</time>
+          <span aria-hidden>·</span>
           {post.readingTime}
-        </span>
+        </div>
+        <Heading className="blog-story-title">{post.title}</Heading>
+        {(post.teaser || post.description) && <p>{post.teaser || post.description}</p>}
+        {featured && <span className="blog-read">Read the post <span aria-hidden>↗</span></span>}
       </div>
-
-      {post.description && (
-        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground line-clamp-2">
-          {post.description}
-        </p>
-      )}
-
-      {post.tags.length > 0 && (
-        <span className="mt-2 block font-mono text-xs text-muted-foreground">
-          {post.tags.join(" · ")}
-        </span>
-      )}
     </Link>
+  )
+}
+
+export function BlogGrid({ posts }: { posts: BlogPost[] }) {
+  return (
+    <ul className="blog-grid">
+      {posts.map((post) => (
+        <li key={post.slug}>
+          <BlogCard post={post} />
+        </li>
+      ))}
+    </ul>
   )
 }
