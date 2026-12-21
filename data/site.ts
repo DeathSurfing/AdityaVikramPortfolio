@@ -6,7 +6,7 @@ import type { Metadata } from 'next';
 import { profile } from './profile';
 
 export const blogDescription =
-  'Long-form notes on Postgres, self-hosting, React Server Components, and the parts of web systems that break in production.';
+  'Engineering notes by Aditya Vikram Mahendru on Rust, TypeScript, React, Postgres and self-hosting, with code examples and lessons from open-source projects.';
 
 export const siteConfig = {
   name: profile.name,

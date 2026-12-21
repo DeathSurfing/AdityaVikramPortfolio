@@ -1,0 +1,86 @@
+---
+title: "What I Build as a Rust Developer in Hyderabad"
+seoTitle: "Hyderabad Rust Developer | Aditya Vikram Mahendru"
+description: "I build Rust APIs with Axum and data tools with Polars. See my open-source work, a race condition I fixed in Stremio, and how to work with me in Hyderabad."
+date: "2026-12-21"
+tags: ["rust", "backend", "polars", "axum", "open-source"]
+about:
+  - name: "Rust"
+    sameAs:
+      - "https://www.rust-lang.org/"
+  - name: "Hyderabad, Telangana, India"
+  - name: "featrs"
+    sameAs:
+      - "https://github.com/featrs/featrs"
+coverImage: "/portrait-wide.webp"
+coverWidth: 2400
+coverHeight: 1351
+author: "Aditya Vikram Mahendru"
+---
+
+I’m Aditya Vikram Mahendru, a Rust developer based in Hyderabad, Telangana. I maintain [featrs](/projects/featrs), a feature engineering library built on Polars, and I built the Rust backend for [AITER Commerce](/projects/aiter-commerce). I’m open to full-time roles in Hyderabad and [remote contract work](/hire#contact).
+
+If you have five minutes to review my code, I’d start with a bug I fixed in Stremio. A user could uninstall an add-on, watch it disappear, and then see it come back. Every individual operation succeeded.
+
+## A stale response in Stremio’s Rust core
+
+The sequence was simple enough to reproduce on paper.
+
+1. The app asks the server for the current add-on list.
+2. While that request is in flight, the user removes an add-on locally.
+3. The old list arrives. The app accepts it and undoes the user’s change.
+
+The ownership rules in Rust are happy with that sequence. One update finishes before the next starts. The missing information is whether the reply still belongs to the current version of the list.
+
+I used a generation counter in [Stremio’s Rust core, PR #1174](https://github.com/Stremio/stremio-core/pull/1174). Here’s a reduced test of the idea, with a single pending request and no network dependency.
+
+```rust
+#[test]
+fn a_late_reply_cannot_restore_a_removed_addon() {
+    let mut addons = vec!["music", "news"];
+    let mut generation = 0_u64;
+
+    // The request starts with both add-ons installed.
+    let requested_at = generation;
+    let delayed_reply = addons.clone();
+
+    addons.retain(|name| *name != "news");
+    generation += 1;
+
+    if requested_at == generation {
+        addons = delayed_reply;
+    }
+
+    assert_eq!(addons, vec!["music"]);
+}
+```
+
+Save that as `stale.rs` and run `rustc --test stale.rs -o stale && ./stale`. Remove the condition and accept the reply unconditionally. The test now fails because `news` is back.
+
+The more interesting case in the actual patch was an old request that **failed**. It could lock add-on management even after the user had made a valid change. I had to check the generation on the error path too. The [full review notes](/blog/how-to-prepare-for-gsoc#what-makes-a-real-first-pr-two-merged-upstream-examples) cover the four regression tests and the choice of a counter over timestamps.
+
+## Backend development with Rust and Axum
+
+In AITER Commerce, the question is what should happen when a payment provider delivers the same event twice. The merchant needs one paid order, even if the first acknowledgement disappeared on the network.
+
+I split the workspace into a commerce library and an Axum HTTP service. The library works in integer minor units, so a ₹125.50 order is 12,550 paise. I can test a spending limit of 12,550 against orders of 12,549, 12,550 and 12,551 without starting an HTTP server.
+
+The service handles the messier parts, including verifying the incoming webhook and finding the right order. A useful integration test sends the same valid event twice and checks the resulting order and ledger. Two successful HTTP responses alone tell you very little about whether the merchant was credited twice.
+
+The project is still in development. You can [inspect the workspace on GitHub](https://github.com/DeathSurfing/aiter-commerce) or read [how I designed the checkout and reconciliation flow](/blog/making-a-merchant-agent-buyable).
+
+## Rust data engineering with Polars
+
+On [featrs](https://github.com/featrs/featrs), the code I’d show a data team is the handling of missing values. Imagine a column called `orders_last_month`. A zero means we observed a customer who placed no orders. A missing value might mean the customer’s account hasn’t been imported yet.
+
+If you turn both into zero before training, the model has no way to recover the difference. In the Float64 binarizer, I preserve that distinction by carrying nulls and NaNs through as nulls. It’s a small behavior that deserves its own regression test.
+
+I wrote about [how I adapted scikit-learn’s fit and transform API to Polars](/blog/featrs-scikit-learn-for-rust). For a look at how I expose those decisions to a user, [AutoFeat](/projects/autofeat) is the Rust CLI where you can inspect, edit or reject a proposed preprocessing step.
+
+## Working with me in Hyderabad or remotely
+
+I’m available for on-site or hybrid roles in Hyderabad and scoped remote contracts with overlap during Indian Standard Time (UTC+5:30). My [résumé](/resume) covers my broader full-stack and machine learning work.
+
+For a backend project, send an example request and what should happen if it arrives twice. For a data pipeline, a few anonymized rows and the output you expected are a great starting point. For a full-time role, I’d like to know what the team owns and what you’d want me to ship first.
+
+[Send me a project brief or role description](/hire#contact).

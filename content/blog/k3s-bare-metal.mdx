@@ -1,20 +1,18 @@
 ---
-title: "K3s Bare Metal: Building a Small Kubernetes Cluster"
-description: "K3s on bare metal: one 60 MB binary, five mixed nodes, no control-plane fee. The install, MetalLB ingress, Longhorn storage, and what broke."
+title: "K3s on Bare Metal with MetalLB, Traefik and Raspberry Pi"
+description: "Build a five-node Kubernetes cluster with Raspberry Pis and used desktops. Set up K3s, give Traefik a LAN address with MetalLB and choose storage."
 date: "2026-06-30"
-updated: "2026-11-02"
+updated: "2026-12-21"
 tags: ["kubernetes", "k3s", "raspberry-pi", "self-hosting", "devops"]
 coverImage: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=1200&h=630&fit=crop"
 author: "Aditya Vikram Mahendru"
 ---
 
-K3s bare metal is what I run instead of paying a per-hour control-plane fee on EKS, GKE, or AKS. One binary installs the control plane, containerd, flannel, Traefik, and the local-path provisioner. This is the setup, including how Ingress gets a real IP with MetalLB and where storage comes from.
+My bare-metal Kubernetes cluster runs **one K3s server and four agents** on two Raspberry Pis and three recycled desktops. MetalLB gives the Traefik service an IP on my LAN. Traefik routes requests by hostname, so several apps can share that one address.
 
-## Why run it yourself
+The choice that makes this setup work is easy to miss. Disable K3s’s bundled **ServiceLB** when installing MetalLB. Leave **Traefik** enabled if you plan to follow the Ingress example below.
 
-A managed control plane on EKS, GKE, or AKS costs about $100 a month before any worker node exists. On hardware you already own, K3s runs the same orchestrator for the price of electricity.
-
-### The hardware
+## Hardware and cost
 
 My cluster mixes Raspberry Pi 5s with recycled office desktops:
 
@@ -28,78 +26,47 @@ My cluster mixes Raspberry Pi 5s with recycled office desktops:
 
 Total cost was about $300, mostly the Pi boards and SSDs. The desktops were e-waste.
 
-## Why K3s
 
-K3s is a CNCF-certified Kubernetes distribution built for small machines. It replaces etcd with SQLite or embedded PostgreSQL, drops legacy alpha features, and ships as a single binary of about 60 MB.
+The server also runs workloads. With a single server I use the [default SQLite datastore](https://docs.k3s.io/datastore). Four extra workers add capacity, but they can’t replace a failed control plane. If all you need is a few independent Linux services, [Proxmox LXC containers](/blog/proxmox-lxc) can be simpler to maintain.
 
-### Against a full distribution
+## Install the K3s server and join workers
 
-| Feature | K3s | Standard Kubernetes |
-|---|---|---|
-| Binary size | ~60 MB | ~1 GB+ |
-| RAM for the control plane | ~300 MB | ~1.5 GB |
-| Database | SQLite by default | etcd |
-| TLS | Generated automatically | Manual setup |
-| Built in | Traefik, local-path provisioner, Helm | Nothing |
-| Certificate management | cert-manager, optional | cert-manager, required |
+Give each machine a unique hostname and make sure the workers can resolve `k0-control` to the server’s stable LAN address. Check the [K3s host and network requirements](https://docs.k3s.io/installation/requirements), including Raspberry Pi cgroups, before installing. Keep cluster traffic on a trusted network.
 
-## Installing
-
-### The control plane
+On the server, download and review the [K3s installer](https://docs.k3s.io/quick-start) before running it.
 
 ```bash
-# On the control plane node (Ubuntu 24.04)
-curl -sfL https://get.k3s.io | sh -s - \
-  --write-kubeconfig-mode 644 \
-  --disable traefik \
-  --disable metrics-server
-
-# Get the node token for workers
-sudo cat /var/lib/rancher/k3s/server/node-token
+curl -fsSL https://get.k3s.io -o install-k3s.sh
+less install-k3s.sh
+sudo sh install-k3s.sh server --disable=servicelb
+sudo k3s kubectl get nodes
 ```
 
-### Workers
+The [administrator kubeconfig](https://docs.k3s.io/cluster-access) grants full cluster access. Keep its default restricted permissions. The commands below run on the server unless marked otherwise.
+
+On each worker, download and review the same installer. Transfer the join token from `/var/lib/rancher/k3s/server/node-token` on the server through a private channel. In Bash, read it without putting the literal token in shell history.
 
 ```bash
-# On each Raspberry Pi or desktop
-curl -sfL https://get.k3s.io | K3S_URL=https://k0-control:6443 \
-  K3S_TOKEN="your-node-token" \
-  sh -
-
-# Verify from the control plane
-kubectl get nodes
+read -rs -p "K3s token: " token
+echo
+sudo K3S_URL=https://k0-control:6443 K3S_TOKEN="$token" sh install-k3s.sh
+unset token
 ```
 
-```
-NAME          STATUS   ROLES                  AGE   VERSION
-k0-control    Ready    control-plane,master   12m   v1.30.2+k3s2
-k1-worker     Ready    <none>                 8m    v1.30.2+k3s2
-k2-worker     Ready    <none>                 7m    v1.30.2+k3s2
-k3-worker     Ready    <none>                 5m    v1.30.2+k3s2
-k4-worker     Ready    <none>                 3m    v1.30.2+k3s2
-```
-
-## Networking
-
-### Flannel
-
-K3s uses Flannel over VXLAN by default, which works across subnets with no configuration:
+Back on the server, check both the status and the architecture labels. Each node should eventually show `Ready`.
 
 ```bash
-# Check pod network
-kubectl get pods -n kube-system
-kubectl describe node k1-worker | grep PodCIDR
+sudo k3s kubectl get nodes -L kubernetes.io/arch
+sudo k3s kubectl get pods -n kube-system
 ```
 
-### MetalLB
+## Configure MetalLB for K3s on a LAN
 
-Bare metal has no cloud load balancer. MetalLB assigns addresses from your LAN range to services of type `LoadBalancer`:
+With [ServiceLB disabled](https://docs.k3s.io/networking/networking-services), a pending external IP on Traefik is expected until another controller takes over. Follow the [MetalLB installation guide](https://metallb.io/installation/) for a release compatible with your Kubernetes version. Wait for the controller and speakers to be ready.
 
-```bash
-kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/v0.14.5/config/manifests/metallb-native.yaml
+Choose **unused addresses on your LAN outside the DHCP pool**. Reserve them with the network administrator. These example addresses only work on a matching network. Save this as `lan-pool.yaml`.
 
-# Configure IP pool
-cat <<EOF | kubectl apply -f -
+```yaml
 apiVersion: metallb.io/v1beta1
 kind: IPAddressPool
 metadata:
@@ -107,142 +74,89 @@ metadata:
   namespace: metallb-system
 spec:
   addresses:
-  - 192.168.1.200-192.168.1.220
+    - 192.168.1.200-192.168.1.220
 ---
 apiVersion: metallb.io/v1beta1
 kind: L2Advertisement
 metadata:
-  name: l2-advert
+  name: lan-advert
   namespace: metallb-system
-EOF
-```
-
-## Storage
-
-### Local path
-
-K3s includes a local storage provisioner:
-
-```yaml
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: postgres-data
 spec:
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: local-path
-  resources:
-    requests:
-      storage: 10Gi
+  ipAddressPools:
+    - lan-pool
 ```
 
-### Longhorn
-
-Longhorn replicates volumes across nodes:
+The pool controls address assignment. The [Layer 2 advertisement](https://metallb.io/configuration/) lets other machines on the LAN reach the assigned address.
 
 ```bash
-kubectl apply -f https://raw.githubusercontent.com/longhorn/longhorn/v1.6.2/deploy/longhorn.yaml
+sudo k3s kubectl apply -f lan-pool.yaml
+sudo k3s kubectl get service traefik -n kube-system
 ```
 
-## Workloads
+## Route a hostname through Traefik
 
-### A web app
+The app needs an internal `ClusterIP` service. Giving it a second `LoadBalancer` service would consume another LAN address and expose a path around the Ingress. This example assumes ready pods labelled `app: portfolio` listening on port 3000 in the same namespace. Save it as `portfolio.yaml`.
 
 ```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: portfolio
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: portfolio
-  template:
-    metadata:
-      labels:
-        app: portfolio
-    spec:
-      containers:
-      - name: app
-        image: ghcr.io/username/portfolio:latest
-        ports:
-        - containerPort: 3000
-        resources:
-          requests:
-            memory: "128Mi"
-            cpu: "100m"
-          limits:
-            memory: "512Mi"
-            cpu: "500m"
----
 apiVersion: v1
 kind: Service
 metadata:
   name: portfolio
 spec:
-  type: LoadBalancer
-  ports:
-  - port: 80
-    targetPort: 3000
   selector:
     app: portfolio
-```
-
-A request to the portfolio takes this path:
-
-```mermaid
-flowchart LR
-  C[Client] --> R[Router]
-  R --> M[MetalLB 192.168.1.200]
-  M --> T[Traefik Ingress]
-  T --> S[portfolio Service]
-  S --> P1[pod]
-  S --> P2[pod]
-  S --> P3[pod]
-```
-
-### Mixed ARM and x86
-
-Node affinity keeps a pod on the architectures its image supports:
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
+  ports:
+    - port: 80
+      targetPort: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
 metadata:
-  name: cross-platform
+  name: portfolio
 spec:
-  replicas: 2
-  template:
-    spec:
-      affinity:
-        nodeAffinity:
-          requiredDuringScheduling:
-            nodeSelectorTerms:
-            - matchExpressions:
-              - key: kubernetes.io/arch
-                operator: In
-                values:
-                - arm64
-                - amd64
-      containers:
-      - name: app
-        image: myimage:latest  # Must be multi-arch
+  ingressClassName: traefik
+  rules:
+    - host: portfolio.home.arpa
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: portfolio
+                port:
+                  number: 80
 ```
-
-## Observability
 
 ```bash
-# Metrics Server (lightweight)
-kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+sudo k3s kubectl apply -f portfolio.yaml
+sudo k3s kubectl get endpointslices -l kubernetes.io/service-name=portfolio
+```
 
-# K9s (terminal dashboard)
-k9s
+Test the route from another LAN machine before changing DNS. Substitute the external IP reported for Traefik.
 
-# cAdvisor + Prometheus + Grafana (via Helm)
-helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack
+```bash
+curl --resolve portfolio.home.arpa:80:192.168.1.200 http://portfolio.home.arpa/
+```
+
+| Symptom | First check |
+| --- | --- |
+| External IP stays pending | Describe the Traefik service and check the pool and controller events. |
+| IP assigned but connections time out | Check the speakers, advertisement, VLAN and firewall. |
+| Traefik returns 404 | Compare the Host header, Ingress class and path. |
+| No ready endpoints | Compare the service selector with pod labels and readiness. |
+
+## Storage and mixed ARM and x86 nodes
+
+K3s bundles a [local-path provisioner](https://docs.k3s.io/storage). A pod can restart and find its data on the original node, but a replacement node doesn’t inherit that disk. For replicated volumes, check the [Longhorn host prerequisites](https://longhorn.io/docs/latest/deploy/install/) on each storage node. Keep independent backups either way.
+
+I use USB SSDs on the Pis after running into SD card wear. An unrelated failure looked like a Kubernetes problem until I tracked the nodes dropping in and out to a flaky switch.
+
+For workloads that can run anywhere, publish a [multi-architecture image](/blog/docker-for-frontend-developers) with `linux/amd64` and `linux/arm64` builds. For an x86-only image, put this selector under `spec.template.spec` in the Deployment.
+
+```yaml
+nodeSelector:
+  kubernetes.io/arch: amd64
 ```
 
 ## What runs on it
@@ -260,7 +174,7 @@ helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheu
 
 ## Power
 
-The cluster idles at about 73 W, which is roughly $15 a month:
+At 73 W idle for 24 hours a day, this cluster uses about 52.6 kWh in a 30-day month. Multiply that by your electricity rate for a baseline. Sustained builds and storage activity raise it.
 
 | Device | Idle | Load |
 |---|---|---|
@@ -268,47 +182,10 @@ The cluster idles at about 73 W, which is roughly $15 a month:
 | 3x recycled desktops | 45 W | 120 W |
 | Switch and accessories | 15 W | 15 W |
 | USB fans | 5 W | 5 W |
-| **Total** | **~73 W** | **~155 W** |
+| **Total** | **73 W** | **155 W** |
 
-## What I learned
+## Adding and upgrading nodes
 
-1. SD cards die. Boot every Raspberry Pi from a USB SSD.
-2. ARM images are still uneven. Not every [Docker image](/blog/docker-for-frontend-developers) publishes `linux/arm64`.
-3. Network reliability matters. A flaky switch produces node flapping that looks like a Kubernetes bug.
-4. Upgrades are uneventful. `apt upgrade` then `systemctl restart k3s` has worked every time.
-5. Mixed architectures are manageable. Build multi-arch images, and use affinity rather than emulation where you can.
+To add capacity, run the agent installation on a machine with a new hostname and verify its architecture label. To upgrade K3s itself, follow the [manual upgrade procedure](https://docs.k3s.io/upgrades/manual) and preserve the original server flags, including `--disable=servicelb`. An OS package update alone won’t upgrade a K3s binary installed by the script.
 
-## Summary
-
-For learning Kubernetes on real workloads, a small bare-metal cluster is cheaper than a managed control plane and exposes the failure modes you will meet: disk wear, network flaps, and mixed architectures. About $300 in hardware and $15 a month runs ten services on nodes you can replace one at a time.
-
-## K3s on bare metal, in questions
-
-### What does K3s need from a bare-metal host?
-
-A Linux host with swap disabled (or handled through the kubelet config), `/var/lib/kubelet`
-on a disk you control, a unique hostname per node, and the control-plane and node ports open
-between nodes. Containers are just processes on the kernel you own.
-
-### Why K3s instead of kubeadm?
-
-K3s ships the control plane, containerd, flannel, CoreDNS, Traefik, and a local-path
-provisioner in one binary. There is no certificate bootstrap or etcd setup to run by hand,
-which is the entire reason it fits a home or small-office cluster.
-
-### How do Ingress and services get an IP without a cloud provider?
-
-Install MetalLB and give it a free range on your LAN. Traefik's Service is type
-`LoadBalancer`, so MetalLB assigns it an address and advertises it; your Ingresses are then
-reachable at that IP.
-
-### What about persistent storage on bare metal?
-
-K3s bundles the local-path provisioner, which is fine on a single node. For volumes that
-survive a node loss use Longhorn; if you already have a NAS, an NFS-backed CSI driver is
-less to operate.
-
-### How do I add another node?
-
-Run the installer with `K3S_URL` and `K3S_TOKEN` pointing at the first server. The new node
-registers as an agent, and the control plane stays on the servers.
+After an upgrade I’d check the node list, Traefik’s external IP and the same `curl --resolve` request. A green node list tells you the machines joined. The HTTP check tells you whether a user can actually reach the app.

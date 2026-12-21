@@ -9,7 +9,7 @@ import PageHero from "@/components/identity/PageHero"
 import { Section } from "@/components/identity/Section"
 
 export const metadata = pageMetadata({
-  title: "Blog: Postgres, self-hosting, and React",
+  title: "Engineering Blog | Rust, TypeScript and Self-Hosting",
   description: blogDescription,
   path: "/blog",
   bareTitle: true,

@@ -87,6 +87,17 @@ function expectedPath(file) {
 }
 
 const checked = new Set()
+const blogTitles = new Map()
+const blogDescriptions = new Map()
+const sitemap = fs.readFileSync(path.join(appDir, "sitemap.xml.body"), "utf8")
+
+function checkUnique(seen, field, value, page) {
+  if (!value) return
+  const key = decode(value).trim().toLowerCase()
+  const previous = seen.get(key)
+  if (previous) problems.push(`${page}: same ${field} as ${previous}`)
+  seen.set(key, page)
+}
 
 for (const file of pages) {
   const page = expectedPath(file)
@@ -105,6 +116,25 @@ for (const file of pages) {
   }
 
   const description = tags.get("description")
+  if (page.startsWith("/blog/")) {
+    checkUnique(blogTitles, "title", title, page)
+    checkUnique(blogDescriptions, "description", description, page)
+    if (/<meta name="(?:robots|googlebot)" content="[^"]*\bnoindex\b/i.test(html)) {
+      problems.push(`${page}: marked noindex`)
+    }
+    if ((html.match(/<h1\b/g) ?? []).length !== 1) {
+      problems.push(`${page}: expected one article heading`)
+    }
+    const article = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .map(([, json]) => JSON.parse(json))
+      .find((node) => node["@type"] === "BlogPosting")
+    if (article?.mainEntityOfPage?.["@id"] !== expectedUrl) {
+      problems.push(`${page}: missing BlogPosting or incorrect mainEntityOfPage`)
+    }
+    if (!sitemap.includes(`<loc>${expectedUrl}</loc>`)) {
+      problems.push(`${page}: missing from sitemap`)
+    }
+  }
   if (!description) {
     problems.push(`${page}: no meta description`)
   } else if (length(description) > DESCRIPTION_MAX) {
@@ -159,6 +189,13 @@ for (const file of pages) {
   if (ogUrl && ogUrl !== expectedUrl) {
     problems.push(`${page}: og:url is ${ogUrl}, expected ${expectedUrl}`)
   }
+}
+
+// The route manifest only lists /blog/[slug], so check the individual files too.
+for (const file of fs.readdirSync(path.join(process.cwd(), "content/blog"))) {
+  if (!file.endsWith(".mdx")) continue
+  const page = `/blog/${path.basename(file, ".mdx")}`
+  if (!checked.has(page)) problems.push(`${page}: missing prerendered blog post`)
 }
 
 const manifestPath = path.join(process.cwd(), ".next", "server", "app-paths-manifest.json")

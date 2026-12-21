@@ -1,250 +1,114 @@
 ---
-title: "Proxmox LXC: System Containers Explained"
-description: "Proxmox LXC runs a full Linux userspace on the host kernel. How it differs from Docker, KVM, and OpenVZ, what to run in it, and the flags that break."
+title: "What Is Proxmox LXC? Containers vs VMs and Docker"
+description: "Choose between a Proxmox LXC container, a KVM virtual machine and Docker. Create an unprivileged container, list it with pct and check what backups include."
 date: "2026-07-02"
-updated: "2026-11-02"
+updated: "2026-12-21"
 tags: ["proxmox", "lxc", "containers", "self-hosting", "devops"]
 coverImage: "https://images.unsplash.com/photo-1605745341112-85968b19335b?w=1200&h=630&fit=crop"
 author: "Aditya Vikram Mahendru"
 ---
 
-Proxmox LXC is the container runtime built into Proxmox VE. It starts a full operating system, not a single process, so a container behaves like a very small VM while sharing the host kernel. This is what LXC is, how it differs from Docker and from OpenVZ, and the parts that actually trip people up in production.
+An **LXC container in Proxmox VE** is a Linux environment with its own files, users, processes and network settings. It shares the host’s Linux kernel. A virtual machine boots its own kernel. That difference determines which workloads fit and what you have to maintain.
 
-## VMs and containers on Proxmox
+For example, I can give a Debian container its own IP, install Postgres and restart the database without restarting anything else on the host. A host kernel update that requires a reboot still affects every container on that node.
 
-Proxmox VE runs both full VMs on KVM and system containers on LXC. A VM virtualises the hardware and boots its own kernel. A container shares the host kernel, so it carries no second kernel and no emulated devices.
+## Proxmox LXC vs KVM vs Docker
 
-```mermaid
-flowchart TB
-  subgraph vm[KVM]
-    AppA[Application] --> KernelA[Guest kernel]
-  end
-  subgraph ct[LXC]
-    AppB[Application and systemd]
-  end
-  KernelA --> Host[Host kernel]
-  AppB --> Host
-```
+| Question | LXC system container | KVM virtual machine | Docker container |
+| --- | --- | --- | --- |
+| What do you deploy? | A Linux userspace from a template | A whole guest OS | An application image |
+| Which kernel runs it? | Proxmox host | Guest OS | Linux Docker host for Linux containers |
+| How do you update it? | Package manager inside the container | Update the guest OS and apps | Usually rebuild and replace the image |
+| Where would I use it? | DNS, monitoring, a small database | Windows, a Docker host, a custom kernel | Repeatable app deployments |
 
-### Density
+Proxmox is the management platform. LXC is the technology behind its Linux containers, labelled **CT** in the interface. If you’re reading an old guide that uses OpenVZ or `vzctl`, look up the equivalent operation in the current [Proxmox container guide](https://pve.proxmox.com/pve-docs/chapter-pct.html).
 
-| Metric | KVM VM | LXC container |
-|---|---|---|
-| Boot time | 30-60s | `<1s` |
-| RAM overhead | ~300 MB per VM | ~10 MB per container |
-| Disk usage | 2-10 GB base | ~200 MB base |
-| Max density per host | 10-20 | 100+ |
-| Kernel isolation | Full, separate kernel | Shared, host kernel |
+I’d use a VM for workloads that need a stronger isolation boundary or control of their own kernel. If the app already ships as a [Docker image](/blog/docker-for-frontend-developers), a Linux VM running Docker is a straightforward way to keep that deployment workflow. For distributing pods across physical machines, see [my bare-metal K3s cluster](/blog/k3s-bare-metal).
 
-## LXC compared with Docker
+## How to list LXC containers in Proxmox
 
-[Docker containers](/blog/docker-for-frontend-developers) run a single process and are rebuilt from an image, which makes them disposable by design. LXC containers are system containers: they run `systemd`, own a persistent filesystem, and are reached over SSH.
-
-| Feature | Docker | LXC on Proxmox |
-|---|---|---|
-| Scope | Single process | Full OS |
-| Persistence | Volumes | Native filesystem |
-| Networking | Overlay or bridge | Bridge, NAT, routed |
-| Management | Docker CLI and compose | Proxmox UI and `pct` |
-| Use case | Stateless services | Infrastructure services |
-
-## Creating a container
-
-In the Proxmox web UI:
-
-- Open Datacenter, then the node, then Create CT.
-- Select a template from Ubuntu 24.04, Debian 12, or Alpine.
-- Allocate CPU cores, RAM, and disk.
-- Configure networking, either DHCP or static.
-
-Or from the shell:
+Run these on the **Proxmox node**. `pct list` shows the containers on that node. Replace `100` with a CT ID from the first column.
 
 ```bash
-# List available templates
-pveam available
+pct list
+pct status 100
+pct config 100
+pct exec 100 -- cat /etc/os-release
+pct exec 100 -- uname -r
+uname -r
+```
 
-# Download an Ubuntu template
-pveam download local ubuntu-24.04-standard_24.04-2_amd64.tar.zst
+The last three commands demonstrate the difference between a distribution and a kernel. The release file identifies the container’s userspace. The two kernel commands normally report the same host kernel. The `exec` commands require a running container.
 
-# Create the container
-pct create 100 \
-  local:vztmpl/ubuntu-24.04-standard_24.04-2_amd64.tar.zst \
-  --rootfs local-lvm:8 \
-  --cores 2 \
-  --memory 2048 \
-  --net0 name=eth0,bridge=vmbr0,ip=dhcp \
-  --hostname my-ct
+## Create an unprivileged LXC container
 
-# Start it
+In the web interface, choose the node, select storage that holds container templates, open **CT Templates** and download a Debian or Ubuntu template. Choose **Create CT**, leave **Unprivileged container** enabled, select the template and configure the disk, CPU, memory and network.
+
+An unprivileged container maps its root user to an unprivileged ID on the host. That matters later if you mount a host directory into the guest.
+
+### Create the same container from the shell
+
+Use [pveam](https://pve.proxmox.com/pve-docs/pveam.1.html) to refresh the catalogue. Template filenames include a revision that changes over time. Copy the exact filename from the second column.
+
+```bash
+pveam update
+pveam available --section system
+pvesm status
+pvesh get /cluster/nextid
+```
+
+The following example assumes an unused ID of `100`, templates on `local`, root disks on `local-lvm` and DHCP on `vmbr0`. Check those values first. The `read` command waits for you to paste the chosen filename.
+
+```bash
+read -r template
+pveam download local "$template" &&
+pct create 100 "local:vztmpl/$template" \
+  --hostname web-01 --unprivileged 1 \
+  --rootfs local-lvm:8 --cores 2 --memory 2048 \
+  --net0 name=eth0,bridge=vmbr0,ip=dhcp &&
 pct start 100
+```
 
-# Enter the shell
+That gives the guest an 8 GiB root disk and a 2 GiB memory limit. Once it starts, use [pct](https://pve.proxmox.com/pve-docs/pct.1.html) to check the network and enter a shell without setting up SSH.
+
+```bash
+pct config 100
+pct exec 100 -- ip -brief address
+pct exec 100 -- ip route
 pct enter 100
 ```
 
-### After creation
+Run `exit` to return to the host before issuing more `pct` commands.
+
+## Troubleshooting a new container
+
+### The container starts but has no address
+
+Check `net0` in `pct config 100`. Does its bridge connect to a network with a DHCP server? Is the expected VLAN available? If the guest has an address, inspect its default route before changing DNS. A bridge alone doesn’t provide DHCP or configure NAT.
+
+### A bind mount gives permission denied
+
+Compare numeric ownership with `ls -ln` on both sides and check the container’s UID mapping. Root inside an unprivileged CT may have no write access to the host directory. Give the mapped service account access to a dedicated data directory. Avoid switching the whole container to privileged mode to fix one path.
+
+### The root disk is full
+
+From the host, compare `pct config 100` with `pct exec 100 -- df -h /`. If the storage pool has room and you need another 4 GiB, `pct resize 100 rootfs +4G` requests that increase. The plus sign makes this a growth amount.
+
+## What LXC snapshots and backups include
+
+A snapshot gives you a rollback point on supported storage. It doesn’t capture running processes or their RAM. A backup on separate storage gives you a recovery path if the original disk fails.
 
 ```bash
-# Set root password
-pct set 100 --password
-
-# Assign a static IP
-pct set 100 --net0 name=eth0,bridge=vmbr0,ip=192.168.1.100/24,gw=192.168.1.1
-
-# Mount a bind mount from the host
-pct set 100 --mp0 /storage/data,mp=/mnt/data
-
-# Set resource limits
-pct set 100 --memory 4096 --swap 1024 --cores 4
+pct snapshot 100 pre-upgrade
+pct listsnapshot 100
 ```
 
-## A production layout
-
-```
-┌──────────────────────────────────────┐
-│         Proxmox Host (Debian)        │
-│  ┌────────┐ ┌────────┐ ┌──────────┐ │
-│  │ LXC 101 │ │ LXC 102 │ │ LXC 103  │ │
-│  │  DNS    │ │  DB     │ │  Web     │ │
-│  │ (PiHole)│ │(Postgres│ │ (Nginx + │ │
-│  │         │ │ + Redis)│ │  Next.js)│ │
-│  └────────┘ └────────┘ └──────────┘ │
-│  ┌────────┐ ┌────────┐ ┌──────────┐ │
-│  │ LXC 104 │ │ LXC 105 │ │ LXC 106  │ │
-│  │  VPN    │ │  CI/CD  │ │  Backup  │ │
-│  │ (WG)   │ │ (Drone) │ │ (Borg)   │ │
-│  └────────┘ └────────┘ └──────────┘ │
-└──────────────────────────────────────┘
-```
-
-One service per container is the point of the layout. A failed upgrade in the web container does not touch DNS or the database.
-
-## Networking
-
-### Bridge
-
-Containers get addresses on the same subnet as the host, so the rest of the LAN reaches them directly.
+For a backup, choose a configured backup target. This example assumes a target named `pbs` and storage that supports snapshot mode.
 
 ```bash
-# /etc/network/interfaces on the Proxmox host
-auto vmbr0
-iface vmbr0 inet static
-  address 192.168.1.10/24
-  gateway 192.168.1.1
-  bridge-ports eno1
-  bridge-stp off
-  bridge-fd 0
+vzdump 100 --mode snapshot --storage pbs
 ```
 
-### NAT
+The easy mistake is backing up the container while leaving the data behind. **Proxmox excludes the contents of bind mounts and device mounts from vzdump.** Check the backup flag on additional storage-backed mount points too. The [Proxmox backup manual](https://pve.proxmox.com/pve-docs/chapter-vzdump.html) explains the distinction.
 
-Containers share the host's address through NAT, which helps when public addresses are scarce.
-
-```bash
-pct set 100 --net0 name=eth0,bridge=vmbr0,firewall=1
-# Set up NAT via iptables on the host
-```
-
-## Snapshots and backups
-
-```bash
-# Snapshot, including RAM
-pct snapshot 100 pre-upgrade --description "Before Postgres 16 upgrade"
-
-# Backup to Proxmox Backup Server
-vzdump 100 --compress zstd --mode snapshot --storage pbs
-
-# Restore
-pct restore 100 /var/lib/vz/dump/vzdump-lxc-100-2026_07_02.tar.zst
-```
-
-## Memory and disk
-
-### Memory
-
-A container adds no kernel of its own, so its memory use is the processes inside it. A small Alpine container running one service uses about 15 MB.
-
-```bash
-# Limit memory hard and soft
-pct set 100 --memory 2048 --swap 512
-
-# View actual memory usage
-pct status 100 --verbose
-```
-
-### Disk
-
-Use `.raw` images on ZFS or LVM-thin, which snapshot cheaply.
-
-```bash
-# Move rootfs to a different storage
-pct move-volume 100 rootfs local-zfs
-
-# Resize rootfs online
-pct resize 100 rootfs +4G
-```
-
-## LXC or KVM
-
-| Scenario | Best fit |
-|---|---|
-| Web servers, databases | LXC |
-| A Docker host | LXC, with Docker inside |
-| Custom kernels or kernel modules | KVM |
-| Windows guests | KVM |
-| Untrusted workloads | KVM |
-| Maximum density | LXC |
-| Snapshots with RAM | LXC |
-
-## Summary
-
-LXC gives you container density with VM-like management. For Linux services such as web servers, databases, DNS, and monitoring, it is the default on Proxmox. Reach for KVM when you need a different kernel, a Windows guest, or isolation from code you do not trust.
-
-## Proxmox LXC questions I get most
-
-### Is Proxmox LXC the same as Docker?
-
-No. LXC containers are **system containers**: they run `systemd`, own a persistent
-filesystem, and are reached over SSH like a machine. Docker containers are single-process
-and rebuilt from an image, which is why they are disposable by design.
-
-### Is LXC the same as Proxmox?
-
-No. Proxmox VE is the host platform, and LXC is the container runtime it manages. A
-"Proxmox container" is an LXC container created through Proxmox. LXC also runs without
-Proxmox on any Linux host with the right kernel features.
-
-### LXC vs OpenVZ?
-
-OpenVZ required a patched host kernel. Proxmox VE moved to LXC, which uses the mainline
-kernel's cgroup and namespace primitives, and dropped OpenVZ entirely in the 4.x line.
-Everything current is LXC.
-
-### Can LXC run Windows?
-
-No. LXC shares the Linux kernel, and Windows needs its own. Use a KVM virtual machine for
-a Windows guest. The same limit applies to any workload that needs a custom kernel or a
-kernel module the host does not already load.
-
-### How do I run Pihole, Scrypted, or an *arr stack as a container?
-
-Use the community-scripts (previously tteck) helpers from the Proxmox shell. Each script
-creates an unprivileged container, installs the app, and writes its own update cron. One
-container per app beats one shared Docker host for exactly this kind of service.
-
-### Where do the keyctl and nesting feature flags go?
-
-In `/etc/pve/lxc/<vmid>.conf`, under `features:`. `keyctl=1` is needed by software that
-uses the kernel keyring; `nesting=1` is needed by anything that runs a container runtime
-inside the container. Both are toggles in the container's Options tab.
-
-### How do I move a container's disk to another storage?
-
-`pct move-volume <vmid> <volume> --target-storage <storage>`, or Resources, then Move
-Volume in the UI. Stop the container first so the copy is consistent.
-
-### Which template should I start from?
-
-`pveam available` lists them. The Ubuntu 24.04 standard template
-(`ubuntu-24.04-standard_24.04-2_amd64.tar.zst`) or the Debian 12 equivalent covers almost
-everything.
+For a [Postgres container](/blog/replaced-my-entire-stack-with-postgres), locate the data directory with `SHOW data_directory;` in SQL. Match that path against `rootfs` and every `mp` entry in `pct config`. Restore a backup to an unused CT ID on an isolated network and query a known row. A container that boots with an empty data directory is a failed recovery.

@@ -1,133 +1,31 @@
 ---
-title: "Building Real-Time Features with Convex"
-description: "How Convex reactive queries keep every client in sync without polling, what they replace, and when Liveblocks or Postgres is the better fit."
+title: "Liveblocks vs Convex for Real-Time React Apps"
+description: "Compare Liveblocks presence and storage with Convex reactive queries. Build a live task board and decide where to keep cursors, edits, and permissions."
 date: "2026-06-15"
-updated: "2026-11-02"
-tags: ["convex", "backend", "realtime", "typescript"]
+updated: "2026-12-21"
+tags: ["convex", "liveblocks", "react", "backend", "realtime", "typescript"]
 coverImage: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=1200&h=630&fit=crop"
 author: "Aditya Vikram Mahendru"
 ---
 
-## What Convex does
+Choose **Liveblocks** if you already store tasks in a database and want to show who else is looking at the board. Choose **Convex** if moving a task should update a database query that every teammate has open. You can use both, provided each piece of data has one owner.
 
-Convex combines a real-time database, serverless functions, and reactive queries in one SDK. A query result stays synchronised to every connected client, so live data needs no polling and no WebSocket server of your own.
+Take a drag and drop. While I drag a card, you might see my pointer. When I let go, the card moves to Done. If my laptop dies halfway through the drag, the pointer should disappear and the card should stay where it was. Those are two different jobs.
 
-### The usual stack
+## Liveblocks vs Convex at a glance
 
-A real-time feature normally needs a database, a WebSocket server, pub/sub infrastructure, client state management, and optimistic update logic. Each one is a service to run and a failure mode to handle.
+| Decision | Liveblocks | Convex |
+| --- | --- | --- |
+| What does React subscribe to? | Presence or shared state in a room | The result of a backend query |
+| What persists? | Room storage persists across visits. Presence is temporary. | Documents written by mutations persist until changed or deleted. |
+| Where do permissions live? | Your backend grants access to rooms | Functions check who can read or change records |
+| What would I build first? | Shared cursors, selections or annotations in an existing editor | A board whose task lists and counts update together |
 
-### With Convex
+Liveblocks can also persist the whole board with [Liveblocks Sync](https://liveblocks.io/docs/products/sync). The deciding question is what else needs to query it. A canvas saved and reopened by room ID fits room storage. A report listing overdue tasks across every board assigned to one engineer is easier to model as indexed records.
 
-Write a query, call it from React, and the client stays current:
+## A Convex realtime query for a task board
 
-```typescript
-// convex/projects.ts
-import { query } from "./_generated/server"
-import { v } from "convex/values"
-
-export const getProjects = query({
-  args: { category: v.optional(v.string()) },
-  handler: async (ctx, args) => {
-    if (args.category) {
-      return await ctx.db
-        .query("projects")
-        .filter(q => q.eq(q.field("category"), args.category))
-        .collect()
-    }
-    return await ctx.db.query("projects").collect()
-  },
-})
-```
-
-```tsx
-// components/ProjectList.tsx
-import { useQuery } from "convex/react"
-import { api } from "@/convex/_generated/api"
-
-export function ProjectList() {
-  const projects = useQuery(api.projects.getProjects, { category: "web" })
-  if (projects === undefined) return <div>Loading...</div>
-  return projects.map(p => <ProjectCard key={p._id} project={p} />)
-}
-```
-
-## Reactive queries
-
-Every `useQuery` hook subscribes to the data it read. When a mutation changes that data, Convex re-runs the query and pushes the new result to all connected clients.
-
-```mermaid
-sequenceDiagram
-  participant UI as React client
-  participant Q as useQuery
-  participant C as Convex
-  participant DB as Database
-  UI->>Q: subscribe
-  Q->>C: run query
-  C->>DB: read documents
-  DB-->>C: rows
-  C-->>Q: result
-  Note over C,DB: a mutation writes new data
-  DB-->>C: change
-  C->>C: re-run affected queries
-  C-->>Q: push new result
-  Q-->>UI: re-render
-```
-
-```typescript
-// convex/submissions.ts
-import { mutation } from "./_generated/server"
-
-export const submitContact = mutation({
-  args: {
-    name: v.string(),
-    email: v.string(),
-    message: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity()
-    // Rate limiting is handled by the platform
-    await ctx.db.insert("submissions", {
-      ...args,
-      userId: identity?.subject,
-      createdAt: Date.now(),
-    })
-  },
-})
-```
-
-## Collaborative features
-
-### Live cursors
-
-```typescript
-// convex/cursors.ts
-export const updateCursor = mutation({
-  args: { x: v.number(), y: v.number() },
-  handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity()
-    await ctx.db.insert("cursors", {
-      userId: identity?.subject,
-      x: args.x,
-      y: args.y,
-      updatedAt: Date.now(),
-    })
-  },
-})
-
-export const getActiveCursors = query({
-  handler: async (ctx) => {
-    const fiveSecondsAgo = Date.now() - 5000
-    return await ctx.db
-      .query("cursors")
-      .filter(q => q.gte(q.field("updatedAt"), fiveSecondsAgo))
-      .collect()
-  },
-})
-```
-
-## Schema design
-
-The schema is TypeScript, and the types flow into the queries:
+This example uses a **public, read-only demo board**. It assumes a [configured Convex React client](https://docs.convex.dev/client/react) and generated API files. For a private workspace, verify membership on the server before returning any tasks, even if the UI hides the board.
 
 ```typescript
 // convex/schema.ts
@@ -135,54 +33,94 @@ import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 
 export default defineSchema({
-  projects: defineTable({
+  tasks: defineTable({
+    board: v.string(),
     title: v.string(),
-    description: v.string(),
-    category: v.string(),
-    technologies: v.array(v.string()),
-    imageUrl: v.optional(v.string()),
-  }).index("by_category", ["category"]),
-
-  testimonials: defineTable({
-    name: v.string(),
-    role: v.string(),
-    content: v.string(),
-    avatar: v.optional(v.string()),
-  }),
+    done: v.boolean(),
+  }).index("by_board_done", ["board", "done"]),
 })
 ```
 
-## Where it fits
+```typescript
+// convex/tasks.ts
+import { query } from "./_generated/server"
+import { v } from "convex/values"
 
-| Use case | Fit | Alternative |
-|---|---|---|
-| Real-time dashboards | Strong | WebSockets and Redis |
-| Collaborative editing | Strong | CRDTs and WebRTC |
-| Contact forms | Good, with built-in rate limiting | Serverless functions |
-| Blog CMS | Adequate | Headless CMS |
-| File storage | Built in, with limits | S3 or Cloudinary |
-| Heavy analytics | Query limits apply | Data warehouse |
+export const open = query({
+  args: { board: v.string() },
+  handler: async (ctx, { board }) => {
+    return ctx.db.query("tasks")
+      .withIndex("by_board_done", q =>
+        q.eq("board", board).eq("done", false)
+      )
+      .order("desc")
+      .take(20)
+  },
+})
+```
 
-## Convex or Liveblocks
+The [index](https://docs.convex.dev/database/reading-data/indexes/) lets Convex go straight to open tasks on this board. With both fields fixed, creation time breaks ties. This returns the newest 20 open tasks. A count of these rows would understate the backlog on a busy board.
 
-The two overlap on presence and live updates, but they solve different layers.
+```tsx
+// components/OpenTasks.tsx
+"use client"
 
-| Need | Convex | Liveblocks |
-|---|---|---|
-| Primary application database | Built in | Not included |
-| Server functions and scheduled jobs | Built in | Not included |
-| Presence, cursors, comments | Through your own tables | Built in |
-| Works with an existing backend | Replaces it | Adds to it |
-| Realtime model | Reactive queries over your data | Synchronised shared state |
+import { useQuery } from "convex/react"
+import { api } from "../convex/_generated/api"
 
-Reach for Liveblocks when you already have a backend and need collaboration primitives
-in an editor. Reach for Convex when the live data is the application's primary data and
-you want the database, functions, and sync in one system. A product can use both:
-Liveblocks for editor presence and Convex for everything else.
+export function OpenTasks() {
+  const tasks = useQuery(api.tasks.open, { board: "demo" })
+  if (tasks === undefined) return <p>Loading tasks…</p>
+  if (tasks.length === 0) return <p>All caught up.</p>
+  return <ul>{tasks.map(t => <li key={t._id}>{t.title}</li>)}</ul>
+}
+```
 
-If the live data is not central, a single [Postgres](/blog/replaced-my-entire-stack-with-postgres)
-with `LISTEN`/`NOTIFY` and a WebSocket bridge can be enough.
+To see the subscription work, insert a task with `board` set to `"demo"` and `done` set to `false` in the Convex dashboard. Open the page in two tabs. Flip `done` to `true` in the dashboard. The task should disappear from both lists without a refresh. If there was a twenty-first task, it should now be visible.
 
-## Summary
+```mermaid
+sequenceDiagram
+  participant A as Tab A
+  participant DB as Convex
+  participant B as Tab B
+  A->>DB: Subscribe to open tasks
+  B->>DB: Subscribe to open tasks
+  Note over DB: Task marked done
+  DB->>DB: Recompute affected query
+  DB-->>A: Updated list
+  DB-->>B: Updated list
+```
 
-Convex removes the WebSocket server, the pub/sub layer, and the client-side sync logic from a real-time feature. When live data is central to the product, as in collaboration tools or live dashboards, that is less code to own than assembling the pieces from separate services.
+## Liveblocks presence for the same board
+
+For a teammate's selection, publish a task ID as presence. Here is the component inside a [Liveblocks RoomProvider](https://liveblocks.io/docs/api-reference/liveblocks-react) with `initialPresence={{ selectedTask: null }}` and a `selectedTask: string | null` presence field.
+
+```tsx
+"use client"
+
+import { useOthers, useUpdateMyPresence } from "@liveblocks/react"
+
+export function TaskFocus({ id, title }: { id: string; title: string }) {
+  const update = useUpdateMyPresence()
+  const count = useOthers(others =>
+    others.filter(o => o.presence.selectedTask === id).length
+  )
+
+  return (
+    <button
+      onFocus={() => update({ selectedTask: id })}
+      onBlur={() => update({ selectedTask: null })}
+    >
+      {title} ({count} others focused here)
+    </button>
+  )
+}
+```
+
+Open two sessions in the same room. Focus a task in one and watch the other session's count change. This is also why I’d avoid inserting a database row for every pointer movement. There’s no history to preserve, and a disconnected client can’t send its last cleanup event.
+
+## When to use both, or keep Postgres
+
+If Convex owns the tasks, put the task ID in Liveblocks presence and keep the title and completion flag in Convex. A deleted task can leave a stale selection for a moment. Ignore selections whose IDs are missing from the visible list. Never recreate a task from a presence event.
+
+If [Postgres already owns the data](/blog/replaced-my-entire-stack-with-postgres) and a refresh every minute is fine, start there. For a live editor on top of that database, adding one Liveblocks room per document is a smaller change than moving every table. If you need subscriptions to filtered application data throughout the product, try the Convex query above with a real list and its permissions first.

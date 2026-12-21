@@ -1,8 +1,8 @@
 ---
-title: "Building Scalable Web Apps with Next.js"
-description: "How to structure a Next.js application that survives growth: rendering strategy, project layout, and the performance work that changes a number."
+title: "Next.js App Router Project Structure and Rendering Choices"
+description: "Use a real Next.js blog to choose between static and dynamic rendering, organize TypeScript modules and keep interactive code out of server-only files."
 date: "2026-06-28"
-updated: "2026-11-02"
+updated: "2026-12-21"
 tags: ["nextjs", "react", "typescript", "architecture"]
 coverImage: "/blog/nextjs-scalable.png"
 coverWidth: 736
@@ -10,78 +10,99 @@ coverHeight: 414
 author: "Aditya Vikram Mahendru"
 ---
 
-## What Next.js provides
+This portfolio has two routes that look almost identical to a reader. A blog post is generated from a file at build time. The blog index reads `?tag=rust` on request and filters the results. Both use the same TypeScript code to load posts.
 
-Next.js supplies file-based routing, server and client rendering in the same tree, per-route code splitting, and image and font optimisation. Most production React applications need all four, which is why it is a common default.
+That’s where I’d start when structuring a Next.js application. Decide which information a route needs, when that information is available and which parts of the UI need browser JavaScript.
 
-### The parts that matter
+## Next.js App Router folder structure
 
-- File-based routing, which removes a routing table from the code
-- Server Components, which keep component code out of the client bundle
-- Automatic code splitting per route
-- Image, font, and script optimisation with no extra setup
+Here’s the relevant slice of this repository.
 
-## Architecture
-
-### Project structure
-
-The layout should make the boundary between routing, UI, and utilities obvious:
-
-```
-src/
-├── app/          # App Router pages
-├── components/   # Reusable UI components
-├── lib/          # Utility functions
-├── data/         # Static data and configuration
-├── hooks/        # Custom React hooks
-└── providers/    # Context providers
+```text
+app/
+  blog/
+    layout.tsx           # Blog styles
+    page.tsx             # Index and tag filter
+    [slug]/page.tsx      # Article and metadata
+  feed.xml/route.ts      # RSS
+  sitemap.ts             # URLs and modification dates
+components/blog/
+  CodeBlock.tsx          # Server-rendered markup
+  CopyButton.tsx         # Browser interaction
+content/blog/            # MDX source
+lib/
+  blog.ts                # Read files and parse frontmatter
+  seo.ts                 # Shared metadata
 ```
 
-The rule this layout encodes: `app/` decides what renders, `components/` decides how it looks, and `lib/` holds the code that has no React dependency.
+Moving the filesystem calls into `lib/blog.ts` means the feed, sitemap and article can all use the same slug and date. Changing the card design shouldn’t change a feed item. If you have business rules shared between several entry points, the same principle applies to a [TypeScript service layer](/blog/typescript-clean-architecture).
 
-### Server Components first
+## Static posts and a dynamic index
 
-With [React Server Components](/blog/what-are-react-server-components), data is fetched on the server and only the rendered output reaches the client. Component code and its dependencies stay off the browser.
+The following simplified example uses this site’s `getAllPosts` and `getPostBySlug` helpers. [generateStaticParams](https://nextjs.org/docs/app/api-reference/functions/generate-static-params) supplies the routes that can be built ahead of time.
 
 ```tsx
-// app/posts/[id]/page.tsx
-export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const post = await getPost(id)
-  return <article>{post.content}</article>
+// app/blog/[slug]/page.tsx
+import { notFound } from "next/navigation"
+import { getAllPosts, getPostBySlug } from "@/lib/blog"
+
+export function generateStaticParams() {
+  return getAllPosts().map(({ slug }) => ({ slug }))
+}
+
+export default async function Article({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  const post = getPostBySlug(slug)
+  if (!post) notFound()
+  return <h1>{post.title}</h1>
 }
 ```
 
-### Data fetching strategies
+The index needs information the build doesn’t have. A reader can follow a link to [the Rust posts](/blog?tag=rust) or bookmark that filter. The server receives a new query string on each request.
 
-| Strategy | Use case | When it fits |
-|---|---|---|
-| Static (SSG) | Blog posts, documentation | Content rarely changes |
-| Dynamic (SSR) | User dashboards, live data | Every request needs fresh data |
-| Incremental (ISR) | E-commerce, news | Freshness with a cache in front |
+```tsx
+// app/blog/page.tsx
+import Link from "next/link"
+import { getAllPosts } from "@/lib/blog"
 
-The choice follows from two questions: whether the content differs per user, and whether it changes between deploys.
-
-```mermaid
-flowchart TD
-  A[Request] --> B{Differs per user?}
-  B -- Yes --> C[SSR, render per request]
-  B -- No --> D{Changes between deploys?}
-  D -- No --> E[SSG, render at build]
-  D -- Yes --> F[ISR, revalidate on an interval]
-  C --> G[Stream slow subtrees with Suspense]
-  E --> G
-  F --> G
+export default async function Blog({
+  searchParams,
+}: {
+  searchParams: Promise<{ tag?: string | string[] }>
+}) {
+  const { tag } = await searchParams
+  const posts = getAllPosts().filter(
+    p => typeof tag !== "string" || p.tags.includes(tag)
+  )
+  return (
+    <ul>
+      {posts.map(p => (
+        <li key={p.slug}><Link href={"/blog/" + p.slug}>{p.title}</Link></li>
+      ))}
+    </ul>
+  )
+}
 ```
 
-## Performance
+## Which rendering strategy fits?
 
-1. Serve images through `next/image` with explicit dimensions.
-2. Stream slow subtrees with `loading.tsx` and `Suspense` boundaries.
-3. Check bundle size on every release, not once at the end.
+| What changes? | Example | Starting point |
+| --- | --- | --- |
+| Only files in the deployment | MDX article | Generate the route at build time |
+| Shared data after deployment | Catalogue from a CMS | Cache with a revalidation policy |
+| Request or user information | Search filters, private dashboard | Read request data on the server |
+| Local interaction | Copy button | Small Client Component |
 
-Each of these moves a number covered in [Designing for Performance](/blog/designing-for-performance): images and streaming affect LCP, and bundle size affects INP.
+Revalidating a route can fetch new data from a CMS. It can’t add a file missing from the deployed image. That’s why I rebuild this site when I publish an MDX file.
 
-## Where to start
+## What to measure as the site grows
 
-Begin with Server Components and push Client Components to the leaves. Add caching and streaming where a measurement shows they help. The structure above scales because each directory has one job, and the rendering strategy is a per-route decision rather than a framework-wide one.
+The first cost I’d inspect here is repeated work. `getPostBySlug` currently reads the post collection to find one slug. If a much larger archive made build time a problem, I’d measure file reads and parse time before adding a cache or a database.
+
+On the client, inspect which imports cross the [React Server Component boundary](/blog/what-are-react-server-components). This site keeps the syntax highlighter on the server and puts clipboard access in a small client module. The [Tailwind v4 setup](/blog/tailwind-css-v4-whats-new) lives in the global stylesheet and PostCSS config.
+
+Finally, compare the production build with a real page load. My [portfolio performance audit](/blog/portfolio-performance-audit) found savings in image delivery and animation code that a folder reorganization alone would never have revealed.

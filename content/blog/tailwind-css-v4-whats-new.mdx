@@ -1,135 +1,116 @@
 ---
-title: "Tailwind CSS v4: What's New and Why It Matters"
-description: "What changed in Tailwind CSS v4: CSS-first config, the Oxide engine, renamed utilities, and the migration steps that actually matter."
+title: "Tailwind CSS v4 Breaking Changes and Migration from v3"
+description: "Migrate from Tailwind CSS v3 to v4 with a Next.js PostCSS example. Check renamed utilities, border and ring defaults, dark mode and missing classes."
 date: "2026-06-18"
-updated: "2026-11-02"
+updated: "2026-12-21"
 tags: ["css", "tailwind", "design", "frontend"]
 coverImage: "https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=1200&h=630&fit=crop"
 author: "Aditya Vikram Mahendru"
 ---
 
-## A rewrite
+Tailwind CSS v4 moved most configuration into CSS, added automatic source detection and split the PostCSS plugin into its own package. The upgrade can compile cleanly while changing the appearance of every form on your site. I’d check a focused input, a bordered card and the dark theme before signing off.
 
-Tailwind CSS v4 replaces the JavaScript configuration and the JavaScript build with a Rust engine that reads native CSS. The class names are mostly unchanged; the setup around them is not.
+[Tailwind CSS 4.0 shipped on January 22, 2025](https://tailwindcss.com/blog/tailwindcss-v4). That’s the major release date. To check which version your project actually uses and which version npm currently labels `latest`, run these separately.
 
-### CSS-first configuration
+```bash
+npm ls tailwindcss
+npm view tailwindcss version
+```
 
-`tailwind.config.js` is gone. Configuration lives in CSS:
+## Tailwind v3 vs v4 at a glance
+
+| Concern | v3 | v4 |
+| --- | --- | --- |
+| CSS entry point | Three `@tailwind` directives | `@import "tailwindcss";` |
+| Theme tokens | `theme.extend` in JS | `@theme` in CSS |
+| Files to scan | `content` globs | Automatic detection plus `@source` |
+| PostCSS plugin | `tailwindcss` | `@tailwindcss/postcss` |
+| Command line package | `tailwindcss` | `@tailwindcss/cli` |
+| Default border color | `gray-200` | `currentColor` |
+| Default `ring` width | 3px | 1px |
+
+The [official upgrade guide](https://tailwindcss.com/docs/upgrade-guide) lists Safari 16.4+, Chrome 111+ and Firefox 128+ as the v4.0 browser targets. Check the oldest browsers you support first. Projects that need older versions can stay on v3.4.
+
+## How to upgrade from Tailwind 3 to 4
+
+Start from a clean branch with a working v3 build. Capture a few representative screens, including keyboard focus and validation errors. With Node.js 20 or newer, run the upgrade tool at the project root.
+
+```bash
+npx @tailwindcss/upgrade
+git diff --stat
+git diff
+```
+
+Review the dependency, template and stylesheet changes together. If the tool already migrated your setup, use the following examples to check its output. For a manual [PostCSS installation](https://tailwindcss.com/docs/installation/using-postcss), install `tailwindcss@4`, `@tailwindcss/postcss@4` and `postcss`.
+
+### Next.js and PostCSS
+
+This portfolio uses the [Next.js App Router](/blog/building-scalable-web-apps-with-nextjs). Its PostCSS setup has one plugin.
+
+```js
+// postcss.config.mjs
+export default {
+  plugins: { "@tailwindcss/postcss": {} },
+}
+```
+
+If the build complains that you’re using `tailwindcss` directly as a PostCSS plugin, look for a second config in the workspace before reinstalling packages.
+
+### Move theme values into CSS
+
+Replace the old base, components and utilities directives in the stylesheet imported by your root layout. Here is a small version of the pattern I use for this site’s signal color.
 
 ```css
+/* app/globals.css */
 @import "tailwindcss";
 
 @theme {
-  --color-primary: oklch(0.205 0 0);
-  --color-brand: #ffcc00;
-  --font-head: "Archivo Black", sans-serif;
-  --shadow-md: 4px 4px 0 0 var(--color-border);
+  --color-signal: #d97706;
+  --breakpoint-xs: 30rem;
 }
+
+@custom-variant dark (&:where(.dark, .dark *));
 ```
 
-Tokens sit next to the styles that use them, so there is no second file to keep in sync.
+[Theme variable names](https://tailwindcss.com/docs/theme) tell Tailwind which utilities to expose. `--color-signal` gives you `bg-signal` and `text-signal`, and `--breakpoint-xs` enables `xs:`. The last line switches [dark mode](https://tailwindcss.com/docs/dark-mode) to a class you control. Omit it for the default system preference.
 
-### `@theme`
+If you still need a JavaScript config at the project root, add `@config "../tailwind.config.js";` to `app/globals.css` after the import. Tailwind v4 won’t automatically discover that file. Check the upgrade guide for options such as `safelist` that need a separate migration.
 
-Custom values, fonts, shadows, and breakpoints all live in `@theme`:
+## Breaking changes you can see in a screenshot
 
-```css
-@theme {
-  --font-sans: "Space Grotesk", sans-serif;
-  --font-mono: "IBM Plex Mono", monospace;
-  --color-muted: oklch(0.97 0 0);
-  --breakpoint-xs: 480px;
-}
-```
-
-## Syntax changes
-
-### Arbitrary values
-
-The bracket syntax keeps its form and runs faster:
+Try a card with a soft shadow and a keyboard focus ring. The first line is v3. The second preserves the intended scale and makes the two colors explicit in v4.
 
 ```html
-<!-- Before (v3) -->
-<div class="top-[117px]">
-
-<!-- After (v4): same syntax, new engine -->
-<div class="top-[117px]">
+<button class="rounded border shadow-sm focus-visible:ring">Save</button>
+<button class="rounded-sm border border-gray-200 shadow-xs focus-visible:ring-3 focus-visible:ring-blue-500">Save</button>
 ```
 
-### Variants
-
-Most variants are unchanged. The ones that rely on configuration moved to `@custom-variant`:
-
-| v3 | v4 | Notes |
-|---|---|---|
-| `first:` | `first:` | Unchanged |
-| `focus-within:` | `focus-within:` | Unchanged |
-| `group-hover:` | `group-hover:` | Unchanged |
-| `motion-safe:` | `motion-safe:` | Unchanged |
-| `dark:` | `dark:` | Uses `@custom-variant` |
-
-### Custom variants
-
-Define your own with `@custom-variant`:
-
-```css
-@custom-variant dark (&:is(.dark *));
-@custom-variant portrait (@media (orientation: portrait));
-@custom-variant open (&[open]);
-
-/* Usage */
-.card {
-  background: white;
-  @dark background: black;
-  @portrait font-size: 14px;
-}
-```
-
-## The engine
-
-Tailwind v4 scans source files and generates CSS with a Rust engine called Oxide. Build times on the project sizes in the announcement:
-
-| Project size | v3 | v4 | Speedup |
-|---|---|---|---|
-| Small (100 components) | 800ms | 50ms | 16x |
-| Medium (500 components) | 3.2s | 180ms | 18x |
-| Large (2000+ components) | 12s | 600ms | 20x |
-
-## Migrating
-
-### From v3
-
-1. Move `tailwind.config.js` into `@theme` in CSS.
-2. Update plugins to their v4-compatible versions.
-3. Check that custom variants still resolve.
-4. Run `npx @tailwindcss/upgrade` for the mechanical parts.
-
-### What changes in the markup
-
-Most class names are unchanged. The scale shifted at the small end, so the same class can
-render a different size:
-
-| v3 | v4 |
-|---|---|
+| v3 utility | v4 equivalent for the old scale |
+| --- | --- |
 | `shadow-sm` | `shadow-xs` |
 | `shadow` | `shadow-sm` |
 | `rounded-sm` | `rounded-xs` |
 | `rounded` | `rounded-sm` |
 | `blur-sm` | `blur-xs` |
-| `blur` | `blur-sm` |
 | `outline-none` | `outline-hidden` |
 
-Two defaults also change. Borders use `currentColor` instead of `gray-200`, and `ring` is
-1px wide instead of 3px. v4 targets Safari 16.4, Chrome 111, and Firefox 128, so a project
-that supports older browsers needs to stay on v3.
+Check your own theme overrides before replacing these everywhere. A custom radius on this site can differ from Tailwind’s default even when the class is spelled the same.
 
-### Incrementally
+## Why a class goes missing after migration
 
-A full migration does not have to land in one commit. Keep the v3 build on the old branch,
-move one route or package at a time, and compare the generated CSS before you delete the
-old pipeline. The `@config` directive lets v4 read an existing JavaScript config during
-the transition, but it does not run v3 and v4 side by side in one build.
+First check whether the complete class appears in a scanned file. Tailwind scans text, so assembling `bg-` and a color at runtime can produce a class the compiler never saw.
 
-## Summary
+```tsx
+const colors = {
+  ready: "bg-emerald-600",
+  waiting: "bg-amber-500",
+} as const
 
-The CSS-first configuration removes a build step's worth of setup, and the Rust engine makes the rebuild cost small enough that it stops shaping how you write styles. For a new project, v4 is the reasonable default.
+function Status({ state }: { state: keyof typeof colors }) {
+  return <span className={colors[state]}>{state}</span>
+}
+```
+
+If the full class is present but the component lives in an ignored dependency, [register the source explicitly](https://tailwindcss.com/docs/detecting-classes-in-source-files). For example, from `app/globals.css` use `@source "../node_modules/@acme/ui";` for a package installed there.
+
+Finish with a production build. Inspect the computed border color, shadow and focus ring in both themes. If the utility is missing from the stylesheet, check detection. If the rule is present but crossed out, inspect cascade order and overrides. Those failures look identical in a screenshot and need different fixes.

@@ -63,9 +63,9 @@ Plus `PolynomialFeatures` with a builder pattern, feature selection, `FeatureHas
 
 ## Where it is going
 
-The library is at 0.4 on [crates.io](https://crates.io/crates/featrs), and it is maintained in the open. Recent work added `AutoScaler`, which is the piece I am most interested in: the more the library can infer from the data itself, the less of the pipeline you have to specify by hand.
+I maintain the library in the open and publish releases on [crates.io](https://crates.io/crates/featrs). The piece I’m most interested in is `AutoScaler`. The more the library can infer from the data itself, the less of the pipeline you have to specify by hand.
 
-This is not an attempt to replace scikit-learn. It is for the case where the rest of your stack is already Rust and you do not want a Python process in the data path. Polars is fast, and the boundary costs more than the familiar API saves.
+I built featrs for teams that already use Rust and want to keep preprocessing in the same process. For a closer look at how I handle missing values and review changes to those pipelines, see [my work as a Rust developer](/blog/hyderabad-rust-developer).
 
 Reviewing 166 outside pull requests from 45 contributors on `featrs` (142 merged) made the patterns behind fast merges obvious. I wrote those lessons up in a guide on [how to prepare for GSoC 2027](/blog/how-to-prepare-for-gsoc).
 

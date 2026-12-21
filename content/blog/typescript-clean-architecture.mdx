@@ -1,257 +1,174 @@
 ---
-title: "TypeScript Clean Architecture: the dependency rule"
-description: "TypeScript clean architecture is one dependency rule: domain and use cases import no framework, and outer layers depend inward through ports the domain defines."
+title: "Clean Architecture in TypeScript with a Service Layer"
+description: "Build a TypeScript service layer with a domain rule, a repository interface and a Postgres adapter. Test the use case without starting a database."
 date: "2026-06-05"
-updated: "2026-11-02"
+updated: "2026-12-21"
 tags: ["typescript", "architecture", "patterns", "clean-code"]
 coverImage: "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&h=630&fit=crop"
 author: "Aditya Vikram Mahendru"
 ---
 
-TypeScript clean architecture is a dependency rule before it is a folder layout: the domain and the service layer must not import a framework, and the framework depends inward through interfaces the domain owns. Here is how the layers map onto TypeScript, and where the pattern stops paying for itself.
+**Clean architecture in TypeScript** means the business rules can run without importing your web framework, ORM or database driver. Put the rules in the domain, coordinate a request in the service layer, and give that service a small interface for each outside dependency.
 
-## What clean architecture is
+Here’s a good test of the design. A user clicks **Reserve** twice for the last seat. Which code decides whether the booking is allowed? Which code prevents the two requests from taking the same seat?
 
-Clean architecture, as Robert C. Martin describes it, separates code into layers and fixes the direction of the dependencies. Outer layers depend on inner layers. Inner layers never depend on outer ones.
+## The dependency rule and folder structure
 
-### The layers
+[Robert C. Martin’s dependency rule](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html) concerns source code dependencies. The service can call Postgres at runtime while remaining completely unaware of the Postgres driver.
 
-```
-┌─────────────────────────────┐
-│       Infrastructure        │  ← DB, APIs, frameworks
-├─────────────────────────────┤
-│        Application          │  ← Use cases, ports
-├─────────────────────────────┤
-│          Domain             │  ← Entities, business rules
-└─────────────────────────────┘
-```
-
-- The domain holds business logic and imports nothing from outside.
-- The application layer holds use cases and the interfaces, or ports, they call.
-- The infrastructure layer holds the implementations: databases, HTTP clients, mailers.
-
-## Layers in TypeScript
-
-### Domain
-
-The domain holds entities: plain objects and functions with no framework imports.
-
-```typescript
-// domain/entities/User.ts
-export class User {
-  constructor(
-    readonly id: string,
-    readonly email: Email,
-    readonly name: string,
-    readonly role: Role,
-  ) {}
-
-  canAccessResource(resource: Resource): boolean {
-    if (this.role === Role.Admin) return true
-    return resource.ownerId === this.id
-  }
-}
+```text
+src/
+  domain/reservation.ts       # Is this seat eligible?
+  application/reserveSeat.ts  # What happens on a reservation request?
+  adapters/postgresSeats.ts   # Can we claim the seat atomically?
+  main.ts                     # Which adapter will this process use?
+tests/
+  reserveSeat.test.ts
 ```
 
-Value objects keep validation next to the value it produces:
-
-```typescript
-// domain/value-objects/Email.ts
-export class Email {
-  private constructor(readonly value: string) {}
-
-  static create(raw: string): Email {
-    const email = raw.trim().toLowerCase()
-    if (!email.includes("@") || !email.includes(".")) {
-      throw new Error("Invalid email address")
-    }
-    return new Email(email)
-  }
-}
-```
-
-The private constructor is what makes that work. An `Email` reaching the database has already been validated, so no later layer has to check it again.
-
-### Application
-
-Ports are the interfaces through which the application reaches the outside world:
-
-```typescript
-// application/ports/UserRepository.ts
-export interface UserRepository {
-  findById(id: string): Promise<User | null>
-  findByEmail(email: string): Promise<User | null>
-  save(user: User): Promise<void>
-  delete(id: string): Promise<void>
-}
-```
-
-Use cases orchestrate the domain:
-
-```typescript
-// application/use-cases/CreateUser.ts
-export class CreateUserUseCase {
-  constructor(
-    private userRepo: UserRepository,
-    private emailService: EmailService,
-  ) {}
-
-  async execute(input: CreateUserInput): Promise<User> {
-    const email = Email.create(input.email)
-    const existing = await this.userRepo.findByEmail(email.value)
-    if (existing) throw new Error("User already exists")
-
-    const user = new User(
-      crypto.randomUUID(),
-      email,
-      input.name,
-      Role.User,
-    )
-
-    await this.userRepo.save(user)
-    await this.emailService.sendWelcome(user.email)
-    return user
-  }
-}
-```
-
-The use case depends on the `UserRepository` interface. It has no import of Postgres and no import of the HTTP layer, which is why it runs in a test with no container.
-
-### Infrastructure
-
-Concrete implementations of the ports:
-
-```typescript
-// infrastructure/repositories/PostgresUserRepository.ts
-export class PostgresUserRepository implements UserRepository {
-  constructor(private db: Pool) {}
-
-  async findById(id: string): Promise<User | null> {
-    const result = await this.db.query(
-      "SELECT * FROM users WHERE id = $1",
-      [id],
-    )
-    if (result.rows.length === 0) return null
-    return this.toDomain(result.rows[0])
-  }
-
-  async save(user: User): Promise<void> {
-    await this.db.query(
-      `INSERT INTO users (id, email, name, role)
-       VALUES ($1, $2, $3, $4)
-       ON CONFLICT (id) DO UPDATE
-       SET email = $2, name = $3, role = $4`,
-      [user.id, user.email.value, user.name, user.role],
-    )
-  }
-
-  private toDomain(row: any): User {
-    return new User(
-      row.id,
-      Email.create(row.email),
-      row.name,
-      row.role as Role,
-    )
-  }
-}
-```
-
-At runtime the call travels outward, from the handler to the use case to the repository. Every arrow below is an import, and all of them point inward.
+Each arrow below is an import. Follow the arrows from `reserveSeat` and you can reach the domain, but you can’t get to the SQL driver.
 
 ```mermaid
 flowchart LR
-  Http[Express handler] --> UC[CreateUserUseCase]
-  UC --> Port[UserRepository port]
-  Repo[PostgresUserRepository] -->|implements| Port
-  UC --> Entity[User and Email]
+  Main[main.ts] --> Service[reserveSeat]
+  Main --> PG[postgresSeats]
+  PG -->|imports port type| Service
+  Service --> Rule[reservation rule]
+  PG --> Driver[pg]
 ```
 
-## Wiring it together
+## Domain rules in plain TypeScript
 
-The composition root is the one place that knows about every layer:
+Suppose a customer has to be a member to reserve a seat in the first two rows. Both the website and the ticket desk need the same answer.
 
 ```typescript
-// main.ts
-const db = new Pool(connectionString)
-const userRepo = new PostgresUserRepository(db)
-const emailService = new SendGridEmailService(apiKey)
-const createUser = new CreateUserUseCase(userRepo, emailService)
+// src/domain/reservation.ts
+export type Customer = { id: string; isMember: boolean }
 
-// Express route handler
-app.post("/users", async (req, res) => {
-  try {
-    const user = await createUser.execute(req.body)
-    res.status(201).json({ id: user.id })
-  } catch (err) {
-    res.status(400).json({ error: (err as Error).message })
+export function canReserve(row: number, customer: Customer): boolean {
+  return row > 2 || customer.isMember
+}
+```
+
+The domain assumes that the row comes from the venue’s seating plan and membership comes from a trusted account record. The HTTP handler should take the customer ID from the authenticated session and load the membership status. A client could send `isMember: true` in any request body.
+
+## The service layer and repository interface
+
+The use case needs two operations. It needs to look up a seat’s row and to claim the seat if it’s still available. That gives us the interface, often called a **port**.
+
+```typescript
+// src/application/reserveSeat.ts
+import { canReserve, type Customer } from "../domain/reservation"
+
+export interface Seats {
+  rowOf(seatId: string): Promise<number | null>
+  claim(seatId: string, customerId: string): Promise<boolean>
+}
+
+export async function reserveSeat(
+  seats: Seats, seatId: string, customer: Customer,
+) {
+  const row = await seats.rowOf(seatId)
+  if (row === null) return "missing"
+  if (!canReserve(row, customer)) return "members-only"
+  return await seats.claim(seatId, customer.id) ? "reserved" : "taken"
+}
+```
+
+Why call this method `claim` instead of `save`? A generic `save(seat)` leaves the caller guessing what happens if someone else got there first. The boolean result gives the caller an answer it can act on. Adding [TypeScript generic constraints](/blog/mastering-typescript-generics) to a shared CRUD repository wouldn’t express that guarantee.
+
+## A Postgres adapter that handles concurrent requests
+
+Assume one event, a stable seating plan, a primary key on `seats.id`, an integer `row_number` and a nullable `customer_id`. The adapter implements both methods and keeps the driver’s types outside the service.
+
+```typescript
+// src/adapters/postgresSeats.ts
+import type { Pool } from "pg"
+import type { Seats } from "../application/reserveSeat"
+
+export function postgresSeats(db: Pool): Seats {
+  return {
+    async rowOf(id) {
+      const { rows } = await db.query<{ row_number: number }>(
+        "SELECT row_number FROM seats WHERE id = $1", [id]
+      )
+      return rows[0]?.row_number ?? null
+    },
+    async claim(id, customerId) {
+      const result = await db.query(
+        "UPDATE seats SET customer_id = $2 WHERE id = $1 AND customer_id IS NULL",
+        [id, customerId]
+      )
+      return result.rowCount === 1
+    },
   }
-})
+}
 ```
 
-## Testing
+If two requests both read “available” and then update by ID alone, the second can overwrite the first. Here the availability check is inside the write. At [Postgres’s default Read Committed isolation level](https://www.postgresql.org/docs/current/transaction-iso.html), a competing update waits and checks the condition again after the first transaction commits. The second update affects zero rows.
 
-The use case runs against an in-memory repository and a mock mailer, with no database and no HTTP server:
+That covers one seat with a fixed row. If the venue can change the row during booking, the earlier eligibility check could be stale. Include the expected row in the write condition or lock the record in a transaction and recheck the rule.
+
+## Wiring the use case into an application
+
+The entry point is where the concrete dependencies meet. Create a pool once for the process and pass the adapter into the service.
 
 ```typescript
-// tests/CreateUser.test.ts
-describe("CreateUser", () => {
-  it("creates a user successfully", async () => {
-    const userRepo = new InMemoryUserRepository()
-    const emailService = new MockEmailService()
-    const useCase = new CreateUserUseCase(userRepo, emailService)
+// src/main.ts
+import { Pool } from "pg"
+import { postgresSeats } from "./adapters/postgresSeats"
+import { reserveSeat } from "./application/reserveSeat"
+import type { Customer } from "./domain/reservation"
 
-    const user = await useCase.execute({
-      email: "test@example.com",
-      name: "Test User",
-    })
+const seats = postgresSeats(new Pool())
 
-    expect(user.name).toBe("Test User")
-    expect(emailService.sentEmails).toHaveLength(1)
-  })
+export function book(id: string, customer: Customer) {
+  return reserveSeat(seats, id, customer)
+}
+```
+
+An HTTP handler can map `taken` to a 409 response. A CLI can print “Pick another seat.” Neither needs a second copy of the membership rule. In a [Next.js app](/blog/building-scalable-web-apps-with-nextjs), keep this entry point on the server so the database driver stays out of the browser.
+
+## Testing the service without Postgres
+
+The most useful first test checks what **didn’t** happen. A rejected customer should never reach the write.
+
+```typescript
+// tests/reserveSeat.test.ts
+import { expect, test } from "bun:test"
+import { reserveSeat, type Seats } from "../src/application/reserveSeat"
+
+test("a non-member cannot claim a front-row seat", async () => {
+  const seats: Seats = {
+    rowOf: async () => 1,
+    claim: async () => { throw new Error("unexpected write") },
+  }
+  const result = await reserveSeat(seats, "A1", { id: "c1", isMember: false })
+  expect(result).toBe("members-only")
+})
+
+test("a member can still lose a race for a seat", async () => {
+  const seats: Seats = { rowOf: async () => 1, claim: async () => false }
+  const result = await reserveSeat(seats, "A1", { id: "c1", isMember: true })
+  expect(result).toBe("taken")
 })
 ```
 
-## When it pays
+Run `bun test tests/reserveSeat.test.ts`. The tests exercise the service’s decisions. To check the SQL guarantee, use a separate integration test against [Postgres](/blog/replaced-my-entire-stack-with-postgres). Start with an empty seat, race two eligible customers over separate connections, and assert that exactly one result is `reserved` and that customer owns the row.
 
-| Scenario | Apply it? |
-|---|---|
-| Simple CRUD | No. Follow the framework convention. |
-| Complex business rules | Yes |
-| Several delivery mechanisms: API, CLI, queue | Yes |
-| Microservices | Yes |
-| Rapid prototyping | Not yet. Refactor when the rules stabilise. |
-| Large team, long-lived project | Yes |
+In a local check on PostgreSQL 16.15, two requests started together with `Promise.all` for each of 30 fresh seats. All 30 trials produced one `reserved`, one `taken` and a stored customer ID matching the winner. The test covers the final state. It doesn’t force a specific order of database locks.
 
-## Summary
+## Refactoring an existing TypeScript service
 
-The dependency rule costs little when the domain is complex and a lot when it is not. Apply the layers where business rules outlive the framework, and leave a CRUD screen as a CRUD screen.
+1. Find a handler with a business decision you can name. Move that decision into a pure function and cover the boundary cases. Here those are rows two and three.
+2. Extract the sequence of reads, decisions and writes. Give it only the operations it calls.
+3. Wire the old handler to the new service. Check other callers such as background jobs before deleting the old implementation.
+4. Remove unused exports and adapters once the new entry points are in place.
 
-## TypeScript clean architecture, in questions
+### How do I find dead code in a TypeScript service layer?
 
-### Where does the service layer belong?
+Run [Knip](https://knip.dev/overview/getting-started) before and after moving the callers. With Knip installed, use `npx knip --files` to find whole files with no path from a known entry point and `npx knip --exports` to find leftover exports in files that still have callers.
 
-In the use-case layer, not above it. A service orchestrates domain objects and calls out
-through ports (plain interfaces) and never imports the adapter that implements them, which
-is what keeps it testable without a database.
+For example, an old `save` method on an object can survive both checks because the object itself is still in use. Remove the method from the port, run the type checker and look for callers that import the concrete adapter directly. Check framework entry points and dynamically registered handlers before deleting anything.
 
-### Do I need an interface for every class?
-
-No. Add a port only where an inner layer has to call outward. An interface with one
-implementation and no boundary being crossed is indirection you will pay for on every
-change.
-
-### How do I find dead code in a layered TypeScript repo?
-
-`knip`, or `ts-prune` for exports only. Layers help here: an unused adapter has no inbound
-imports, so it shows up immediately instead of hiding behind a barrel file.
-
-### Does this work with React?
-
-Yes, at the edge. Components are the outermost layer and own fetching and rendering;
-business rules stay in plain modules that unit test without a DOM.
-
-### How do I stop an inner layer importing infrastructure by accident?
-
-Path aliases plus an ESLint `no-restricted-imports` rule per layer. Aliases make the
-violation readable in review, and the lint rule makes it fail instead of relying on
-discipline.
+I’d stop at the first step for a simple form with one rule. The extra interface earns its place when you need to simulate an expensive dependency, share a workflow across entry points or make a failure like a lost reservation explicit.

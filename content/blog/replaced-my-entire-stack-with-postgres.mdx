@@ -1,301 +1,145 @@
 ---
-title: "I Replaced My Entire Stack with Postgres"
-description: "I replaced my entire stack with Postgres and kept it: one database now serves the queue, the cache, the vector store, the scheduler, and full-text search."
+title: "How I Replaced Redis, Queues and Search with Postgres"
+description: "See where PostgreSQL can replace Redis, a job queue and a search service. Try the SQL for claiming jobs, indexing documents and refreshing a cached result."
 date: "2026-07-03"
-updated: "2026-11-02"
+updated: "2026-12-21"
 tags: ["postgresql", "database", "architecture", "backend", "pgvector"]
 coverImage: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=1200&h=630&fit=crop"
 author: "Aditya Vikram Mahendru"
 ---
 
-I replaced my entire stack with Postgres. Queues, cache, document store, embeddings, scheduled jobs, and search all run in the same database, which removed four services and their backup stories. Here is what Postgres actually absorbs, and the parts where it is still the wrong tool.
+I moved background jobs, cached results, document storage, embeddings, scheduled work and search into Postgres. The biggest payoff was being able to write an order and enqueue its follow-up work in one transaction. If the transaction rolls back, there’s no job telling a customer about an order that doesn’t exist.
 
-## What Postgres absorbs
+That’s the part of the setup I’d copy first. Moving every workload onto the same machine also means a slow search query can compete with checkout for CPU, memory and disk.
 
-Postgres is a relational database with an extension system. Extensions add vector search, queues, scheduling, columnar storage, and geospatial types inside the same server, so one process, one backup, and one set of credentials covers all of it.
+## What Postgres can replace
 
-The stack it replaces is Postgres plus Redis, MongoDB, Elasticsearch, RabbitMQ, and a vector database, each with its own backup and monitoring.
+| Workload | Starting point in PostgreSQL | Reason to keep a separate service |
+| --- | --- | --- |
+| Job queue | A jobs table or `pgmq` | Complex routing or independent throughput requirements |
+| Cached dashboard | Materialized view | A hot key needs independent expiry or eviction |
+| Document store | `jsonb` and a GIN index | Access patterns demand a different partitioning model |
+| Keyword search | `tsvector` and GIN | Specialized ranking or search traffic dominates the host |
+| Vector search | `pgvector` | The vector index needs its own hardware |
+| Scheduled SQL | `pg_cron` | Workflows span several external systems |
 
-## Extensions
+The following examples use built-in PostgreSQL features. Try them in a scratch database. The extensions are optional.
 
-### pgvector: vector search
+## A Postgres job queue with SKIP LOCKED
 
-Semantic search, RAG embeddings, and recommendations without a separate vector database:
+Start with a table that records when a job is available and an index that orders the next candidates.
 
 ```sql
-CREATE EXTENSION vector;
-
-CREATE TABLE documents (
-  id SERIAL PRIMARY KEY,
-  content TEXT,
-  embedding VECTOR(1536)  -- OpenAI embedding dimension
+CREATE TABLE jobs (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  payload jsonb NOT NULL,
+  available_at timestamptz NOT NULL DEFAULT now(),
+  attempts integer NOT NULL DEFAULT 0
 );
 
--- Search by semantic similarity
-SELECT content, 1 - (embedding <=> '[0.01, -0.02, ...]') AS similarity
-FROM documents
-ORDER BY embedding <=> '[0.01, -0.02, ...]'
-LIMIT 5;
+CREATE INDEX jobs_ready ON jobs (available_at, id);
 
--- With an IVFFlat index for speed
-CREATE INDEX ON documents USING ivfflat (embedding vector_cosine_ops)
-  WITH (lists = 100);
+INSERT INTO jobs (payload) VALUES
+  ('{"order": 42}'), ('{"order": 43}');
 ```
 
-It replaces Pinecone, Weaviate, Qdrant, and Milvus.
-
-### pg_cron: scheduled jobs
-
-Jobs run inside Postgres, with no external cron daemon:
+In the application, put the insert in the same transaction as the order. A worker can then claim a job with one statement.
 
 ```sql
-CREATE EXTENSION pg_cron;
-
--- Vacuum every night
-SELECT cron.schedule('nightly-vacuum', '0 3 * * *',
-  'VACUUM ANALYZE');
-
--- Clean up expired sessions every hour
-SELECT cron.schedule('cleanup-sessions', '0 * * * *',
-  $$DELETE FROM sessions WHERE expires_at < NOW()$$);
-
--- Send digest emails daily
-SELECT cron.schedule('daily-digest', '0 8 * * *',
-  $$SELECT send_digest_emails()$$);
+WITH next_job AS (
+  SELECT id FROM jobs
+  WHERE available_at <= now()
+  ORDER BY available_at, id
+  LIMIT 1
+  FOR UPDATE SKIP LOCKED
+)
+UPDATE jobs AS j
+SET available_at = now() + interval '60 seconds',
+    attempts = attempts + 1
+FROM next_job
+WHERE j.id = next_job.id
+RETURNING j.id, j.payload, j.attempts;
 ```
 
-It replaces cron, Sidekiq, Celery beat, and AWS EventBridge.
+To see [SKIP LOCKED](https://www.postgresql.org/docs/current/sql-select.html) in action, open two SQL sessions. Run `BEGIN;` and the claim in session A. Leave it open. Run the claim in B. B should get the other order immediately. Commit A before processing its job.
 
-### pg_later: asynchronous queries
-
-Submit a query and collect the result later:
+A claim buys the worker 60 seconds. If it dies, another worker can retry. After success, delete only the attempt you own. Here `$1` and `$2` are the returned ID and attempt number passed through your database client.
 
 ```sql
-SELECT pg_later.submit($$REFRESH MATERIALIZED VIEW analytics_mv$$);
-SELECT pg_later.submit(
-  $$UPDATE users SET reputation = compute_reputation(id) WHERE id = $1$$,
-  ARRAY['123e4567']
-);
+DELETE FROM jobs WHERE id = $1 AND attempts = $2;
 ```
 
-It replaces a background job queue such as Celery or BullMQ.
+A worker that runs past its lease could send an email twice. Use a stable job ID as an idempotency key where the downstream service supports it, renew long leases and move repeated failures out of the active queue. A lease alone doesn’t guarantee exactly-once delivery.
 
-### pgmq: message queues
+[LISTEN and NOTIFY](https://www.postgresql.org/docs/current/sql-notify.html) can wake workers faster. Keep checking the table after reconnecting because a disconnected listener can miss a notification. For subscriptions that need to reach a React client, see [how Convex and Liveblocks handle live updates](/blog/building-real-time-with-convex).
 
-A message queue inside Postgres:
+## Full-text search without Elasticsearch
 
-```sql
-CREATE EXTENSION pgmq;
-
--- Create a queue
-SELECT pgmq.create('email_queue');
-
--- Send messages
-SELECT pgmq.send('email_queue',
-  '{"to": "user@example.com", "subject": "Welcome!"}');
-
--- Receive (with visibility timeout)
-SELECT pgmq.read('email_queue', 60, 5);
-
--- Delete after processing
-SELECT pgmq.delete('email_queue', msg_id);
-
--- Archive for audit
-SELECT pgmq.archive('email_queue', msg_id);
-```
-
-It replaces RabbitMQ, Redis pub/sub, SQS, and NATS.
-
-### pg_analytics: columnar storage
-
-Analytics queries over Postgres data in columnar format:
+A stored search column keeps the text configuration explicit. The index and the search query both use English.
 
 ```sql
-CREATE EXTENSION pg_analytics;
-
--- Convert a table to columnar format
-ALTER TABLE events SET ACCESS METHOD columnar;
-
--- Run OLAP queries at columnar speed
-SELECT DATE_TRUNC('day', created_at), COUNT(*), AVG(revenue)
-FROM events
-GROUP BY 1
-ORDER BY 1 DESC;
-```
-
-It replaces ClickHouse, Snowflake, and Redshift for many workloads.
-
-### PostGIS: geospatial
-
-Spatial types, indexes, and distance functions:
-
-```sql
-CREATE EXTENSION postgis;
-
-SELECT name, ST_Distance(
-  location,
-  ST_SetSRID(ST_MakePoint(-73.985, 40.748), 4326)
-) AS distance
-FROM landmarks
-ORDER BY location <-> ST_SetSRID(ST_MakePoint(-73.985, 40.748), 4326)
-LIMIT 10;
-```
-
-It replaces MongoDB GeoJSON, Elasticsearch Geo, and a dedicated GIS server.
-
-### hstore and JSONB: documents
-
-Flexible schemas alongside relational data:
-
-```sql
-CREATE TABLE products (
-  id SERIAL PRIMARY KEY,
-  name TEXT NOT NULL,
-  attributes JSONB,
-  metadata HSTORE
+CREATE TABLE articles (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  title text NOT NULL,
+  body text NOT NULL,
+  attributes jsonb NOT NULL DEFAULT '{}',
+  document tsvector GENERATED ALWAYS AS (
+    to_tsvector('english', title || ' ' || body)
+  ) STORED
 );
 
--- Index any JSON path
-CREATE INDEX ON products USING GIN (attributes jsonb_path_ops);
+CREATE INDEX articles_search ON articles USING gin (document);
+CREATE INDEX articles_tags ON articles USING gin (attributes);
 
--- Query deep into documents
-SELECT * FROM products
-WHERE attributes @> '{"category": "electronics", "specs": {"wifi": "6E"}}';
+INSERT INTO articles (title, body, attributes)
+VALUES ('Running a queue', 'Claim jobs in SQL', '{"topic":"postgres"}');
+
+SELECT title FROM articles
+WHERE document @@ websearch_to_tsquery('english', 'job queue')
+  AND attributes @> '{"topic":"postgres"}';
 ```
 
-It replaces MongoDB, Firebase, and DynamoDB for document workloads.
+The query matches “Running a queue” even though the body says “jobs”. The [text search configuration](https://www.postgresql.org/docs/current/textsearch-tables.html) normalizes the words. On a tiny table the planner may still choose a sequential scan. Use `EXPLAIN (ANALYZE, BUFFERS)` with representative data before drawing conclusions about speed.
 
-## Before and after
+## What I cache instead of using Redis
 
-### The stack before
+For a dashboard that can lag behind writes, I can store the result of an expensive aggregation and refresh it on a schedule.
 
-```mermaid
-flowchart LR
-  A[Client] --> B[Next.js]
-  B --> C[Redis Cache]
-  B --> D[Postgres DB]
-  B --> E[Elasticsearch]
-  B --> F[RabbitMQ]
-  B --> G[Pinecone]
-  B --> H[MongoDB]
+```sql
+CREATE MATERIALIZED VIEW article_counts AS
+SELECT attributes->>'topic' AS topic, count(*) AS total
+FROM articles GROUP BY 1;
+
+CREATE UNIQUE INDEX article_counts_topic ON article_counts (topic);
+REFRESH MATERIALIZED VIEW CONCURRENTLY article_counts;
+SELECT * FROM article_counts;
 ```
 
-Six infrastructure services to manage, back up, monitor, and scale.
+A [materialized view](https://www.postgresql.org/docs/current/rules-materializedviews.html) reads quickly because the result is already stored. It stays stale until the next refresh. A busy application with millions of individually expiring keys has a different problem. I’d keep Redis for that workload and measure the hit rate and tail latency.
 
-### The stack after
+## Which PostgreSQL extensions do I need?
 
-```mermaid
-flowchart LR
-  A[Client] --> B[Next.js]
-  B --> C[Postgres + Extensions]
+Check what your server offers before building around an extension.
+
+```sql
+SELECT name, default_version, installed_version
+FROM pg_available_extensions
+WHERE name IN ('vector', 'pg_cron', 'pgmq', 'pg_trgm')
+ORDER BY name;
 ```
 
-One database, one backup, one dashboard.
+A missing row means the installation files aren’t available on that server. A null installed version means the extension is available but hasn’t been enabled in the current database. Check the host’s permissions and [CREATE EXTENSION requirements](https://www.postgresql.org/docs/current/sql-createextension.html).
 
-## What replaces what
+- [pgvector](https://github.com/pgvector/pgvector) adds vector search. Choose dimensions that match the embedding model.
+- [pg_cron](https://github.com/citusdata/pg_cron) schedules SQL, including refreshes. A self-hosted installation needs server configuration as well as the extension.
+- `pgmq` packages queue operations if you’d prefer a maintained API over owning the lease logic.
 
-| Service | Extensions | Protocol |
-|---|---|---|
-| MongoDB | `jsonb`, `btree_gin` | Native JSON with GIN indexes |
-| Redis cache | `pg_bm25`, `pg_lru` | Built-in caching and BM25 search |
-| Redis pub/sub | `pgmq`, `LISTEN/NOTIFY` | Message queue and event notifications |
-| RabbitMQ | `pgmq` | Persistent, SQL-managed queues |
-| Elasticsearch | `pgvector`, `pg_bm25` | Full-text and vector search |
-| Pinecone | `pgvector` | Vector similarity with IVFFlat or HNSW |
-| Sidekiq or Celery | `pg_cron`, `pg_later` | Scheduled and background queries |
-| ClickHouse | `pg_analytics` | Columnar storage for OLAP |
-| Neo4j | `age` | Graph queries with Apache AGE |
-| Firebase | `jsonb` and PostgREST | REST API from Postgres schemas |
+### Do I need Stack Builder for PostgreSQL?
 
-## When to consolidate
+No. [Stack Builder in the Windows installer](https://www.postgresql.org/download/windows/) is an optional way to download additional packages, drivers and tools. You can skip it to run the server and try the SQL above. Check the package instructions separately if you need a particular extension.
 
-- A small team carries less operational work with fewer services.
-- Features need transactions that span tables.
-- You can tolerate the latency of one process instead of a dedicated cache.
-- You want one image to deploy rather than six.
-- It is a startup or a side project, where extraction can happen later.
+## What I’d separate first
 
-### When to keep them separate
+On a small [self-hosted cluster](/blog/k3s-bare-metal), I’d watch the oldest ready job, application query latency and the duration of each scheduled refresh. If the queue grows every time a refresh runs, move the refresh or reduce its cost before introducing a new service.
 
-- Queue throughput exceeds what Postgres can sustain. Above roughly 10k messages per second, RabbitMQ is the better tool.
-- A cache needs sub-millisecond reads. Redis is still faster for hot keys.
-- Full-text search has to scale further than `pg_bm25` takes it.
-- Compliance requires isolation between services.
-
-## The cluster I run
-
-On my [K3s cluster](/blog/k3s-bare-metal), one Postgres container with these extensions runs all of this:
-
-```yaml
-# postgres.yaml
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: postgres
-spec:
-  template:
-    spec:
-      containers:
-      - name: postgres
-        image: pgvector/pgvector:pg17
-        env:
-        - name: POSTGRES_EXTENSIONS
-          value: "vector,pg_cron,pgmq,postgis,hstore,pg_analytics"
-```
-
-It runs in a single 4 GB [LXC container](/blog/proxmox-lxc) and holds:
-
-- the primary application database
-- the full-text search index, through GIN and `pg_bm25`
-- the vector store for embeddings
-- the background job queue, through `pgmq`
-- the scheduled task runner, through `pg_cron`
-- the analytics store, columnar through `pg_analytics`
-- the cache layer, through materialised views and `LISTEN`/`NOTIFY`
-
-## Where it breaks
-
-- Postgres replication is single-primary, so high concurrency needs a connection pooler such as PgBouncer in front.
-- Extensions install per database, not per server.
-- Managed Postgres on RDS or Cloud SQL does not offer every extension.
-- Write throughput on a single node tops out around 50k to 100k writes per second.
-
-## Summary
-
-Extensions turn Postgres into a general data store: queue, cache, document store, search index, vector store, and scheduler. For most applications, especially startups and internal tools, that is one service instead of six. Fewer services means fewer failure points and less time spent on backups and upgrades.
-
-## Replacing a stack with Postgres, in questions
-
-### What can Postgres actually replace?
-
-A job queue (`SELECT ... FOR UPDATE SKIP LOCKED` plus `LISTEN`/`NOTIFY`), a cache
-(unlogged tables), a document store (JSONB with a GIN index), a vector store (pgvector), a
-scheduler (pg_cron), and full-text search (`tsvector` with a GIN index).
-
-### Is Stack Builder necessary for PostgreSQL?
-
-No. Stack Builder is an EDB add-on in the Windows installer that fetches extra drivers and
-tools. The server runs without it, and on Linux or macOS you install extensions from your
-package manager instead.
-
-### Which extensions are worth installing first?
-
-pgvector for embeddings, pg_cron for scheduled work, pg_trgm for fuzzy matching. Key
-generation needs nothing extra: `gen_random_uuid()` is built in.
-
-### Why does Postgres reject concat_ws in an index?
-
-`concat_ws` is marked STABLE, not IMMUTABLE, in `pg_proc`, because the result depends on
-type output functions. An index expression or a CHECK constraint must be immutable, so
-Postgres refuses it. Persist the value into a column, or use `||` concatenation.
-
-### Does this hold on a managed host like Stackit?
-
-The engine is the same, so the answer depends on which extensions the host allows. Check
-the extension list before designing around pgvector or pg_cron.
-
-### When is Postgres still the wrong answer?
-
-Large analytical scans, multi-region write scaling, and big binary objects. A warehouse, a
-distributed SQL database, and object storage are better at those. Treat the claim as a
-default, not a rule.
+For a [Postgres database in an LXC container](/blog/proxmox-lxc), verify that the backup includes the actual data volume. A restore test also needs the right extension versions. Fewer databases make that exercise easier to schedule, but the consequence of a failed restore is larger.

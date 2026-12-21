@@ -1,39 +1,33 @@
 ---
-title: "Podman Self-Hosting: Hardened Discord Bot Stack"
-description: "Self-host a Discord bot on rootless Podman 5 with read-only containers, Postgres 17, Valkey 8, vLLM and KittenTTS sidecars, Caddy and a hardened threat model."
+title: "Self-Hosting a Discord Music Bot with Rootless Podman"
+description: "How I run Siela, a Discord music and Tambola bot, on one VPS with Podman, Postgres and Valkey. See which features survive a restart and how to deploy it."
 date: "2026-10-23"
-updated: "2026-11-02"
+updated: "2026-12-21"
 tags: ["discord-bot", "typescript", "bun", "postgres", "podman"]
 coverImage: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=1200&h=630&fit=crop"
 author: "Aditya Vikram Mahendru"
 ---
 
-Siela is a single-guild Discord bot, and it is the load-generating workload for a hardened self-hosting stack: rootless Podman 5, Postgres 17, Valkey 8, local vLLM and TTS sidecars, one-shot migrations, and overlay composes for MCP and Caddy. The bot has 59 registered commands, 58 of them slash-enabled, plus 90-ball Tambola and a Siela Coins economy. This post is about the infrastructure underneath it.
+Siela runs music, 90-ball Tambola and a virtual economy for one Discord server. If the bot restarts mid-song, the queue can come back. If it restarts halfway through Tambola, the game is over. Both features run in the same container. The difference is where I store their state.
 
-The build is documented in [siela-bot](https://github.com/DeathSurfing/siela-bot). The scope is one guild and one deployable stack, with no managed services beyond a single VPS. `DISCORD_TOKEN` is the only secret supplied as input; the init script generates the rest.
+## What survives a Discord bot restart?
 
-## What the stack runs
+| Data | Where it lives | After a restart |
+| --- | --- | --- |
+| Music queue | Valkey | Restored on player creation if still present |
+| Playback position | Player process | Lost |
+| Active Tambola game | Bot memory | Cancelled |
+| Siela Coins | Postgres ledger | Balance survives even if the cache is empty |
+
+I run the stack on one VPS with rootless Podman 5. The [Siela repository](https://github.com/DeathSurfing/siela-bot) contains the deployment scripts. If you’re sizing a host, start by separating the bot from the cost of local inference. I documented the measurements in [how I cut a Discord bot’s RAM use](/blog/the-ram-chase).
+
+## Music playback and Tambola commands
 
 Playback uses yt-dlp for extraction and mpv for decoding, and both ship in the bot image, so nothing external is needed at runtime. That makes SoundCloud work without configuration, and YouTube, YouTube Music, and Spotify playlists or albums can be imported straight into the queue.
 
 The main playback commands are `join`, `queue`, `clearqueue`, and `nowplaying`, with the aliases `current`, `currentlyplaying`, `cp`, and `np`. The Lyrics button fetches from LRCLIB when the current track has lyrics. A now-playing message carries pause, resume, skip, a More select for seek back and forward by 10 seconds, shuffle, loop, and filters, and stop. Filters apply live through mpv, so changing one does not restart the track.
 
 Queue persistence depends on the command. `stop` clears the queue stored in Valkey, `disconnect` keeps it, and the next player creation restores whatever is left. Neither resumes the playback position. Containerising this class of Node service is covered in [Docker for frontend developers](/blog/docker-for-frontend-developers).
-
-```ts
-// Illustrative example: same shape as Siela command handlers
-import { SlashCommandBuilder, type ChatInputCommandInteraction } from "discord.js";
-
-export const data = new SlashCommandBuilder()
-  .setName("queue")
-  .setDescription("Show the current music queue");
-
-export async function execute(interaction: ChatInputCommandInteraction) {
-  // Production: read Valkey-backed queue, check guild scope, reply with paged list.
-  // See apps/bot/src/commands/music/music.ts in the repo.
-  await interaction.reply("Queue lookup goes here.");
-}
-```
 
 Tambola is the 90-ball variant: one game per guild, 2 to 20 players, and tickets sent by DM so game state stays out of public channels. Auto-marking is on by default and can be toggled in the lobby. Numbers are called every 12 seconds by default, or 8 on fast and 15 on slow, with a live called board and TTS calls.
 
@@ -104,7 +98,7 @@ I[Caddy] --> E
 
 The money-safety layering follows the same fail-closed reasoning as [making a merchant agent buyable](/blog/making-a-merchant-agent-buyable).
 
-## Compose, overlays, and boot
+## Deploy Siela with rootless Podman
 
 Production is defined in `deploy/podman`: `postgres`, `valkey`, `llm`, `tts`, `bot`, and a one-shot `migrate` service. MCP and Caddy are optional overlays, with `compose.mcp.yaml`, `compose.host.yaml` for `127.0.0.1:8080`, and `compose.proxy.yaml` for the Caddy TLS front door. Everything runs rootless on Podman 5 with cgroups v2.
 
@@ -128,7 +122,7 @@ E --> F[Discord guild registration]
 F --> G[health 3002]
 ```
 
-On a host without `/dev/net/tun`, build the image with host networking (`podman build --network=host`). Remote Podman Desktop connects over SSH with a rootful socket. Single-service VPS deployment is covered in [K3s bare metal](/blog/k3s-bare-metal).
+On a host without `/dev/net/tun`, build the image with host networking (`podman build --network=host`). Remote Podman Desktop connects over SSH with a rootful socket. For a deployment across several physical machines, see [my K3s cluster](/blog/k3s-bare-metal).
 
 `docs/RUNBOOK.md` defines the verification sequence:
 

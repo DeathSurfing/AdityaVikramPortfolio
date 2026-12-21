@@ -49,8 +49,8 @@ export const hire = {
     {
       title: "Data and feature platforms",
       detail:
-        "Feature engineering in Rust on Polars, where the scaling decision is made per column and written down, so a pipeline change reviews like code instead of like a notebook.",
-      evidence: { label: "featrs, scikit-learn style preprocessing for Rust", href: "/projects/featrs" },
+        "I maintain featrs, a Rust library for feature engineering on Polars, and build APIs with Axum to serve applications and their data.",
+      evidence: { label: "My work as a Rust developer in Hyderabad", href: "/blog/hyderabad-rust-developer" },
     },
     {
       title: "Full-stack delivery",

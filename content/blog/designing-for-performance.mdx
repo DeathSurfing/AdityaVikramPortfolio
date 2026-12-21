@@ -1,8 +1,8 @@
 ---
-title: "Designing for Performance: Core Web Vitals"
-description: "How to measure and improve LCP, INP, and CLS, with the techniques that move each number."
+title: "Core Web Vitals Guide to LCP, INP and CLS in Next.js"
+description: "Identify a slow hero image, delayed interaction or layout shift. Check Core Web Vitals thresholds and trace each issue to a fix in Next.js."
 date: "2026-06-12"
-updated: "2026-11-02"
+updated: "2026-12-21"
 tags: ["performance", "web", "optimization", "css"]
 coverImage: "/blog/web-vitals.png"
 coverWidth: 1030
@@ -10,100 +10,54 @@ coverHeight: 298
 author: "Aditya Vikram Mahendru"
 ---
 
-## Core Web Vitals
+A slow hero image, an unresponsive menu and a button that moves as you tap it are three different performance problems. Start by matching the symptom to a metric so you can tell whether a change actually helped.
 
-Core Web Vitals are the field metrics Google uses to describe loading, interactivity, and visual stability. They matter to search ranking and to what a user experiences on a slow connection.
+## What is a good Core Web Vitals score?
 
-### The three metrics
+| Metric | Good at the 75th percentile | What to inspect first |
+| --- | --- | --- |
+| Largest Contentful Paint (LCP) | 2.5 seconds or less | When the largest visible image or text appears |
+| Interaction to Next Paint (INP) | 200 milliseconds or less | What runs between input and the next paint |
+| Cumulative Layout Shift (CLS) | 0.1 or less | Elements that change position unexpectedly |
 
-1. Largest Contentful Paint (LCP) measures loading.
-2. Interaction to Next Paint (INP) measures responsiveness.
-3. Cumulative Layout Shift (CLS) measures visual stability.
+[Google’s Web Vitals guidance](https://web.dev/articles/vitals) evaluates all three in field data, with mobile and desktop assessed separately. An average across devices can hide the exact group having trouble.
 
-## LCP
+## LCP and the hero image
 
-LCP is the time until the largest visible element, usually an image or a text block, is rendered. The threshold for a good score is 2.5 seconds.
-
-### Images
+Inspect the LCP element in the browser’s Performance panel first. If it is an image, look at when the request starts, how large the transfer is and how long the page waits to paint it after download. A slow response from the server can delay every request that follows.
 
 ```tsx
-import Image from 'next/image'
+import Image from "next/image"
 
-// Bad: no size hints
-<img src="/hero.jpg" alt="Hero" />
-
-// Good: explicit dimensions, priority for the hero image
-<Image
-  src="/hero.jpg"
-  alt="Hero"
-  width={1200}
-  height={630}
-  priority
-  className="border-2 border-border rounded"
-/>
-```
-
-Declaring the dimensions lets the browser reserve space before the file arrives, which helps LCP and CLS at the same time.
-
-### Critical CSS
-
-Inline the CSS for above-the-fold content in the `<head>` so the first paint does not wait on a stylesheet:
-
-```html
-<style>
-  /* Critical styles only */
-  html { font-family: sans-serif }
-  .hero { display: flex; min-height: 80vh }
-</style>
-```
-
-## CLS
-
-CLS measures unexpected layout movement. The threshold for a good score is 0.1.
-
-### Give every image dimensions
-
-```css
-/* Bad: causes layout shift */
-img { width: 100% }
-
-/* Good: reserves space */
-img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
+export function Hero() {
+  return (
+    <Image
+      src="/portrait-wide.webp"
+      alt="Aditya Vikram Mahendru"
+      width={2400}
+      height={1351}
+      sizes="(min-width: 1024px) 36vw, 100vw"
+      className="w-full h-auto"
+      preload
+    />
+  )
 }
 ```
 
-### Reserve space for embeds
+The [Next.js Image component](https://nextjs.org/docs/app/api-reference/components/image) uses `sizes` to help the browser choose a source. Match it to the rendered width. Use `preload` for a known LCP image that would otherwise be discovered late. Preloading every card competes with the hero for bandwidth.
 
-```tsx
-// Reserve space for embeds
-<div style={{ aspectRatio: '16/9', maxWidth: '560px' }}>
-  <YouTubeEmbed videoId="dQw4w9WgXcQ" />
-</div>
-```
+## CLS and space for late content
 
-## INP
+Image dimensions let the browser reserve space before the download finishes. For an embedded player, give its wrapper the correct aspect ratio before loading the iframe. For a slow data panel, size the loading placeholder to match its final content.
 
-INP is the time from a user interaction to the browser painting the next frame. The threshold for a good score is 200 milliseconds.
+If the shift happens after a scroll, record the interaction in DevTools. Look for the element that grew just above the moving text. The text that moved may be innocent.
 
-### Split the code
+## INP and main-thread work
 
-```tsx
-// Dynamic import for heavy components
-const HeavyChart = dynamic(() => import('@/components/Chart'), {
-  loading: () => <ChartSkeleton />,
-  ssr: false,
-})
-```
-
-### Break up long tasks
-
-A single task that runs longer than 50 milliseconds blocks the main thread, so input is queued behind it. Split the work across tasks:
+Record a slow click and look at what occupied the main thread before the handler started, inside the handler and before the next paint. A long task that starts just before a click can delay even a tiny handler.
 
 ```typescript
-function processItems(items: Item[]) {
+function processItems<T>(items: readonly T[], process: (item: T) => void) {
   let i = 0
   function chunk() {
     const end = Math.min(i + 50, items.length)
@@ -119,31 +73,10 @@ function processItems(items: Item[]) {
 }
 ```
 
-`setTimeout`, `requestIdleCallback`, and `scheduler.yield()` all let the browser paint between chunks.
+This example yields between groups of 50 items. Measure the time per group on a slower phone and adjust the batch size. It won’t help if a single call to `process` is already too expensive. For CPU-heavy work that doesn’t need the DOM, consider a worker.
 
-## Measuring
+## How to verify a fix
 
-| Tool | What it measures | How it runs |
-|---|---|---|
-| Lighthouse | Lab audit of a single load | Automated |
-| Web Vitals library | Real user measurements | In the page |
-| Chrome DevTools | Detailed profiling | Manual |
+Use Search Console or real-user measurements to find the affected device group. Reproduce the page load or interaction in DevTools, change one thing and repeat the same test. Lighthouse can help diagnose loading problems, but a page-load score alone can’t tell you how a menu feels after ten minutes of use.
 
-Lab tools tell you what could be slow. Field data tells you what is slow for the people using the site. Measure in the field first, then reproduce the largest problem in the lab.
-
-## Where to spend the effort
-
-Each metric maps to a short list of levers. Start with the one that matches the failing number.
-
-```mermaid
-flowchart LR
-  LCP[LCP] --> Images[Set image dimensions]
-  LCP --> Priority[Mark the hero image priority]
-  LCP --> CSS[Inline critical CSS]
-  CLS[CLS] --> Images
-  CLS --> Reserve[Reserve space for embeds]
-  INP[INP] --> Split[Split heavy components]
-  INP --> Tasks[Break long tasks into chunks]
-```
-
-Measure first, fix the bottleneck the measurement identifies, then measure again. Most sites only need two or three of the techniques above, and which two depends on which metric is failing.
+For a worked example, [my portfolio performance audit](/blog/portfolio-performance-audit) shows where I cut 914 KB of images and 35% of JavaScript. Those are transfer savings. Check the field metrics separately to see how much visitors benefited.

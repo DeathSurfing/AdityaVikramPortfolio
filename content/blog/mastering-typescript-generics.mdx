@@ -1,8 +1,8 @@
 ---
-title: "Mastering TypeScript Generics: constraints and components"
-description: "How generics work in TypeScript, from the basic type parameter to constraints and generic components, with examples of when one is worth adding."
+title: "TypeScript Generic Constraints with extends and keyof"
+description: "Use extends to require a property and keyof to restrict a key. See how inference works, why TS2339 appears, and how to type a React list."
 date: "2026-06-20"
-updated: "2026-11-02"
+updated: "2026-12-21"
 tags: ["typescript", "javascript", "programming"]
 coverImage: "/blog/typescript-generics.png"
 coverWidth: 554
@@ -10,105 +10,113 @@ coverHeight: 554
 author: "Aditya Vikram Mahendru"
 ---
 
-## What generics are
+A **TypeScript generic constraint** sets the minimum shape a type argument must have. In `T extends { length: number }`, the function can read `value.length` and the caller keeps the full type of `T`.
 
-Generics let one implementation work with several types while keeping the type relationship between input and output. A type parameter is a placeholder that the caller fills in.
-
-### The problem
-
-Without generics you either duplicate the function or lose its type:
+Here’s where the distinction matters. Suppose a function rejects empty lists and returns the input. If you give it a list of users, you still want to read each user's name afterwards.
 
 ```typescript
-// Type-safe but duplicated
-function identityNumber(arg: number): number { return arg }
-function identityString(arg: string): string { return arg }
+function requireContent<T extends { length: number }>(value: T): T {
+  if (value.length === 0) throw new Error("Empty input")
+  return value
+}
 
-// Flexible but unsafe
-function identityAny(arg: any): any { return arg }
+const users = requireContent([{ id: 7, name: "Ada" }])
+users.map(user => user.name) // string[]
+requireContent("draft").toUpperCase() // also works
+
+// @ts-expect-error — numbers have no length
+requireContent(42)
 ```
 
-### The generic version
+The compiler accepts `requireContent("")` because the empty string has a length. The check for zero still has to happen at runtime.
+
+## Why TypeScript reports TS2339
+
+Try removing `extends` from the signature. The body now has to work for every possible `T`, including numbers. TypeScript reports `Property 'length' does not exist on type 'T'` at the point you read it.
+
+There are two useful fixes. Pick the one that matches what comes out of the function.
 
 ```typescript
-function identity<T>(arg: T): T {
-  return arg
+function size(value: { length: number }): number {
+  return value.length
 }
 
-const num = identity(42)        // Type: number
-const str = identity("hello")   // Type: string
+function keep<T extends { length: number }>(value: T): T {
+  console.log(value.length)
+  return value
+}
 ```
 
-The return type follows the argument type, which neither `any` nor the duplicated pair can express.
+`size` always returns a number, so the argument's other properties are irrelevant. `keep` needs the type parameter to connect its return value to its input. A return annotation of `{ length: number }` would hide `map` from the caller.
 
-## Practical patterns
+## How K extends keyof T checks a property name
 
-### Constraints
-
-`extends` limits which types a parameter accepts:
+A second type parameter can depend on the first. This is useful when the return type depends on which key the caller picks.
 
 ```typescript
-interface HasLength {
-  length: number
+function getField<T, K extends keyof T>(row: T, key: K): T[K] {
+  return row[key]
 }
 
-function logLength<T extends HasLength>(arg: T): T {
-  console.log(arg.length)
-  return arg
-}
+const project = { title: "Portfolio", stars: 12 }
+const title = getField(project, "title") // string
+const stars = getField(project, "stars") // number
 
-logLength("hello")     // string has length
-logLength([1, 2, 3])   // arrays have length
-logLength(42)          // compile error: number has no length
+// @ts-expect-error — the key is stars, plural
+getField(project, "star")
 ```
 
-### Generic React components
+For this object, `keyof T` is `"title" | "stars"`. At the second call, TypeScript infers `K` as `"stars"`, so `T[K]` resolves to `number`. If you wrote `key: keyof T` and returned `T[keyof T]`, both calls would return `string | number`.
+
+A key read from a URL starts out as a string. Narrow it before calling `getField`. An assertion like `key as keyof typeof project` would let a misspelling slip through at runtime.
+
+## A generic React list with stable keys
+
+The list needs an ID for React. The caller knows how to display everything else.
 
 ```tsx
-interface ListProps<T> {
-  items: T[]
-  renderItem: (item: T) => React.ReactNode
+import type { ReactNode } from "react"
+
+type ListProps<T> = {
+  items: readonly T[]
+  renderItem: (item: T) => ReactNode
 }
 
-function List<T>({ items, renderItem }: ListProps<T>) {
+function List<T extends { id: string | number }>({
+  items, renderItem,
+}: ListProps<T>) {
   return (
     <ul>
-      {items.map((item, i) => (
-        <li key={i}>{renderItem(item)}</li>
+      {items.map(item => (
+        <li key={item.id}>{renderItem(item)}</li>
       ))}
     </ul>
   )
 }
+
+const people = [{ id: 7, name: "Ada" }]
+const list = <List items={people} renderItem={p => p.name} />
 ```
 
-The component keeps the item type through `renderItem`, so a typo in the render function fails at the call site instead of at runtime.
+The list can read `item.id`. Only the callback can read `p.name`, because the call site supplied the concrete item type. The caller still needs to provide unique IDs among siblings.
 
-### A key-value store
+## Why a constraint can’t create a T
+
+A common surprise comes when you try to manufacture a fallback inside the function.
 
 ```typescript
-class Store<T extends Record<string, unknown>> {
-  private data: T
-
-  constructor(initial: T) {
-    this.data = initial
-  }
-
-  get<K extends keyof T>(key: K): T[K] {
-    return this.data[key]
-  }
-
-  set<K extends keyof T>(key: K, value: T[K]): void {
-    this.data[key] = value
-  }
+function first<T extends { id: number }>(items: readonly T[]): T {
+  // @ts-expect-error — T might also require a name
+  return items.length ? items[0]! : { id: 0 }
 }
 ```
 
-`get` returns the type of the specific key, so `store.get("count")` is a number and `store.set("count", "one")` does not compile.
+If the caller passed `{ id: number, name: string }[]`, the fallback would be missing `name`. Return `T | undefined` or ask the caller for a complete fallback.
 
-## When to add one
+```typescript
+function firstOr<T>(items: readonly T[], fallback: T): T {
+  return items[0] ?? fallback
+}
+```
 
-- Utility functions that operate on several types
-- Data structures such as stacks, queues, and trees
-- Components that render different item types
-- API wrappers where the response type varies
-
-Start with the concrete version. Add a type parameter when a second caller needs the same logic with a different type, and add a constraint when the body needs a property the parameter does not guarantee.
+The new implementation never reads `id`, so the constraint disappears too. The [TypeScript handbook on generics](https://www.typescriptlang.org/docs/handbook/2/generics.html) goes deeper into inference and constraints. For a case where a small interface is enough, see the [repository port in my TypeScript clean architecture example](/blog/typescript-clean-architecture).
