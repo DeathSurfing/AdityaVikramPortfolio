@@ -34,6 +34,8 @@ This distinction changes what gets optimized. Chasing RSS leads toward a smaller
 
 ```mermaid
 flowchart TD
+  accTitle: Which part of 971 MB of RSS matters
+  accDescr: Start from ps showing 971 MB of RSS and ask whether the page is file backed. If yes, it is the memory-mapped model in page cache, which the kernel can reclaim, so ignore it until pressure proves otherwise. If no, it is anonymous heap and stack memory owned by the process, so read anon from memory.stat, then optimize anonymous memory and VRAM placement.
   A[ps shows 971 MB RSS] --> B{Is the page file backed?}
   B -- Yes, model mmap --> C[Page cache, reclaimable by kernel]
   B -- No, heap and stacks --> D[Anonymous memory, owned by process]
@@ -63,6 +65,8 @@ I copied the 595 libraries from the Proxmox host into the container library dire
 
 ```mermaid
 flowchart TB
+  accTitle: Why the model fell back to CPU
+  accDescr: After a driver update the container starts and CUDA compares the kernel module with the userspace libraries. With a 595 kernel module and 535 libraries, CUDA fails to start, llama.cpp picks the CPU, and the health endpoint still passes at 13 tokens per second. With matching 595 libraries, 27 layers load to VRAM and it passes at 90 to 120 tokens per second.
   A[Container starts after driver update] --> B[CUDA compares kernel module and userspace libs]
   B -- 595 kernel with 535 userspace --> C[CUDA init fails, llama.cpp selects CPU]
   C --> D[Health endpoint passes at 13 tok per s]

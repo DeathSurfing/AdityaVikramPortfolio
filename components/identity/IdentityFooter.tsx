@@ -5,8 +5,9 @@ import { profile } from '@/data/profile';
 import BackToTop from './BackToTop';
 import ContactClose from './ContactLinks';
 
-// The closing screen of every page: the close (contact by default, or the
-// page's own) and the site links in one footer.
+// The foot of every page: the close and the site links in one footer. The
+// default close is the compact contact line; home and hire pass their own full
+// one, and `close={null}` leaves only the site links.
 export default function IdentityFooter({
   close,
   hm,
@@ -15,10 +16,13 @@ export default function IdentityFooter({
   // Screens the closing takes on a phone (see Section).
   hm?: 2;
 }) {
+  const compact = !close;
   return (
-    <footer className={`closing site-footer${hm === 2 ? ' screens-m2' : ''}`}>
+    <footer className={`closing site-footer${compact ? ' closing--compact' : ''}${hm === 2 ? ' screens-m2' : ''}`}>
       <div className="wrap">
-        <div className="closing-close">{close ?? <ContactClose />}</div>
+        {close !== null && (
+          <div className="closing-close">{close ?? <ContactClose compact />}</div>
+        )}
 
         <div className="closing-foot">
           <div className="footer-grid">

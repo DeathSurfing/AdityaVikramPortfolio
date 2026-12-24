@@ -7,12 +7,15 @@
 //
 // The address is not a secret here: llms.txt, the JSON-LD, /api/profile, and the
 // markdown routes all publish it, so obfuscation only ever broke the link.
+//
+// The marker spans are hidden so a flex or grid parent does not count them as
+// items and add its gap around them.
 export function EmailOff({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <span dangerouslySetInnerHTML={{ __html: "<!--email_off-->" }} />
+      <span hidden dangerouslySetInnerHTML={{ __html: "<!--email_off-->" }} />
       {children}
-      <span dangerouslySetInnerHTML={{ __html: "<!--/email_off-->" }} />
+      <span hidden dangerouslySetInnerHTML={{ __html: "<!--/email_off-->" }} />
     </>
   )
 }

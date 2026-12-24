@@ -1,3 +1,4 @@
+import { NewTabHint } from '@/components/NewTabHint';
 import { upstreamContributions } from '@/data/identity';
 import ActivityGraph from './ActivityGraph';
 import { Section } from './Section';
@@ -9,8 +10,8 @@ export default function ContributionsSection() {
         <ActivityGraph />
 
         <div className="flex flex-col gap-5">
-          <p className="upstream-title">Upstream pull requests</p>
-          <ul className="upstream-list">
+          <h3 id="upstream-heading" className="upstream-title">Upstream pull requests</h3>
+          <ul className="upstream-list" aria-labelledby="upstream-heading">
             {upstreamContributions.map((pr) => (
               <li key={pr.url}>
                 <a href={pr.url} target="_blank" rel="noopener noreferrer" className="card upstream-card">
@@ -22,6 +23,7 @@ export default function ContributionsSection() {
                   <span className="upstream-pr">{pr.title}</span>
                   <span className={`upstream-state upstream-state--${pr.state}`}>
                     {pr.state === 'merged' ? 'Merged' : 'Open'} · #{pr.url.split('/').pop()}
+                    <NewTabHint />
                   </span>
                 </a>
               </li>

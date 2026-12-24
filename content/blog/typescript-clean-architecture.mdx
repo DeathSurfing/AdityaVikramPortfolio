@@ -31,6 +31,8 @@ Each arrow below is an import. Follow the arrows from `reserveSeat` and you can 
 
 ```mermaid
 flowchart LR
+  accTitle: Which file depends on which
+  accDescr: main.ts depends on reserveSeat and postgresSeats. postgresSeats imports the port type from reserveSeat and depends on the pg driver. reserveSeat depends only on the reservation rule.
   Main[main.ts] --> Service[reserveSeat]
   Main --> PG[postgresSeats]
   PG -->|imports port type| Service

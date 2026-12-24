@@ -50,6 +50,11 @@ export const bioParagraphs: BioSegment[][] = [
   ],
 ];
 
+// The home page's first line. The job title sits right above it, so it does not
+// repeat it (profile.shortBio does, for pages that show no title).
+export const heroIntro =
+  'I build open source tools and digital products: Next.js, TypeScript, and Rust on the web; Python, PyTorch, and MLOps for ML systems.';
+
 export interface HeroFact {
   value: string;
   label: string;

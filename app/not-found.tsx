@@ -6,26 +6,26 @@ import PageHero from "@/components/identity/PageHero"
 export default function NotFound() {
   return (
     <>
-      <main id="main" className="page-main">
+      <main id="main" tabIndex={-1} className="page-main">
         <PageHero
           crumbs={[{ label: "home", href: "/" }, { label: "not found" }]}
-          title="page not found"
+          title="Page not found"
           lead="The page you're looking for doesn't exist or has been moved."
         >
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/" className="action-primary">
-              <span aria-hidden>←</span> home
+              <span aria-hidden>←</span> Home
             </Link>
             <Link href="/projects" className="action-ghost">
-              projects <span aria-hidden>→</span>
+              Projects <span aria-hidden>→</span>
             </Link>
             <Link href="/blog" className="action-ghost">
-              blog <span aria-hidden>→</span>
+              Blog <span aria-hidden>→</span>
             </Link>
           </div>
         </PageHero>
       </main>
-      <IdentityFooter />
+      <IdentityFooter close={null} />
     </>
   )
 }

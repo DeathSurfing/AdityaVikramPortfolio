@@ -58,7 +58,7 @@ export default function StackTable() {
               );
             })}
           </ul>
-          <div className="stack-proof">
+          <div className="stack-proof" role="group" aria-label={`Shipped with ${category.label}`}>
             {category.evidence.map((item) => (
               <Link key={item.href} href={item.href} className="proof-link">
                 {item.label} <span aria-hidden>→</span>

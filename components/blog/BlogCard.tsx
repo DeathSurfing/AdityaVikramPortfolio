@@ -10,6 +10,7 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 
 export function BlogCard({ post, featured = false }: { post: BlogPost; featured?: boolean }) {
   const Heading = featured ? "h2" : "h3"
+  const teaser = post.teaser || post.description
 
   return (
     <Link className="blog-story" data-featured={featured || undefined} href={`/blog/${post.slug}`}>
@@ -27,14 +28,14 @@ export function BlogCard({ post, featured = false }: { post: BlogPost; featured?
       )}
       <div className="blog-story-copy">
         <div className="blog-byline">
-          {featured && <span className="post-lead-tag">Latest</span>}
+          {featured && <span className="post-lead-tag">Latest</span>}{" "}
           <time dateTime={post.date}>{dateFormat.format(new Date(post.date))}</time>
           <span aria-hidden>·</span>
           {post.readingTime}
         </div>
         <Heading className="blog-story-title">{post.title}</Heading>
-        {(post.teaser || post.description) && <p>{post.teaser || post.description}</p>}
-        {featured && <span className="blog-read">Read the post <span aria-hidden>↗</span></span>}
+        {teaser && <p>{teaser}</p>}
+        {featured && <span className="blog-read">Read the post <span aria-hidden>→</span></span>}
       </div>
     </Link>
   )

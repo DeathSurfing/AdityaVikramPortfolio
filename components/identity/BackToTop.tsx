@@ -7,8 +7,8 @@ export default function BackToTop() {
   };
 
   return (
-    <button type="button" onClick={scrollToTop} className="footer-link">
-      top ↑
+    <button type="button" onClick={scrollToTop} className="footer-link" aria-label="Back to top">
+      top <span aria-hidden>↑</span>
     </button>
   );
 }

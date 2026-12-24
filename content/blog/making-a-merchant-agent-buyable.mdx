@@ -17,6 +17,8 @@ The purchase path, end to end:
 
 ```mermaid
 sequenceDiagram
+  accTitle: An agent buying from a merchant
+  accDescr: The agent reads the catalog from aiter-server and sends a signed checkout request. The server creates an order in Postgres and a payment link in Razorpay, and the agent receives the link and pays. Razorpay sends a paid webhook to the server, which verifies its HMAC and marks the order paid, idempotently.
   participant A as Agent
   participant S as aiter-server
   participant DB as Postgres

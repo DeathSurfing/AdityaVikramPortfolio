@@ -2,6 +2,7 @@ import Image from "next/image"
 import Link from "next/link"
 
 import { EmailOff } from "@/components/EmailOff"
+import { NewTabHint } from "@/components/NewTabHint"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 import PageHero from "@/components/identity/PageHero"
 import { Section, SectionHead } from "@/components/identity/Section"
@@ -45,7 +46,10 @@ function HireContact() {
                 <li key={item.label}>
                   {external ? (
                     <a href={item.href} className="link-tile" target="_blank" rel="noopener noreferrer">
-                      {item.label}
+                      <span>
+                        {item.label}
+                        <NewTabHint />
+                      </span>
                       <span aria-hidden>↗</span>
                     </a>
                   ) : item.href.startsWith("mailto:") ? (
@@ -78,7 +82,7 @@ export default function HirePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(hireJsonLd()) }}
       />
-      <main id="main" className="page-main">
+      <main id="main" tabIndex={-1} className="page-main">
         <PageHero
           crumbs={[{ label: "home", href: "/" }, { label: "hire" }]}
           title={hire.title}
@@ -88,7 +92,7 @@ export default function HirePage() {
             <div className="hero-photo">
               <Image
                 src={profile.portrait}
-                alt={profile.name}
+                alt={`${profile.name} reading a book`}
                 width={1000}
                 height={1250}
                 priority
@@ -101,7 +105,7 @@ export default function HirePage() {
           <div className="flex flex-wrap items-center gap-3">
             <EmailOff>
               <a href={`mailto:${profile.email}`} className="action-primary">
-                Email me the brief <span aria-hidden>↗</span>
+                Email me the brief <span aria-hidden>→</span>
               </a>
             </EmailOff>
             <Link href="/resume" className="action-ghost">

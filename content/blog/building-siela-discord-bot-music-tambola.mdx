@@ -72,6 +72,8 @@ The codebase is a TypeScript monorepo with shared contracts:
 
 ```mermaid
 flowchart LR
+  accTitle: Siela bot services
+  accDescr: Discord users reach the bot, which uses Postgres 17, Valkey 8, a vLLM model server, KittenTTS, a control API on port 3001 and a health endpoint on port 3002. The MCP app calls the control API, a migrate job runs against Postgres, and data is kept in the Postgres, Valkey and model cache volumes.
 A[Discord users] --> B[apps bot]
 B --> C[Postgres 17]
 B --> D[Valkey 8]
@@ -88,6 +90,8 @@ The hardening follows from the threat model. The bot container runs read-only wi
 
 ```mermaid
 flowchart LR
+  accTitle: Siela bot network paths
+  accDescr: Discord users reach the bot, which calls the internal vLLM and KittenTTS services. Host port 8080 and Caddy both lead to the MCP app, which calls the control API on port 3001, which controls the bot.
 A[Discord users] --> B[apps bot]
 B --> C[vLLM llm internal]
 B --> D[KittenTTS tts internal]
@@ -115,6 +119,8 @@ export DISCORD_TOKEN="..."
 
 ```mermaid
 flowchart TB
+  accTitle: Siela bot startup order
+  accDescr: podman-init runs first, then compose up. Once Postgres 17 and Valkey 8 are healthy the migrations run, then the bot starts, registers with the Discord guild, and serves its health endpoint on port 3002.
 A[podman-init] --> B[compose up]
 B --> C[Postgres 17 Valkey 8 healthy]
 C --> D[migrate]

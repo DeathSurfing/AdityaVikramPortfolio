@@ -95,7 +95,7 @@ export default async function BlogPostPage({ params }: PageProps) {
   const readingTimeText = post.readingTime
   const toc: { text: string; id: string }[] = []
   let inFence = false
-  for (const line of content.split("\n")) {
+  for (const line of content.split(/\r?\n/)) {
     if (line.trim().startsWith("```")) {
       inFence = !inFence
       continue
@@ -118,7 +118,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   return (
     <>
-      <main id="main" className="page-main illustrated-page">
+      <main id="main" tabIndex={-1} className="page-main illustrated-page">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -138,6 +138,7 @@ export default async function BlogPostPage({ params }: PageProps) {
             { label: "blog", href: "/blog" },
           ]}
           title={data.title}
+          titleId="article-title"
           titleClassName="article-title"
           lead={data.description || undefined}
           asideAspectRatio={`${post.coverWidth ?? 1200} / ${post.coverHeight ?? 630}`}
@@ -178,10 +179,10 @@ export default async function BlogPostPage({ params }: PageProps) {
 
         {/* The article reads as one long section: a reading page is not cut
             into screens. */}
-        <section className="article-section" aria-label="Article" data-screen="free">
+        <section className="article-section" data-screen="free">
           <div className="reading-progress" aria-hidden />
           <div className="wrap">
-            <article>
+            <article aria-labelledby="article-title">
               <div className={toc.length > 0 ? "article-layout" : ""}>
                 {toc.length > 0 && (
                   <nav className="article-rail" aria-label="On this page">
@@ -203,8 +204,8 @@ export default async function BlogPostPage({ params }: PageProps) {
               </div>
 
               {related.length > 0 && (
-                <section className="mt-16 border-t border-line pt-8">
-                  <h2 className="section-label mb-6">Related posts</h2>
+                <section aria-labelledby="related-heading" className="mt-16 border-t border-line pt-8">
+                  <h2 id="related-heading" className="section-label mb-6">Related posts</h2>
                   <BlogGrid posts={related} />
                 </section>
               )}

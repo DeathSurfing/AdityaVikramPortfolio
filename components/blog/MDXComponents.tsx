@@ -3,6 +3,7 @@ import Image from "next/image"
 import Link from "next/link"
 import type { MDXComponents as MDXComponentsType } from "mdx/types"
 
+import { NewTabHint } from "@/components/NewTabHint"
 import CodeBlock from "./CodeBlock"
 import MermaidDiagram from "./MermaidDiagram"
 import { slugifyHeading } from "@/lib/slug"
@@ -37,6 +38,7 @@ export const mdxComponents: MDXComponentsType = {
       rel={props.href?.startsWith("http") ? "noopener noreferrer" : undefined}
     >
       {props.children}
+      {props.href?.startsWith("http") && <NewTabHint />}
     </Link>
   ),
   pre: (props: ComponentProps<"pre">) => {
@@ -106,8 +108,14 @@ export const mdxComponents: MDXComponentsType = {
   ),
   hr: () => <hr className="my-12 border-t border-line" />,
   table: (props: ComponentProps<"table">) => (
-    <div className="my-8 overflow-x-auto border border-line">
-      {/* A wide table scrolls inside its frame on a phone. */}
+    // A wide table scrolls inside its frame on a phone, so the frame takes
+    // focus for keyboard scrolling.
+    <div
+      className="my-8 overflow-x-auto border border-line"
+      role="group"
+      aria-label="Table"
+      tabIndex={0}
+    >
       <table className="w-full text-sm" data-edge-free {...props} />
     </div>
   ),
@@ -115,7 +123,7 @@ export const mdxComponents: MDXComponentsType = {
     <thead className="border-b border-line bg-surface" {...props} />
   ),
   th: (props: ComponentProps<"th">) => (
-    <th className="px-4 py-2.5 text-left font-medium text-foreground" {...props} />
+    <th scope="col" className="px-4 py-2.5 text-left font-medium text-foreground" {...props} />
   ),
   td: (props: ComponentProps<"td">) => (
     <td className="border-t border-line px-4 py-2.5 text-ring" {...props} />

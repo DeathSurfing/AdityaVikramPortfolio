@@ -9,6 +9,9 @@ type Month = { name: string; weekIndex: number };
 const fmt = (s: string) =>
   new Date(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
+const fmtMonth = (month: string) =>
+  new Date(`${month}-01T00:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
 const LEVEL_COLORS: Record<string, string> = {
   '0': 'var(--surface)',
   '1': 'color-mix(in srgb, var(--signal) 14%, var(--background))',
@@ -109,6 +112,14 @@ export default function ActivityGraph() {
 
   const activeDays = weeks.flat().filter((day) => day.count > 0).length;
 
+  // The same year in words: active days per month, for readers of the graph
+  // who cannot see its colours.
+  const monthTotals = new Map<string, number>();
+  weeks.flat().forEach((day) => {
+    const month = day.date.slice(0, 7);
+    monthTotals.set(month, (monthTotals.get(month) ?? 0) + (day.count > 0 ? 1 : 0));
+  });
+
   return (
     // The graph loads after paint; its box keeps its height meanwhile.
     <div className="activity-slot">
@@ -165,25 +176,42 @@ export default function ActivityGraph() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3 font-mono text-label text-muted-foreground">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5" aria-hidden>
                 <span>Less</span>
                 {['0', '1', '2', '3', '4'].map((level) => (
                   <span
                     key={level}
                     className="size-2.5 rounded-cell"
                     style={{ backgroundColor: LEVEL_COLORS[level] }}
-                    aria-hidden
                   />
                 ))}
                 <span>More</span>
               </div>
             </div>
 
+            <table className="sr-only">
+              <caption>Active days on GitHub by month</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Month</th>
+                  <th scope="col">Active days</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...monthTotals].map(([month, days]) => (
+                  <tr key={month}>
+                    <th scope="row">{fmtMonth(month)}</th>
+                    <td>{days}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
             {tooltip.show && (
               <div
                 className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full border border-line-strong bg-card px-2.5 py-1.5 font-mono text-xs text-foreground"
                 style={{ left: tooltip.x, top: tooltip.y }}
-                role="status"
+                aria-hidden
               >
                 {tooltip.content}
               </div>

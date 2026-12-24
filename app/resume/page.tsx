@@ -12,7 +12,7 @@ export const metadata = pageMetadata({
 export default function ResumePage() {
   return (
     <>
-      <main id="main" className="page-main">
+      <main id="main" tabIndex={-1} className="page-main">
         <ResumeClient />
       </main>
       <IdentityFooter />

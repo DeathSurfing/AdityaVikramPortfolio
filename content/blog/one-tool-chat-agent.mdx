@@ -20,6 +20,8 @@ The browser posts a message and receives a stream. The server writes the user qu
 
 ```mermaid
 flowchart LR
+  accTitle: Askline request flow
+  accDescr: The browser posts to the chat API in FastAPI, which streams events back and stores turns in SQLite. FastAPI hands the turn to LangGraph, which calls a search chain over Wikipedia, SearXNG, and Bing, DuckDuckGo and Mojeek. LangGraph returns an answer with citations, and FastAPI saves it with its sources.
   B[Browser] -->|POST /api/chat| A[FastAPI]
   A --> D[(SQLite: turns and asks)]
   A -->|SSE events| B

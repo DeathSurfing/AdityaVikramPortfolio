@@ -20,7 +20,7 @@ export default function Showcase({
             href={`/projects/${project.slug}`}
             className="frame showcase-media"
             data-visual
-            aria-label={`Open ${project.name}`}
+            aria-hidden
             tabIndex={-1}
           >
             <Image
@@ -40,7 +40,7 @@ export default function Showcase({
             <div className="showcase-links">
               <Link href={`/projects/${project.slug}`} className="project-detail-link">
                 View project <span className="sr-only">{project.name}</span>
-                <span aria-hidden>↗</span>
+                <span aria-hidden>→</span>
               </Link>
               <ProjectLinks project={project} />
             </div>

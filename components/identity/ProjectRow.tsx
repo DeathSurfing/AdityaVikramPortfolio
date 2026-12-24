@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { NewTabHint } from '@/components/NewTabHint';
 import type { Project } from '@/data/projects';
 
 // One project as a row of an index: number, name, one line, stack, links.
@@ -23,7 +24,7 @@ export default function ProjectRow({ project, index }: { project: Project; index
               className="project-row-art"
             />
             {project.name}
-            <span className="project-row-arrow" aria-hidden>↗</span>
+            <span className="project-row-arrow" aria-hidden>→</span>
           </Link>
         </h3>
         <p className="project-row-desc">{project.description}</p>
@@ -56,7 +57,8 @@ export function ProjectLinks({ project }: { project: Project }) {
           >
             {link.label}
             <span className="sr-only"> for {project.name}</span>
-            <span className="arrow" aria-hidden>↗</span>
+            {!internal && <NewTabHint />}
+            <span className="arrow" aria-hidden>{internal ? '→' : '↗'}</span>
           </a>
         );
       })}

@@ -31,6 +31,8 @@ Which paths exist is not obvious. OpenCode scans its own config directory, `~/.a
 
 ```mermaid
 flowchart TD
+  accTitle: How OpenCode and Pi find the same skills
+  accDescr: OpenCode scans one directory of real files and two links. Pi scans the same two links, a skills array in its settings, and skills bundled in its own packages, which are linked in so OpenCode sees them too. Every path ends at one directory of real files, giving one catalogue entry per skill, and a fleet skill beats a package skill with the same id.
   subgraph OC["OpenCode scans"]
     O1["~/.config/opencode/skills/ real files"]
     O2["~/.agents/skills/ link"]
@@ -88,6 +90,8 @@ The obvious approach is a `sed` after installation, which works until an upstrea
 
 ```mermaid
 stateDiagram-v2
+  accTitle: Patch script states
+  accDescr: The script inspects the package and ends in one of four states. If the package is absent it exits 0 with nothing to patch. If the source is already patched it exits 0 and says so. If the source matches the unpatched form it writes the session id. If the source matches neither form it exits non-zero and the patch fails.
   [*] --> Inspect
   Inspect --> Absent: package not installed
   Inspect --> Fixed: source matches the patched form
@@ -131,6 +135,8 @@ pi mcp remove t3
 
 ```mermaid
 sequenceDiagram
+  accTitle: Two ways to finish the sign-in
+  accDescr: pi mcp login on debian prints an authorize URL and listens on a loopback port. If the operator opens the URL in a browser on the workstation, 127.0.0.1 resolves to the workstation, nothing is listening, and the page does not load. If the operator passes the URL to the script on debian, the script creates a pairing credential, posts the decision to the t3 server, and the server calls back to the listener, which writes mcp-auth.json and reports 68 tools.
   participant O as Operator
   participant W as Workstation browser
   participant L as pi mcp login on debian

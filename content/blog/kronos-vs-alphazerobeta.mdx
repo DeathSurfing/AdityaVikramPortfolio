@@ -28,6 +28,8 @@ The two arms meet only at the portfolio:
 
 ```mermaid
 flowchart TB
+  accTitle: How both models reach the same score
+  accDescr: Market data is cut into walk-forward folds from January 2014 to December 2024. Each fold feeds a Kronos forecast and AlphaZeroBeta positions. A rule converts the forecast to weights, both become portfolios, and the portfolio is scored on risk-adjusted return with interval estimates. The Kronos forecast is also checked for error against a random walk.
   Data[Market data] --> Fold[Walk-forward fold, Jan 2014 to Dec 2024]
   Fold --> K[Kronos forecast]
   Fold --> Z[AlphaZeroBeta positions]

@@ -94,7 +94,8 @@ export function getAllPosts(): BlogPost[] {
       const slug = file.replace(/\.mdx$/, "")
       const source = fs.readFileSync(path.join(blogDir, file), "utf8")
       const { data, content } = matter(source)
-      const stats = readingTime(content)
+      // Diagram descriptions are for screen readers; they do not add reading time.
+      const stats = readingTime(content.replace(/^\s*acc(Title|Descr):.*$/gm, ""))
 
       return {
         slug,

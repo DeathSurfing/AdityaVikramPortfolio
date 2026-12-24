@@ -62,6 +62,8 @@ The `runner` stage copies from `builder` rather than from the build context, so 
 
 ```mermaid
 flowchart LR
+  accTitle: Multi-stage Docker build
+  accDescr: A Node 20 Alpine base leads to a deps stage that installs packages, a builder stage that compiles the app, and a runner stage with production files only. The source, dev dependencies and package manager are not copied out of the builder.
   Base[base: Node 20 Alpine] --> Deps[deps: install packages]
   Deps --> Builder[builder: compile the app]
   Builder --> Runner[runner: production files only]

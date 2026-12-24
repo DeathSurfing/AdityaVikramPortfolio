@@ -32,7 +32,7 @@ function PostRow({ post }: { post: BlogPost }) {
           <div className="post-row-meta">
             <time className="post-date" dateTime={post.date}>
               {dateFormat.format(new Date(post.date))}
-            </time>
+            </time>{' '}
             <span className="post-time">{post.readingTime}</span>
           </div>
           <h3 className="post-title">{post.title}</h3>
@@ -59,7 +59,7 @@ function PostLead({ post }: { post: BlogPost }) {
         {post.description && <p className="post-lead-desc">{post.description}</p>}
         <Link href={`/blog/${post.slug}`} className="project-detail-link mt-auto">
           Read the post <span className="sr-only">{post.title}</span>
-          <span aria-hidden>↗</span>
+          <span aria-hidden>→</span>
         </Link>
       </div>
     </article>

@@ -45,6 +45,8 @@ The pipeline is resumable and runs in discrete stages: tags, stories, chapters, 
 
 ```mermaid
 flowchart LR
+  accTitle: Dataset collection pipeline
+  accDescr: Eight steps in order. Tags, stories, chapters, text, enrich, relevance, finalize, verify.
   A[Tags] --> B[Stories]
   B --> C[Chapters]
   C --> D[Text]
@@ -89,6 +91,8 @@ The system has two paths, serving and training. Serving handles a Discord reques
 
 ```mermaid
 flowchart LR
+  accTitle: Request path of the Discord command
+  accDescr: A Discord user request goes to a prompt builder, then the GGUF model, a JSON schema decoder, guard mirrors, and finally the card render.
   A[Discord users] --> B[Prompt builder]
   B --> C[GGUF model]
   C --> D[JSON schema decoder]
@@ -98,6 +102,8 @@ flowchart LR
 
 ```mermaid
 flowchart TB
+  accTitle: Training pipeline
+  accDescr: Eight steps in order. Scrub, pair builder, SFT with QLoRA, preference builder, DPO, probe gate, quantization to Q4 and Q8, and publishing the Hugging Face repo.
   A[Scrub] --> B[Pair builder]
   B --> C[SFT QLoRA]
   C --> D[Preference builder]
@@ -111,6 +117,8 @@ The JSON contract is the interface. Each key has one responsibility, enforced by
 
 ```mermaid
 flowchart LR
+  accTitle: Shape of one generated story
+  accDescr: A scene with a night spot and a detail, then a notice beat with a member action and reaction, then an escalation with a new event, then a line of dialogue with fresh nouns, and last a freshness validator.
   A[Scene night spot plus detail] --> B[Notice member action plus reaction]
   B --> C[Escalation new event]
   C --> D[Line dialogue fresh nouns]
@@ -128,6 +136,8 @@ Safety is structural, in three layers. Quarantined chapters leave the pipeline e
 
 ```mermaid
 flowchart TB
+  accTitle: How the source data was filtered
+  accDescr: The source scrub splits the data into 3240 quarantined items and 5246 clean ones. It is followed by pool hygiene, then the decoder and probe gate.
   A[Source scrub] --> B[Pool hygiene]
   B --> C[Decoder plus probe gate]
   A --> D[Quarantine 3240]
@@ -162,6 +172,8 @@ The harness in `delulu/eval_delulu.py` and `delulu/run_probes.py` runs verbatim 
 
 ```mermaid
 flowchart TB
+  accTitle: Release checks
+  accDescr: Verbatim probes for 4 members over 3 runs go through a schema check and guard mirrors. SFW and NSFW each pass 12 of 12, and both lead to capturing the golden outputs.
   A[Verbatim probes 4 members 3 runs] --> B[Schema check]
   B --> C[Guard mirrors]
   C --> D[SFW 12 of 12]

@@ -67,16 +67,22 @@ export default function ResumeClient() {
       <div className="wrap resume-grid">
         <div className="resume-side">
           <nav aria-label="Breadcrumb" className="breadcrumb">
-            <Link href="/">home</Link>
-            <span className="sep" aria-hidden>
-              /
-            </span>
-            <span>resume</span>
+            <ol className="contents">
+              <li className="contents">
+                <Link href="/">home</Link>
+              </li>
+              <li className="contents">
+                <span className="sep" aria-hidden>
+                  /
+                </span>
+                <span aria-current="page">resume</span>
+              </li>
+            </ol>
           </nav>
 
           <h1 id="resume-title" className="page-title">
-            <span className="sr-only">{"// "}</span>resume
-            <span className="sr-only"> - {profile.name}</span>
+            Resume
+            <span className="sr-only"> of {profile.name}</span>
           </h1>
 
           <p className="resume-lead">
@@ -105,10 +111,18 @@ export default function ResumeClient() {
             })}
           </ul>
 
+          {/* The preview and both links change with the choice above. */}
+          <p className="sr-only" role="status">
+            {selected.label} resume selected
+          </p>
+
           <div className="resume-actions flex flex-wrap items-center gap-3">
             <a href={selected.file} download={fileName} className="action-primary">
               <DownloadIcon className="size-3.5" aria-hidden />
-              Download the PDF
+              <span>
+                Download the PDF
+                <span className="sr-only"> of the {selected.label} resume</span>
+              </span>
             </a>
             <a
               href={selected.file}
@@ -117,13 +131,16 @@ export default function ResumeClient() {
               className="action-ghost"
             >
               <ExternalLinkIcon className="size-3.5" aria-hidden />
-              Open in a new tab
+              <span>
+                Open in a new tab
+                <span className="sr-only">, {selected.label} resume PDF</span>
+              </span>
             </a>
           </div>
 
           <p className="resume-note">
-            These PDFs are tailored snapshots. The current full record, including LexContra and
-            iGlobus, is on the{" "}
+            Each PDF is tailored to one kind of role. Every role, and how its numbers were
+            measured, is on the{" "}
             <Link href="/experience" className="link-underline text-foreground">
               experience page
             </Link>
@@ -140,12 +157,12 @@ export default function ResumeClient() {
             target="_blank"
             rel="noopener noreferrer"
             className="paper"
-            aria-label={`Open the ${selected.label} resume as a PDF`}
+            aria-label={`Open the ${selected.label} resume as a PDF (opens in a new tab)`}
           >
             <Image
               key={selected.id}
               src={selected.file.replace(/\.pdf$/, ".webp")}
-              alt={`First page of the ${selected.label} resume`}
+              alt=""
               width={1240}
               height={1605}
               priority

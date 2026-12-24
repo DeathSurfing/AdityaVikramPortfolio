@@ -45,16 +45,22 @@ export default function PageHero({
         <div className={`hero-text hero-grid${aside ? '' : ' hero-grid--solo'}`}>
         <div className="hero-copy">
           <nav aria-label="Breadcrumb" className="breadcrumb enter" style={{ '--i': 0 } as CSSProperties}>
+            <ol className="contents">
             {crumbs.map((crumb, i) => (
-              <span key={crumb.label} className="contents">
+              <li key={crumb.label} className="contents">
                 {i > 0 && (
                   <span className="sep" aria-hidden>
                     /
                   </span>
                 )}
-                {crumb.href ? <Link href={crumb.href}>{crumb.label}</Link> : <span>{crumb.label}</span>}
-              </span>
+                {crumb.href ? (
+                  <Link href={crumb.href}>{crumb.label}</Link>
+                ) : (
+                  <span aria-current="page">{crumb.label}</span>
+                )}
+              </li>
             ))}
+            </ol>
           </nav>
           <h1 id={titleId} className={`${titleClassName} enter`} style={{ '--i': 1 } as CSSProperties}>
             {title}
