@@ -15,7 +15,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 For projects, add the scene to [project-scenes.json](scripts/project-scenes.json) and set the project's `image` in [data/projects.ts](data/projects.ts) to `/projects/covers/<slug>.jpg`. Add `--projects` to any thumbnail command below. For example, `bun run thumbnails --projects --check` validates the project gallery and writes `.thumbnails/project-sheet.png`. The separate `screenshot` field keeps product screenshots on the detail page.
 
-Illustrations that belong to a page (the 404, the hire cards, the about page) live in [page-scenes.json](scripts/page-scenes.json). Add `--pages` to the same commands. They render to `public/pages/covers/<name>.jpg`.
+Illustrations that belong to a page (the 404, the hire cards, the about page) live in [page-scenes.json](scripts/page-scenes.json). Add `--pages` to the same commands. These are traced to SVG paths in [data/drawings.json](data/drawings.json) and placed inline with [`Drawing`](components/identity/Drawing.tsx), so they use the site's own colors and have no paper behind them. Tracing needs one package the site itself does not: `bun add --no-save @neplex/vectorizer@0.1.0`.
 
 The site serves finished 1200 × 630 JPEGs from `public/blog/covers` and `public/projects/covers`. Only new artwork needs a GPU. The drawing style uses the site's charcoal paper (`#11110f`), ivory marker (`#f4f1e8`) and signal yellow (`#ffcc00`). Keep the title in HTML. Choose one visual joke, a clear silhouette and an expressive gesture that survives at 150 pixels wide.
 

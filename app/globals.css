@@ -2461,6 +2461,15 @@
       width: min(100%, 40rem);
       justify-self: center;
     }
+
+    /* A drawing has no frame to center, and the actions stay on the screen. */
+    .illustrated-page .hero-grid > .hero-portrait:has(> .drawing) {
+      justify-self: start;
+    }
+
+    .hero-portrait > .drawing {
+      max-height: 20rem;
+    }
   }
 
   @media (max-width: 899px) {
@@ -3841,21 +3850,33 @@
     }
   }
 
-  .engage-card {
-    border: 1px solid var(--line);
-    background: var(--surface);
-  }
-
-  .engage-art {
+  /* An illustration drawn straight on the page, in the page's own colors. */
+  .drawing {
+    display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 1200 / 630;
-    border-bottom: 1px solid var(--line);
-    object-fit: cover;
   }
 
-  .engage-body {
+  .drawing-yellow {
+    fill: var(--signal);
+  }
+
+  .drawing-ivory {
+    fill: var(--foreground);
+  }
+
+  .engage-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    border: 1px solid var(--line);
+    background: var(--surface);
     padding: clamp(1.5rem, calc(3 * var(--vw)), 2.25rem);
+  }
+
+  /* The three drawings differ in shape; one height stands them on one line. */
+  .engage-card .drawing {
+    height: 10rem;
   }
 
   /* A tablet stacks the cards, so each one sets its drawing beside its words. */
@@ -3863,13 +3884,10 @@
     .engage-card {
       display: grid;
       grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      align-items: center;
+      gap: 2rem;
     }
 
-    .engage-art {
-      height: 100%;
-      border-right: 1px solid var(--line);
-      border-bottom: 0;
-    }
   }
 
   .work-grid {
@@ -3887,7 +3905,7 @@
       grid-column: 1 / 8;
     }
 
-    .work-grid > .cover-art {
+    .work-grid > .drawing {
       grid-column: 8 / 13;
     }
   }

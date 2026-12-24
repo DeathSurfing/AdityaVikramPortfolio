@@ -3,6 +3,7 @@ import Link from "next/link"
 
 import { EmailOff } from "@/components/EmailOff"
 import { NewTabHint } from "@/components/NewTabHint"
+import Drawing from "@/components/identity/Drawing"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 import PageHero from "@/components/identity/PageHero"
 import { Section, SectionHead } from "@/components/identity/Section"
@@ -145,14 +146,7 @@ export default function HirePage() {
           <ul className="engage-grid">
             {hire.engagements.map((item, i) => (
               <li key={item.title} className="card engage-card">
-                <Image
-                  src={item.image}
-                  alt=""
-                  width={1200}
-                  height={630}
-                  sizes="(min-width: 1024px) 30vw, (min-width: 640px) 40vw, 100vw"
-                  className="engage-art"
-                />
+                <Drawing name={item.drawing} />
                 <div className="engage-body">
                   <span className="capability-num" aria-hidden>
                     {String(i + 1).padStart(2, "0")}

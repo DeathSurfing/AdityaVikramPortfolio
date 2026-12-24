@@ -27,15 +27,17 @@ const scenes = JSON.parse(readFileSync(source, "utf8"))
 const records = values.projects
   ? (await import("../data/projects.ts")).projects.map(project => [project.slug, { coverImage: project.image }])
   : values.pages
-  // Page art has no data record. The scene list is the list of files.
-  ? Object.keys(scenes).map(slug => [slug, { coverImage: `/pages/covers/${slug}.jpg` }])
+  // Page art has no data record. The scene list is the list of drawings.
+  ? Object.keys(scenes).map(slug => [slug, {}])
   : readdirSync("content/blog").filter(file => file.endsWith(".mdx")).map(file => [
     file.slice(0, -4), matter(readFileSync(`content/blog/${file}`, "utf8")).data,
   ])
 const entries = new Map(records)
+// Page art is inlined as SVG, so its paths live in one JSON file.
+const drawingsFile = "data/drawings.json"
 const slugs = positionals.length ? positionals : [...entries.keys()]
 const server = (process.env.COMFY_URL || "http://127.0.0.1:8188").replace(/\/$/, "")
-const folder = values.preview ? (collection === "blog" ? ".thumbnails" : `.thumbnails/${collection}`) : `public/${collection}/covers`
+const folder = values.preview ? (values.projects ? ".thumbnails/projects" : ".thumbnails") : `public/${collection}/covers`
 
 // Hand-written Ideogram captions keep the art direction stable across the series.
 function workflow(slug) {
@@ -97,6 +99,56 @@ async function render(prompt) {
   throw new Error("Timed out waiting for ComfyUI job " + id)
 }
 
+// Turn a rendered page into two flat layers, yellow under ivory, and leave the
+// paper out so the drawing sits on whatever is behind it. The blue channel
+// separates ivory from both yellow and paper; the red channel separates ink
+// from paper.
+async function trace(png) {
+  const { vectorize, optimize, ColorMode, Hierarchical, PathSimplifyMode } = await import("@neplex/vectorizer")
+    .catch(() => { throw new Error("Tracing needs one extra package: bun add --no-save @neplex/vectorizer@0.1.0") })
+  const { data, info: { width, height } } = await sharp(png).removeAlpha()
+    .resize({ width: 2560, kernel: "lanczos3" }).blur(1.2).raw().toBuffer({ resolveWithObject: true })
+  const size = width * height
+  const raw = { raw: { width, height, channels: 1 } }
+  const spot = Buffer.alloc(size)
+  for (let i = 0; i < size; i++) spot[i] = data[i * 3] - data[i * 3 + 2] > 95 ? 255 : 0
+  const nearSpot = await sharp(spot, raw).blur(3).toColourspace("b-w").raw().toBuffer()
+  const yellow = Buffer.alloc(size, 255), ivory = Buffer.alloc(size, 255)
+  let left = width, top = height, right = 0, bottom = 0
+  for (let i = 0; i < size; i++) {
+    const ink = data[i * 3] > 135
+    if (data[i * 3 + 2] > 125) ivory[i] = 0
+    // Yellow runs a little way under the ivory beside it, so no gap shows between them.
+    if (ink && (spot[i] || (!ivory[i] && nearSpot[i] > 12))) yellow[i] = 0
+  }
+  const path = async mask => {
+    const svg = await vectorize(await sharp(mask, raw).png().toBuffer(), {
+      colorMode: ColorMode.Binary, hierarchical: Hierarchical.Cutout, mode: PathSimplifyMode.Spline,
+      filterSpeckle: 8, colorPrecision: 6, layerDifference: 16, cornerThreshold: 70,
+      lengthThreshold: 8, maxIterations: 10, spliceThreshold: 60, pathPrecision: 1,
+    })
+    const small = await optimize(svg, {
+      multipass: true,
+      plugins: ["preset-default", { name: "convertPathData", params: { floatPrecision: 0 } }, { name: "mergePaths", params: { force: true } }],
+    })
+    if (small.includes("transform=")) throw new Error("The optimizer left a transform the page cannot use")
+    return [...small.matchAll(/ d="([^"]+)"/g)].map(match => match[1]).join("")
+  }
+  const layers = { yellow: await path(yellow), ivory: await path(ivory) }
+  // Crop to the ink that survived tracing, with room for the wobble at its edge.
+  const { data: ink } = await sharp(drawingSvg({ viewBox: `0 0 ${width} ${height}`, ...layers }))
+    .resize(width, height).extractChannel("alpha").raw().toBuffer({ resolveWithObject: true })
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (ink[y * width + x] < 128) continue
+    left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y)
+  }
+  return { viewBox: [left - 6, top - 6, right - left + 12, bottom - top + 12].join(" "), ...layers }
+}
+
+function drawingSvg({ viewBox, yellow, ivory }) {
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"><path fill="#ffcc00" d="${yellow}"/><path fill="#f4f1e8" d="${ivory}"/></svg>`)
+}
+
 // Check broad color coverage after downsampling. The paper grain and antialiasing
 // make exact comparisons against CSS hex values unreliable.
 function checkPalette(slug, rgb) {
@@ -119,6 +171,35 @@ for (const slug of slugs) {
 if (values.export) {
   if (slugs.length !== 1) throw new Error("Export one cover at a time")
   console.log(JSON.stringify(workflow(slugs[0]), null, 2))
+  process.exit(0)
+}
+
+if (values.pages) {
+  const drawings = existsSync(drawingsFile) ? JSON.parse(readFileSync(drawingsFile, "utf8")) : {}
+  if (!values.check) {
+    for (const slug of slugs) {
+      if (drawings[slug] && !values.force) continue
+      console.log("Rendering", slug)
+      drawings[slug] = await trace(await render(workflow(slug)))
+      console.log(slug, Math.round(JSON.stringify(drawings[slug]).length / 1024), "KiB")
+    }
+    if (!values.preview) writeFileSync(drawingsFile, JSON.stringify(drawings, null, 2) + "\n")
+  }
+  const extra = Object.keys(drawings).filter(slug => !entries.has(slug))
+  if (extra.length) throw new Error("No scene for " + extra.join(", "))
+  mkdirSync(".thumbnails", { recursive: true })
+  const tiles = []
+  for (const [i, slug] of slugs.entries()) {
+    if (!drawings[slug]?.yellow || !drawings[slug].ivory) throw new Error("Missing a color layer for " + slug)
+    tiles.push({
+      input: await sharp(drawingSvg(drawings[slug])).resize(480, 320, { fit: "contain", background: "#11110f" }).png().toBuffer(),
+      left: (i % 3) * 500, top: Math.floor(i / 3) * 340,
+    })
+  }
+  const sheet = ".thumbnails/page-sheet.png"
+  await sharp({ create: { width: 1480, height: Math.ceil(slugs.length / 3) * 340 - 20, channels: 3, background: "#11110f" } })
+    .composite(tiles).png().toFile(sheet)
+  console.log(`Verified ${slugs.length} page drawings. Review ${sheet}`)
   process.exit(0)
 }
 
@@ -160,12 +241,12 @@ for (const [i, slug] of slugs.entries()) {
 if (values.check) {
   // Review at roughly the size of a blog row, in the same order as the console list.
   mkdirSync(".thumbnails", { recursive: true })
-  const sheet = `.thumbnails/${{ blog: "contact", projects: "project", pages: "page" }[collection]}-sheet.png`
+  const sheet = values.projects ? ".thumbnails/project-sheet.png" : ".thumbnails/contact-sheet.png"
   await sharp({
     create: {
       width: columns * 206 - 6, height: Math.ceil(slugs.length / columns) * 111 - 6,
       channels: 3, background: "#11110f",
     },
   }).composite(tiles).png().toFile(sheet)
-  console.log(`Verified ${seen.size} distinct ${{ blog: "blog", projects: "project", pages: "page" }[collection]} covers. Review ${sheet}`)
+  console.log(`Verified ${seen.size} distinct ${values.projects ? "project" : "blog"} covers. Review ${sheet}`)
 }

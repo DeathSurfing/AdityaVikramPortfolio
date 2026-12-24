@@ -1,6 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 
+import Drawing from "@/components/identity/Drawing"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 import PageHero from "@/components/identity/PageHero"
 import ProfileBio from "@/components/identity/ProfileBio"
@@ -78,15 +79,7 @@ export default function AboutPage() {
         >
           <div className="work-grid">
             <p className="lead hero-lead">{stackSummary}</p>
-            <div className="cover-art">
-              <Image
-                src="/pages/covers/about-work.jpg"
-                alt=""
-                width={1200}
-                height={630}
-                sizes="(min-width: 640px) 38vw, 100vw"
-              />
-            </div>
+            <Drawing name="about-work" />
           </div>
         </Section>
 
