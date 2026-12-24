@@ -1,3 +1,4 @@
+import { NewTabHint } from '@/components/NewTabHint';
 import { bioParagraphs } from '@/data/identity';
 
 export default function ProfileBio({ limit }: { limit?: number }) {
@@ -24,6 +25,7 @@ export default function ProfileBio({ limit }: { limit?: number }) {
                 className="link-underline text-foreground"
               >
                 {seg.text}
+                <NewTabHint />
               </a>
             ) : (
               <span key={j}>{seg.text}</span>

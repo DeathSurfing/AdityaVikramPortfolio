@@ -17,7 +17,9 @@ export default function CodeBlock({
   className,
 }: CodeBlockProps) {
   return (
-    <figure className="my-8 overflow-hidden border border-line bg-surface">
+    <figure
+      aria-label={language === "text" ? "Code example" : `Code example, ${language}`}
+      className="my-8 overflow-hidden border border-line bg-surface">
       <figcaption className="flex items-center justify-between gap-4 border-b border-line bg-surface-2 px-4 py-2">
         <span className="font-mono text-label uppercase tracking-heading text-muted-foreground">
           {language}

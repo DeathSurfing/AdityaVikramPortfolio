@@ -7,6 +7,7 @@ import { getProject, projectClaims, projects } from "@/data/projects"
 import { profile } from "@/data/profile"
 import { projectPageJsonLd } from "@/lib/schema"
 import { pageMetadata } from "@/lib/seo"
+import { NewTabHint } from "@/components/NewTabHint"
 import ClusterDiagram from "@/components/identity/ClusterDiagram"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 import PageHero from "@/components/identity/PageHero"
@@ -48,7 +49,7 @@ export default async function ProjectPage({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(projectPageJsonLd(project)) }}
       />
-      <main id="main" className="page-main illustrated-page project-page">
+      <main id="main" tabIndex={-1} className="page-main illustrated-page project-page">
         <PageHero
           crumbs={[
             { label: "home", href: "/" },
@@ -66,10 +67,9 @@ export default async function ProjectPage({ params }: PageProps) {
           facts={[
             { value: project.status.replaceAll("-", " "), label: "status" },
             { value: project.type.replace("-", " "), label: "kind of project" },
-            {
-              value: project.collaboration === "unspecified" ? "not stated" : project.collaboration,
-              label: "collaboration in the available sources",
-            },
+            ...(project.collaboration === "unspecified"
+              ? []
+              : [{ value: project.collaboration, label: "how it was built" }]),
             { value: String(project.technologies.length), label: "tools in the stack" },
           ]}
         >
@@ -88,27 +88,33 @@ export default async function ProjectPage({ params }: PageProps) {
                 rel={project.live.startsWith("/") ? undefined : "noopener noreferrer"}
                 className="action-link"
               >
-                live <span className="arrow" aria-hidden>↗</span>
+                live
+                {!project.live.startsWith("/") && <NewTabHint />}{" "}
+                <span className="arrow" aria-hidden>{project.live.startsWith("/") ? "→" : "↗"}</span>
               </a>
             )}
             {project.repository && (
               <a href={project.repository} target="_blank" rel="noopener noreferrer" className="action-link">
-                source <span className="arrow" aria-hidden>↗</span>
+                source
+                <NewTabHint /> <span className="arrow" aria-hidden>↗</span>
               </a>
             )}
             {project.registry && (
               <a href={project.registry} target="_blank" rel="noopener noreferrer" className="action-link">
-                registry <span className="arrow" aria-hidden>↗</span>
+                registry
+                <NewTabHint /> <span className="arrow" aria-hidden>↗</span>
               </a>
             )}
             {project.dataset && (
               <a href={project.dataset} target="_blank" rel="noopener noreferrer" className="action-link">
-                dataset <span className="arrow" aria-hidden>↗</span>
+                dataset
+                <NewTabHint /> <span className="arrow" aria-hidden>↗</span>
               </a>
             )}
             {project.modelCard && (
               <a href={project.modelCard} target="_blank" rel="noopener noreferrer" className="action-link">
-                model card <span className="arrow" aria-hidden>↗</span>
+                model card
+                <NewTabHint /> <span className="arrow" aria-hidden>↗</span>
               </a>
             )}
             <a href={`/projects/${project.slug}.md`} type="text/markdown" className="action-link">
@@ -123,7 +129,7 @@ export default async function ProjectPage({ params }: PageProps) {
           label="Details"
           action={
             <Link href="/projects" className="action-link">
-              <span className="arrow" aria-hidden>←</span> all projects
+              <span className="arrow" aria-hidden>←</span> All projects
             </Link>
           }
         >
@@ -131,10 +137,6 @@ export default async function ProjectPage({ params }: PageProps) {
             <div className="flex flex-col gap-6">
               <p className="text-body leading-body text-muted-foreground">
                 <strong className="text-foreground">Contribution:</strong> {project.contribution}{" "}
-                <strong className="text-foreground">Collaboration:</strong>{" "}
-                {project.collaboration === "unspecified"
-                  ? "not specified in the available project sources."
-                  : project.collaboration}{" "}
                 <strong className="text-foreground">Status:</strong>{" "}
                 {project.status.replaceAll("-", " ")}
               </p>
@@ -169,6 +171,7 @@ export default async function ProjectPage({ params }: PageProps) {
                               className="link-underline text-foreground"
                             >
                               source: {source.label}
+                              {!source.url.startsWith(profile.url) && <NewTabHint />}
                             </a>
                           ))}
                         </span>
@@ -180,7 +183,7 @@ export default async function ProjectPage({ params }: PageProps) {
             </div>
 
             <div className="flex flex-col gap-4">
-              <p className="upstream-title">More projects</p>
+              <h3 className="upstream-title">More projects</h3>
               <ol className="project-index project-index--cols project-index--side">
                 {others.map((other, i) => (
                   <ProjectRow key={other.slug} project={other} index={i + 1} />

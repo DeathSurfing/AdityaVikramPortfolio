@@ -210,8 +210,7 @@ export function projectMarkdown(slug: string): string | null {
 ${project.description}
 ${highlights}
 - Contribution: ${project.contribution}
-- Collaboration: ${project.collaboration}
-- Status: ${project.status}
+${project.collaboration === "unspecified" ? "" : `- Collaboration: ${project.collaboration}\n`}- Status: ${project.status}
 - Type: ${project.type}
 - Technologies: ${project.technologies.join(", ")}
 ${project.live ? `- Live: ${project.live}\n` : ""}${project.repository ? `- Repository: ${project.repository}\n` : ""}${project.registry ? `- Registry: ${project.registry}\n` : ""}

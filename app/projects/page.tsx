@@ -17,7 +17,7 @@ export const metadata = pageMetadata({
 
 export default function ProjectsPage() {
   const featuredSlugs = new Set([
-    "69k-lol",
+    "featrs",
     "bare-metal-kubernetes-cluster",
     "indian-offence-classification",
     "askline",
@@ -34,10 +34,10 @@ export default function ProjectsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(projectsIndexJsonLd()) }}
       />
-      <main id="main" className="page-main project-gallery">
+      <main id="main" tabIndex={-1} className="page-main project-gallery">
         <header className="wrap project-masthead">
           <h1 className="page-title">
-            projects<span className="sr-only"> by {profile.alternateNames[0]}</span>
+            Projects<span className="sr-only"> by {profile.alternateNames[0]}</span>
             <Doodle name="rocket" />
           </h1>
           <p className="post-time">
@@ -55,7 +55,7 @@ export default function ProjectsPage() {
           label="// more projects"
           action={
             <Link href="/" className="action-link">
-              <span className="arrow" aria-hidden>←</span> home
+              <span className="arrow" aria-hidden>←</span> Home
             </Link>
           }
         >

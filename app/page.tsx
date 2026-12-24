@@ -11,7 +11,7 @@ import IdentityFooter from '@/components/identity/IdentityFooter';
 export default function HomePage() {
   return (
     <>
-      <main id="main" className="page-main home">
+      <main id="main" tabIndex={-1} className="page-main home">
         <Hero />
         <AboutBlurb />
         <StackSection />

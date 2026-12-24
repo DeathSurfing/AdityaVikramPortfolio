@@ -90,7 +90,6 @@ export const projects: Project[] = [
     live: 'https://69k.lol',
     contribution: 'Built the product end to end, including schema and API design, auth boundaries, billing webhooks, and deployment.',
     collaboration: 'unspecified',
-    screenshot: '/card/69k-lol.png',
     highlights: [
       'Live at 69k.lol with WorkOS authentication, Stripe subscription billing, and a real-time Convex backend.',
       'Owned the stack 0 to 1: schema and API design, auth boundaries, billing webhooks, and production deployment.',
@@ -244,7 +243,7 @@ export const projects: Project[] = [
     collaboration: 'unspecified',
     highlights: [
       'Five-node K3s cluster on Raspberry Pi 5 and x86 hardware, hosting 10+ self-hosted services.',
-      'MetalLB and Nginx ingress for service routing; Longhorn for storage; Prometheus and Grafana for monitoring.',
+      'MetalLB and Traefik ingress for service routing; Longhorn for storage; Prometheus and Grafana for monitoring.',
     ],
     author: { name: profile.name, url: profile.url },
   },

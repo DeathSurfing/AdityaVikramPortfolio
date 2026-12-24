@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { NewTabHint } from '@/components/NewTabHint';
 import './StaggeredMenu.css';
 
 // gsap drives the menu's open/close choreography, but nothing on initial paint
@@ -23,7 +24,6 @@ function loadGsap(): Promise<Gsap> {
 
 interface StaggeredMenuItem {
   label: string;
-  ariaLabel?: string;
   link: string;
 }
 
@@ -94,6 +94,7 @@ export function StaggeredMenu({
     if (inner && textLines.length === 1) inner.style.transform = 'translate(0px, 0%)';
   }, [textLines]);
   const router = useRouter();
+  const pathname = usePathname();
 
   const openTlRef = useRef<Gsap['timeline'] extends (...a: never[]) => infer R ? R : never | null>(null);
   const closeTweenRef = useRef<Gsap['to'] extends (...a: never[]) => infer R ? R : never | null>(null);
@@ -454,8 +455,13 @@ export function StaggeredMenu({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
+    // The menu itself lives inside .site-header, so only the header's own
+    // content goes inert. Making the whole header inert would take the panel
+    // and its close button with it.
     const background = Array.from(
-      document.querySelectorAll<HTMLElement>('.site-header, main, .site-footer'),
+      document.querySelectorAll<HTMLElement>(
+        '.skip-link, .site-header-inner, main, .site-footer',
+      ),
     );
     background.forEach((element) => element.setAttribute('inert', ''));
 
@@ -535,7 +541,7 @@ export function StaggeredMenu({
         id="staggered-menu-panel"
         ref={panelRef}
         className="staggered-menu-panel"
-        aria-label="Main navigation"
+        aria-label="Menu"
         aria-hidden={!open}
         // aria-hidden alone leaves the links focusable, which is an
         // axe "aria-hidden-focus" violation and yields a malformed tree.
@@ -552,7 +558,7 @@ export function StaggeredMenu({
                   <a
                     className="sm-panel-item"
                     href={it.link}
-                    aria-label={it.ariaLabel}
+                    aria-current={pathname === it.link ? 'page' : undefined}
                     data-index={idx + 1}
                     onClick={(e) => {
                       if (e.defaultPrevented) {
@@ -587,9 +593,9 @@ export function StaggeredMenu({
             )}
           </ul>
           {displaySocials && socialItems && socialItems.length > 0 && (
-            <div className="sm-socials" aria-label="Social links">
-              <p className="sm-socials-title">Socials</p>
-              <ul className="sm-socials-list">
+            <div className="sm-socials">
+              <p id="sm-socials-title" className="sm-socials-title">Socials</p>
+              <ul className="sm-socials-list" aria-labelledby="sm-socials-title">
                 {socialItems.map((s, i) => (
                   <li key={s.label + i} className="sm-socials-item">
                     <a
@@ -599,6 +605,7 @@ export function StaggeredMenu({
                       className="sm-socials-link"
                     >
                       {s.label}
+                      <NewTabHint />
                     </a>
                   </li>
                 ))}

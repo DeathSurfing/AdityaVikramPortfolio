@@ -6,7 +6,7 @@ import { Section } from './Section';
 import Showcase from './Showcase';
 
 export default function ProjectsSection() {
-  const featuredSlugs = new Set(['69k-lol', 'bare-metal-kubernetes-cluster']);
+  const featuredSlugs = new Set(['featrs', 'bare-metal-kubernetes-cluster']);
   const featured = projects.filter((project) => featuredSlugs.has(project.slug));
   const remaining = projects.filter((project) => !featuredSlugs.has(project.slug));
   const visible = remaining.slice(0, 4);

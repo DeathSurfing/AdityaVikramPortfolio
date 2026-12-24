@@ -5,7 +5,6 @@ import IdentityFooter from "@/components/identity/IdentityFooter"
 import PageHero from "@/components/identity/PageHero"
 import ProfileBio from "@/components/identity/ProfileBio"
 import { Section } from "@/components/identity/Section"
-import StackTable from "@/components/identity/StackTable"
 import WritingList from "@/components/identity/WritingList"
 import { experiences, stackSummary } from "@/data/identity"
 import { profile } from "@/data/profile"
@@ -32,7 +31,7 @@ export default function AboutPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <main id="main" className="page-main">
+      <main id="main" tabIndex={-1} className="page-main">
         <PageHero
           crumbs={[{ label: "home", href: "/" }, { label: "about" }]}
           title={profile.name}
@@ -70,12 +69,15 @@ export default function AboutPage() {
 
         <Section
           id="work"
-          hm={2}
           label="// what I work on"
           drawing="sleep"
-          intro={<p>{stackSummary}</p>}
+          action={
+            <Link href="/#stack" className="action-link">
+              Tools and projects <span className="arrow" aria-hidden>→</span>
+            </Link>
+          }
         >
-          <StackTable />
+          <p className="lead hero-lead">{stackSummary}</p>
         </Section>
 
         <Section

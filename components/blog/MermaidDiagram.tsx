@@ -106,6 +106,11 @@ export default function MermaidDiagram({ chart }: { chart: string }) {
   useEffect(() => {
     const el = frameRef.current?.querySelector("svg")
     if (!el) return
+    // Read as one picture. Its name and description come from the accTitle and
+    // accDescr lines in the chart; the loose box labels say nothing about the
+    // arrows between them.
+    el.setAttribute("role", "img")
+    if (!el.hasAttribute("aria-labelledby")) el.setAttribute("aria-label", "Diagram")
     const width = el.viewBox?.baseVal?.width || parseFloat(el.getAttribute("width") || "0")
     const height = el.viewBox?.baseVal?.height || 0
     if (width > 0) {
@@ -125,7 +130,7 @@ export default function MermaidDiagram({ chart }: { chart: string }) {
         </span>
       </figcaption>
 
-      <div className="overflow-x-auto bg-background p-4 sm:p-6" tabIndex={0}>
+      <div className="overflow-x-auto bg-background p-4 sm:p-6" role="group" aria-label="Diagram" tabIndex={0}>
         {failed ? (
           <pre className="m-0 overflow-x-auto font-mono text-sm leading-relaxed text-foreground">
             <code>{chart.trim()}</code>

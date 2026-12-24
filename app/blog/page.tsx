@@ -50,12 +50,16 @@ export default async function BlogPage({
 
   return (
     <>
-      <main id="main" className="page-main">
+      <main id="main" tabIndex={-1} className="page-main">
         <div className="wrap blog-archive">
           <header className="blog-masthead">
             <div className="blog-name">
-              <h1 className="page-title">blog<span className="sr-only"> by {profile.name}</span></h1>
-              <span className="post-time">{posts.length} {posts.length === 1 ? "post" : "posts"}</span>
+              <h1 className="page-title">Blog<span className="sr-only"> by {profile.name}</span></h1>
+              {/* Tag links swap the list without a new page title, so the count is
+                  what tells a screen reader the filter worked. */}
+              <span className="post-time" role="status">{posts.length} {posts.length === 1 ? "post" : "posts"}
+                {tag && <span className="sr-only"> on {tag}</span>}
+              </span>
             </div>
             <nav className="filter-row" aria-label="Filter posts by topic">
               <Link href="/blog" className="filter-link" aria-current={!tag ? "true" : undefined}>

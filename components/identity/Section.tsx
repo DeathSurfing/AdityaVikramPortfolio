@@ -20,7 +20,9 @@ function visibleLabel(label: string) {
 
 export function SectionHead({ label, index, intro, action, headingId, drawing }: HeadProps) {
   return (
-    <header className="section-head">
+    // A div, not a header: in the footer a header would count as a second
+    // site banner for screen readers.
+    <div className="section-head">
       <div className="section-title-row">
         {index && (
           <span className="section-index" aria-hidden>
@@ -34,7 +36,7 @@ export function SectionHead({ label, index, intro, action, headingId, drawing }:
         {action && <div className="section-action">{action}</div>}
       </div>
       {intro && <div className="section-intro">{intro}</div>}
-    </header>
+    </div>
   );
 }
 

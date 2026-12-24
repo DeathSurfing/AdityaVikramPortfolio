@@ -15,13 +15,13 @@ import { profile } from "@/data/profile";
 import { siteJsonLd } from "@/lib/schema";
 
 const menuItems = [
-  { label: "Home", ariaLabel: "Go to home page", link: "/" },
-  { label: "About", ariaLabel: "Read about Aditya", link: "/about" },
-  { label: "Projects", ariaLabel: "View projects", link: "/projects" },
-  { label: "Experience", ariaLabel: "View experience", link: "/experience" },
-  { label: "Blog", ariaLabel: "Read the blog", link: "/blog" },
-  { label: "Resume", ariaLabel: "View resume", link: "/resume" },
-  { label: "Hire", ariaLabel: "Work with Aditya", link: "/hire" },
+  { label: "Home", link: "/" },
+  { label: "About", link: "/about" },
+  { label: "Projects", link: "/projects" },
+  { label: "Experience", link: "/experience" },
+  { label: "Blog", link: "/blog" },
+  { label: "Resume", link: "/resume" },
+  { label: "Hire", link: "/hire" },
 ];
 
 const socialItems = [

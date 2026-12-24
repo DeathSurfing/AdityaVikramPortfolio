@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { EmailOff } from '@/components/EmailOff';
-import { heroFacts } from '@/data/identity';
+import { heroFacts, heroIntro } from '@/data/identity';
 import { profile } from '@/data/profile';
 import Doodle from './Doodle';
 
@@ -41,7 +41,7 @@ export default function Hero() {
                   className="lead home-hero-lead enter"
                   style={{ '--i': 3 } as React.CSSProperties}
                 >
-                  {profile.shortBio}
+                  {heroIntro}
                 </p>
               </div>
             </div>
@@ -51,11 +51,11 @@ export default function Hero() {
               style={{ '--i': 4 } as React.CSSProperties}
             >
               <Link href="/projects" className="action-primary">
-                Explore my work <span aria-hidden>↗</span>
+                Explore my work <span aria-hidden>→</span>
               </Link>
               <EmailOff>
                 <a href={`mailto:${profile.email}`} className="action-ghost">
-                  Email me <span aria-hidden>↗</span>
+                  Email me <span aria-hidden>→</span>
                 </a>
               </EmailOff>
             </div>
@@ -68,7 +68,7 @@ export default function Hero() {
             <div className="home-hero-photo">
               <Image
                 src={profile.portrait}
-                alt={profile.name}
+                alt={`${profile.name} reading a book`}
                 width={1000}
                 height={1250}
                 priority

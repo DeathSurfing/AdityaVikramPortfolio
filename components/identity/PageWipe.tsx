@@ -28,6 +28,11 @@ export default function PageWipe() {
 
   /* Reveal once the new route has mounted */
   useEffect(() => {
+    // Start the reader at the new page's content. Without this, focus stays on
+    // a link that no longer exists and falls back to the top of the document.
+    if (pathnameRef.current !== pathname && !window.location.hash) {
+      document.getElementById('main')?.focus({ preventScroll: true });
+    }
     pathnameRef.current = pathname;
     if (pendingRef.current) {
       pendingRef.current = false;

@@ -24,6 +24,8 @@ In order, with the model confined to the last step:
 
 ```mermaid
 flowchart LR
+  accTitle: From decision text to a risk or refusal card
+  accDescr: Decision text goes through a local classifier, a memory search and a deterministic ranker. If there are no comparable precedents the result is a refusal card listing the declined decisions. If there are, it is a risk card with outcomes and cited IDs. Either card goes to a writer that produces prose with the decision IDs.
   A[Decision text] --> B[Local classifier]
   B --> C[Memory search]
   C --> D[Deterministic ranker]

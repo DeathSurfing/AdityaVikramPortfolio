@@ -81,6 +81,8 @@ To see the subscription work, insert a task with `board` set to `"demo"` and `do
 
 ```mermaid
 sequenceDiagram
+  accTitle: Convex pushing one update to two tabs
+  accDescr: Tab A and Tab B both subscribe to the open tasks in Convex. When a task is marked done, Convex recomputes the affected query and sends the updated list to both tabs.
   participant A as Tab A
   participant DB as Convex
   participant B as Tab B
