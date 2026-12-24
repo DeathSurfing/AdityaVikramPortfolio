@@ -2458,17 +2458,25 @@
 
     .illustrated-page .hero-grid > .hero-portrait {
       grid-row: 3;
-      width: min(100%, 40rem);
-      justify-self: center;
+      width: 100%;
     }
 
-    /* A drawing has no frame to center, and the actions stay on the screen. */
-    .illustrated-page .hero-grid > .hero-portrait:has(> .drawing) {
-      justify-self: start;
-    }
-
+    /* Short enough to keep the actions on the screen. */
     .hero-portrait > .drawing {
       max-height: 20rem;
+    }
+  }
+
+  /* A tablet has room for a drawing beside the words. */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .illustrated-page .hero-grid:has(> .hero-portrait > .drawing) > .hero-copy > * {
+      grid-column: 1 / 8;
+    }
+
+    .illustrated-page .hero-grid > .hero-portrait:has(> .drawing) {
+      grid-row: 1 / span 4;
+      grid-column: 8 / 13;
+      width: 100%;
     }
   }
 

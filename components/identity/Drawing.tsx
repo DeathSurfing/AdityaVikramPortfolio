@@ -10,7 +10,7 @@ export default function Drawing({ name }: { name: DrawingName }) {
     <svg
       className="drawing"
       viewBox={viewBox}
-      preserveAspectRatio="xMinYMax meet"
+      preserveAspectRatio="xMidYMax meet"
       aria-hidden="true"
       focusable="false"
     >
