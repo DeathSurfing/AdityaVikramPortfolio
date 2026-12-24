@@ -11,23 +11,31 @@ const { values, positionals } = parseArgs({
   options: {
     check: { type: "boolean" },
     projects: { type: "boolean" },
+    pages: { type: "boolean" },
     force: { type: "boolean" },
     preview: { type: "boolean" },
     export: { type: "boolean" },
   },
 })
-const collection = values.projects ? "projects" : "blog"
-const source = values.projects ? "scripts/project-scenes.json" : "scripts/thumbnail-scenes.json"
+const collection = values.projects ? "projects" : values.pages ? "pages" : "blog"
+const source = {
+  blog: "scripts/thumbnail-scenes.json",
+  projects: "scripts/project-scenes.json",
+  pages: "scripts/page-scenes.json",
+}[collection]
 const scenes = JSON.parse(readFileSync(source, "utf8"))
 const records = values.projects
   ? (await import("../data/projects.ts")).projects.map(project => [project.slug, { coverImage: project.image }])
+  : values.pages
+  // Page art has no data record. The scene list is the list of files.
+  ? Object.keys(scenes).map(slug => [slug, { coverImage: `/pages/covers/${slug}.jpg` }])
   : readdirSync("content/blog").filter(file => file.endsWith(".mdx")).map(file => [
     file.slice(0, -4), matter(readFileSync(`content/blog/${file}`, "utf8")).data,
   ])
 const entries = new Map(records)
 const slugs = positionals.length ? positionals : [...entries.keys()]
 const server = (process.env.COMFY_URL || "http://127.0.0.1:8188").replace(/\/$/, "")
-const folder = values.preview ? (values.projects ? ".thumbnails/projects" : ".thumbnails") : `public/${collection}/covers`
+const folder = values.preview ? (collection === "blog" ? ".thumbnails" : `.thumbnails/${collection}`) : `public/${collection}/covers`
 
 // Hand-written Ideogram captions keep the art direction stable across the series.
 function workflow(slug) {
@@ -152,12 +160,12 @@ for (const [i, slug] of slugs.entries()) {
 if (values.check) {
   // Review at roughly the size of a blog row, in the same order as the console list.
   mkdirSync(".thumbnails", { recursive: true })
-  const sheet = values.projects ? ".thumbnails/project-sheet.png" : ".thumbnails/contact-sheet.png"
+  const sheet = `.thumbnails/${{ blog: "contact", projects: "project", pages: "page" }[collection]}-sheet.png`
   await sharp({
     create: {
       width: columns * 206 - 6, height: Math.ceil(slugs.length / columns) * 111 - 6,
       channels: 3, background: "#11110f",
     },
   }).composite(tiles).png().toFile(sheet)
-  console.log(`Verified ${seen.size} distinct ${values.projects ? "project" : "blog"} covers. Review ${sheet}`)
+  console.log(`Verified ${seen.size} distinct ${{ blog: "blog", projects: "project", pages: "page" }[collection]} covers. Review ${sheet}`)
 }

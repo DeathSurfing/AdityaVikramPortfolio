@@ -70,14 +70,24 @@ export default function AboutPage() {
         <Section
           id="work"
           label="// what I work on"
-          drawing="sleep"
           action={
             <Link href="/#stack" className="action-link">
               Tools and projects <span className="arrow" aria-hidden>→</span>
             </Link>
           }
         >
-          <p className="lead hero-lead">{stackSummary}</p>
+          <div className="work-grid">
+            <p className="lead hero-lead">{stackSummary}</p>
+            <div className="cover-art">
+              <Image
+                src="/pages/covers/about-work.jpg"
+                alt=""
+                width={1200}
+                height={630}
+                sizes="(min-width: 640px) 38vw, 100vw"
+              />
+            </div>
+          </div>
         </Section>
 
         <Section

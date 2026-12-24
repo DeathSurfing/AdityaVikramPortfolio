@@ -12,6 +12,8 @@ export interface HireCapability {
 
 export interface HireEngagement {
   title: string
+  // Drawn from scripts/page-scenes.json.
+  image: string
   detail: string
 }
 
@@ -62,16 +64,19 @@ export const hire = {
   engagements: [
     {
       title: "Full-time",
+      image: "/pages/covers/engage-full-time.jpg",
       detail:
         "Embedded with a product team, owning a system end to end: the model, the service, and the deployment. Hyderabad on-site or hybrid.",
     },
     {
       title: "Contract",
+      image: "/pages/covers/engage-contract.jpg",
       detail:
         "A scoped build with a date and a definition of done. Remote, with working overlap across IST and your team's hours.",
     },
     {
       title: "Retainer and advisory",
+      image: "/pages/covers/engage-advisory.jpg",
       detail:
         "Ongoing delivery, architecture review, model evaluation, or privacy engineering under DPDP. DPO certified, so the same person can read the clause and the schema.",
     },

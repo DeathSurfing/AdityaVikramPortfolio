@@ -408,6 +408,13 @@
     padding-bottom: 0;
   }
 
+  /* With no section after it (the 404), the header keeps its own space above
+     the footer and holds the screen. */
+  .hero.page-hero:only-child {
+    min-height: 70vh;
+    padding-bottom: var(--padt);
+  }
+
   .page-hero .hero-wrap {
     grid-template-rows: auto auto;
   }
@@ -3788,7 +3795,7 @@
   }
 
   .capability,
-  .engage-card {
+  .engage-body {
     display: flex;
     min-width: 0;
     flex-direction: column;
@@ -3837,18 +3844,51 @@
   .engage-card {
     border: 1px solid var(--line);
     background: var(--surface);
+  }
+
+  .engage-art {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1200 / 630;
+    border-bottom: 1px solid var(--line);
+    object-fit: cover;
+  }
+
+  .engage-body {
     padding: clamp(1.5rem, calc(3 * var(--vw)), 2.25rem);
   }
 
-  /* Side by side the cards share a height and their details share a foot; in
-     one column each card is as tall as its words. */
-  @media (min-width: 1024px) {
+  /* A tablet stacks the cards, so each one sets its drawing beside its words. */
+  @media (min-width: 640px) and (max-width: 1023px) {
     .engage-card {
-      min-height: clamp(17rem, 46vh, 26rem);
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     }
 
-    .engage-card .capability-detail {
-      margin-top: auto;
+    .engage-art {
+      height: 100%;
+      border-right: 1px solid var(--line);
+      border-bottom: 0;
+    }
+  }
+
+  .work-grid {
+    display: grid;
+    gap: 2.5rem var(--col-gap);
+  }
+
+  @media (min-width: 640px) {
+    .work-grid {
+      grid-template-columns: var(--cols);
+      align-items: start;
+    }
+
+    .work-grid > :first-child {
+      grid-column: 1 / 8;
+    }
+
+    .work-grid > .cover-art {
+      grid-column: 8 / 13;
     }
   }
 
