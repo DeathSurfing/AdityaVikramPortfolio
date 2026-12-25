@@ -1,0 +1,91 @@
+---
+title: "How I cut ClauseGuard’s review time from 157 seconds to 14"
+description: "Routing clauses before running the playbook saved most of the CPU time. A smaller model helped too, until I looked at which clauses it missed."
+teaser: "An invoice went through eight checks, including one for liability caps. I gave the reviewer a way to skip seven."
+date: "2026-12-25"
+tags: ["machine-learning", "rust", "onnx", "performance"]
+coverImage: "/blog/covers/clauseguard-clause-routing.jpg"
+author: "Aditya Vikram Mahendru"
+---
+
+The fifth clause in my benchmark contract gives the customer ninety days to pay an undisputed invoice. One of the questions I was asking about it was whether the supplier’s liability was adequately capped.
+
+I had given the model three ways to answer. It could accept the clause, suggest a replacement, or send it to a lawyer. I had left out the answer I would have given myself. *What does this have to do with liability?*
+
+[ClauseGuard](https://github.com/DeathSurfing/clauseguard) uses [Laya](https://huggingface.co/convaiinnovations/laya), a classifier that chooses from a fixed set of answers. When it picks `redline`, the application looks up the replacement wording in a playbook. That keeps the model from inventing contract language. It also meant that if the liability check returned `redline` on the invoice, the application could faithfully offer to replace a payment deadline with a liability cap.
+
+## The cost of asking every question
+
+The playbook had eight rules. I ran all eight against every clause, asking for a decision, a risk level and whether a lawyer should review it. The server batched those three questions into one call. On a forty-clause contract that came to 320 calls and 960 answers.
+
+I added one question ahead of the rules.
+
+> Which topic does this contract clause cover?
+
+There are nine choices, one per rule and an extra `other` for clauses outside the playbook. A confident `other` leaves the clause marked **not covered**. That distinction matters on a confidentiality clause, for instance. This version of the playbook has no confidentiality rule, so there is nothing against which to accept it.
+
+I kept the scores for every topic. If payment scores 0.55 and liability scores 0.32, both clear the default threshold of 0.25 and both rules run. If the scores that clear the threshold add up to less than 0.60, ClauseGuard flags the clause for a lawyer. The server and the on-device path use the same routing code.
+
+I timed the same [synthetic services agreement](https://github.com/DeathSurfing/clauseguard/blob/5382445d284e4cf8a773834fd5a9dac9b0d0d00e/training/bench/contract40.py) on an eight-core CPU. Each time below is the median of three runs, alternating between the original and routed versions.
+
+| Model and rules | Calls | Answers | Time |
+| --- | ---: | ---: | ---: |
+| Untuned Laya, all rules | 320 | 960 | 157.11 s |
+| Untuned Laya, routed | 85 | 175 | 27.25 s |
+| Trained 22-layer model, routed | 67 | 121 | 18.73 s |
+| Trained 10-layer model, routed | 68 | 124 | 14.39 s |
+
+The first two rows account for almost 130 seconds of the saving. They use exactly the same weights.
+
+The last row is easier to understand by working backwards. Forty calls identified the topics. The remaining 28 ran a rule each, giving me another 84 answers. Thirteen of the forty clauses were deliberately outside the playbook. I would expect a different saving on an agreement where every paragraph covers several topics.
+
+## How small could I make the model?
+
+I fine-tuned multilingual Laya using [synthetic Indian contract examples](https://huggingface.co/datasets/DeathSurfing/indian-law-triage-redline) and additional examples I wrote for the playbook. CUAD and ALEA supplied US contract clauses labelled by topic. Those labels can tell me that a paragraph deals with payment. They say nothing about whether I should accept ninety days.
+
+I then trained a smaller model to imitate the 22-layer one. Cutting the encoder to ten layers, trimming the vocabulary to 48,000 tokens and storing the weights in eight bits brought the ONNX model down from 1,263 MiB to 110 MiB. The smaller model identified the topic correctly on 420 of 446 held-out US clauses. The untuned model got 182.
+
+I also tried reusing the middle three layers of a five-layer model. Running them three times produced an 84 MiB file and took 17.66 seconds on the same agreement. The extra passes brought the model closer to its teacher’s answers. Against the labels, though, it got 200 of 225 validation topics right. A plain five-layer model got 208. I had only one run of each and the training losses differed, so I couldn’t isolate the effect of looping. I kept the ten-layer model as my reference.
+
+## Why I went back to the sample agreement
+
+I added another source of topic labels, LEDGAR, and switched to a 22-layer teacher trained with it. Across three training seeds, the ten-layer models’ average validation loss fell from 0.664 to 0.590 on the same 253 rows. That score averages the loss for each combination of question and data source. A confident wrong answer costs more than a hesitant one. Better topic predictions can bring it down even as the model makes more mistakes on other questions.
+
+I exported the best LEDGAR run by validation loss in the same 110 MiB format. On the sample agreement, it suggested 18 replacements. The original ten-layer model in the timing table suggested five. They disagreed on clause eight, a mutual liability cap. The original model accepted it and the LEDGAR model suggested replacing it.
+
+I initially sided with the original model. Then I read the [playbook](https://github.com/DeathSurfing/clauseguard/blob/5382445d284e4cf8a773834fd5a9dac9b0d0d00e/playbooks/indic_legal.yaml) again. The clause used fees paid and payable in the contract year. The playbook specified fees actually paid in the twelve months preceding a claim. Consider a claim early in the first contract year, after the first invoice falls due but before the customer pays it. That invoice is payable. It contributes nothing to the amount already paid.
+
+I picked ten clauses from that agreement that looked ordinary to me and supplied the intended rule directly, bypassing the router. Each of the three LEDGAR models wanted to replace four or five of them. The original three models picked zero or one. I chose the examples after seeing the results, and a lawyer hasn’t checked my judgement. That makes this a useful debugging exercise and a poor estimate of the false redline rate.
+
+For the next three runs I used two teachers. The model trained with LEDGAR taught clause types. The original teacher supplied the decision, risk and review answers. On the same ten clauses, the students suggested one, one and zero replacements, compared with zero, one and zero originally. Their average validation loss was 0.611. Splitting the work between teachers brought the number of edits back down, but I still needed a way to judge which edits were useful.
+
+## What a better decision score left out
+
+I went back to the original comparison between untuned Laya and the 110 MiB model in the timing table. The 45 synthetic decisions I held out came from the same author as the synthetic training templates. The trained model had already seen that writing style.
+
+Given the intended rule, the untuned model got 29 decisions right. It answered `accept` **44 times**. Thirty examples were labelled `accept`, so I could have beaten it by returning that constant.
+
+The smaller model got 31 right, just one ahead of that constant. The more interesting change was in the errors.
+
+| On the same 45 decisions | Untuned | Trained, 10 layers |
+| --- | ---: | ---: |
+| Problem clauses accepted | 15 of 15 | 2 of 15 |
+| Replacements suggested where none was called for | 1 of 35 | 5 of 35 |
+
+The denominators overlap. A clause that needs a lawyer counts as a problem, and replacing it automatically is also a mistake.
+
+The base model had another way to draw attention to a problem even when it answered `accept`. Its router flagged 36 of the 45 clauses as uncertain. The smaller model flagged only five.
+
+With routing and review flags included, at least three of the fifteen problems passed through the smaller model without a warning, compared with two for the base model. Five of the smaller model’s 45 cases went exclusively to unrelated rules and couldn’t be scored. The count of missed problems is a lower bound, and I can’t claim the faster system caught more problems overall.
+
+## What happened to the invoice?
+
+I ran the two 110 MiB exports, the original ten-layer model and the best ten-layer LEDGAR model, through the Rust runner again and looked up clause five. Both picked just the payment rule. Both accepted ninety days. **The playbook allows forty-five.**
+
+Clause 27 gives the customer thirty days to pay. The next sentence limits the supplier’s liability to the fee for that invoice period. This time I do want both rules. Again, both models picked only payment.
+
+That second failure showed up elsewhere. On thirteen separate synthetic clauses covering two topics, the original ten-layer model ran both checks without a routing warning just once. It flagged one more as uncertain. On the ten Hindi examples, topic accuracy also fell from seven correct with untuned Laya to five.
+
+All the decision labels in these experiments are synthetic. Before relying on the system for real contracts, I’d want a lawyer to review pairs of clauses like those two invoices. Keep the payment terms fixed, add a cap to one version and check that the liability rule fires only on that version. Then change thirty days to ninety and check that the payment decision changes while the routing stays the same.
+
+The [experiment report](https://github.com/DeathSurfing/clauseguard/blob/5382445d284e4cf8a773834fd5a9dac9b0d0d00e/training/REPORT.md) includes the original benchmarks, confidence intervals, data sources and model comparisons. The ten-layer LEDGAR and two-teacher results appear here as a follow-up. I used validation data and the sample agreement for those runs and kept the test splits closed.
