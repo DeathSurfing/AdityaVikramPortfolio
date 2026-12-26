@@ -11,7 +11,7 @@ import { NewTabHint } from "@/components/NewTabHint"
 import ClusterDiagram from "@/components/identity/ClusterDiagram"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 import PageHero from "@/components/identity/PageHero"
-import ProjectRow from "@/components/identity/ProjectRow"
+import ProjectRow, { getProjectResourceLinks } from "@/components/identity/ProjectRow"
 import { Section } from "@/components/identity/Section"
 
 interface PageProps {
@@ -40,6 +40,9 @@ export default async function ProjectPage({ params }: PageProps) {
   const project = getProject(slug)
   if (!project) notFound()
   const claims = projectClaims(project)
+  const resourceLinks = getProjectResourceLinks(project)
+  const [primaryLink, ...secondaryLinks] = resourceLinks
+  const sharedSources = claims[0]?.sources ?? []
   const at = projects.findIndex((item) => item.slug === project.slug)
   const others = [1, 2].map((step) => projects[(at + step) % projects.length])
 
@@ -73,52 +76,59 @@ export default async function ProjectPage({ params }: PageProps) {
             { value: String(project.technologies.length), label: "tools in the stack" },
           ]}
         >
-          <p className="font-mono text-xs leading-relaxed text-muted-foreground">
-            {project.technologies.join(" · ")}
-            {" · "}
-            <Link href="/" className="link-underline text-foreground">
-              {project.author.name}
-            </Link>
-          </p>
-          <nav className="link-row" aria-label="Project links">
-            {project.live && (
-              <a
-                href={project.live}
-                target={project.live.startsWith("/") ? undefined : "_blank"}
-                rel={project.live.startsWith("/") ? undefined : "noopener noreferrer"}
-                className="action-link"
-              >
-                live
-                {!project.live.startsWith("/") && <NewTabHint />}{" "}
-                <span className="arrow" aria-hidden>{project.live.startsWith("/") ? "→" : "↗"}</span>
-              </a>
+          <ul className="chip-list" aria-label="Technologies used">
+            {project.technologies.map((tech) => (
+              <li key={tech} className="chip">
+                {tech}
+              </li>
+            ))}
+          </ul>
+          <nav className="project-hero-actions" aria-label="Project links">
+            {primaryLink &&
+              (primaryLink.internal ? (
+                <Link href={primaryLink.href} className="action-primary">
+                  <span>{primaryLink.heroLabel}</span>
+                  <span aria-hidden>→</span>
+                </Link>
+              ) : (
+                <a
+                  href={primaryLink.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="action-primary"
+                >
+                  <span>
+                    {primaryLink.heroLabel}
+                    <NewTabHint />
+                  </span>
+                  <span aria-hidden>↗</span>
+                </a>
+              ))}
+            {secondaryLinks.map((link) =>
+              link.internal ? (
+                <Link key={link.kind} href={link.href} className="action-ghost">
+                  <span>{link.heroLabel}</span>
+                  <span aria-hidden>→</span>
+                </Link>
+              ) : (
+                <a
+                  key={link.kind}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="action-ghost"
+                >
+                  <span>
+                    {link.heroLabel}
+                    <NewTabHint />
+                  </span>
+                  <span aria-hidden>↗</span>
+                </a>
+              )
             )}
-            {project.repository && (
-              <a href={project.repository} target="_blank" rel="noopener noreferrer" className="action-link">
-                source
-                <NewTabHint /> <span className="arrow" aria-hidden>↗</span>
-              </a>
-            )}
-            {project.registry && (
-              <a href={project.registry} target="_blank" rel="noopener noreferrer" className="action-link">
-                registry
-                <NewTabHint /> <span className="arrow" aria-hidden>↗</span>
-              </a>
-            )}
-            {project.dataset && (
-              <a href={project.dataset} target="_blank" rel="noopener noreferrer" className="action-link">
-                dataset
-                <NewTabHint /> <span className="arrow" aria-hidden>↗</span>
-              </a>
-            )}
-            {project.modelCard && (
-              <a href={project.modelCard} target="_blank" rel="noopener noreferrer" className="action-link">
-                model card
-                <NewTabHint /> <span className="arrow" aria-hidden>↗</span>
-              </a>
-            )}
-            <a href={`/projects/${project.slug}.md`} type="text/markdown" className="action-link">
-              markdown <span className="arrow" aria-hidden>→</span>
+            <a href={`/projects/${project.slug}.md`} type="text/markdown" className="link-chip">
+              <span>Markdown</span>
+              <span className="arrow" aria-hidden>→</span>
             </a>
           </nav>
         </PageHero>
@@ -128,17 +138,16 @@ export default async function ProjectPage({ params }: PageProps) {
           hm={2}
           label="Details"
           action={
-            <Link href="/projects" className="action-link">
-              <span className="arrow" aria-hidden>←</span> All projects
+            <Link href="/projects" className="link-chip">
+              <span className="arrow" aria-hidden>←</span>
+              <span>All projects</span>
             </Link>
           }
         >
           <div className="detail-grid">
             <div className="flex flex-col gap-6">
               <p className="text-body leading-body text-muted-foreground">
-                <strong className="text-foreground">Contribution:</strong> {project.contribution}{" "}
-                <strong className="text-foreground">Status:</strong>{" "}
-                {project.status.replaceAll("-", " ")}
+                <strong className="text-foreground">Contribution:</strong> {project.contribution}
               </p>
               {project.slug === "bare-metal-kubernetes-cluster" && (
                 <div className="project-diagram">
@@ -156,29 +165,44 @@ export default async function ProjectPage({ params }: PageProps) {
                 />
               )}
               {claims.length > 0 && (
-                <ul className="claim-list">
-                  {claims.map(({ claim, sources }) => (
-                    <li key={claim}>
-                      {claim}
-                      {sources.length > 0 && (
-                        <span className="ml-2 inline-flex flex-wrap gap-x-3 text-xs">
-                          {sources.map((source) => (
+                <>
+                  <ul className="claim-list">
+                    {claims.map(({ claim }) => (
+                      <li key={claim}>{claim}</li>
+                    ))}
+                  </ul>
+                  {sharedSources.length > 0 && (
+                    <div className="claim-sources">
+                      <span className="eyebrow">Verified in</span>
+                      <span className="flex flex-wrap gap-2">
+                        {sharedSources.map((source) => {
+                          const internal = source.url.startsWith(profile.url)
+                          const href = internal ? source.url.slice(profile.url.length) : source.url
+                          return internal ? (
+                            <Link key={`${source.label}-${source.url}`} href={href} className="link-chip">
+                              <span>{source.label}</span>
+                              <span className="arrow" aria-hidden>→</span>
+                            </Link>
+                          ) : (
                             <a
                               key={`${source.label}-${source.url}`}
                               href={source.url}
-                              target={source.url.startsWith(profile.url) ? undefined : "_blank"}
-                              rel={source.url.startsWith(profile.url) ? undefined : "noopener noreferrer"}
-                              className="link-underline text-foreground"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="link-chip"
                             >
-                              source: {source.label}
-                              {!source.url.startsWith(profile.url) && <NewTabHint />}
+                              <span>
+                                {source.label}
+                                <NewTabHint />
+                              </span>
+                              <span className="arrow" aria-hidden>↗</span>
                             </a>
-                          ))}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                          )
+                        })}
+                      </span>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 

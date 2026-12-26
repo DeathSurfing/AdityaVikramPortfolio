@@ -242,7 +242,8 @@
 }
 
 .sm-panel-item:hover,
-.sm-panel-item:focus-visible {
+.sm-panel-item:focus-visible,
+.sm-panel-item[aria-current="page"] {
   color: var(--signal);
 }
 

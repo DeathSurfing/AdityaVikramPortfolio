@@ -19,8 +19,9 @@ export default function ProjectsSection() {
       index="04"
       label="// selected projects"
       action={
-        <Link href="/projects" className="action-link">
-          All projects <span className="arrow" aria-hidden>→</span>
+        <Link href="/projects" className="link-chip">
+          <span>All projects</span>
+          <span className="arrow" aria-hidden>→</span>
         </Link>
       }
       second={

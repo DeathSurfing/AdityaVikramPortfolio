@@ -5,6 +5,8 @@ import { blogDescription } from "@/data/site"
 import { profile } from "@/data/profile"
 import { pageMetadata } from "@/lib/seo"
 import { BlogCard, BlogGrid } from "@/components/blog/BlogCard"
+import { NewTabHint } from "@/components/NewTabHint"
+import Drawing from "@/components/identity/Drawing"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 
 export const metadata = pageMetadata({
@@ -81,7 +83,41 @@ export default async function BlogPage({
               {rest.length > 0 && (
                 <>
                   <h2 className="sr-only">More posts</h2>
-                  <BlogGrid posts={rest} />
+                  <BlogGrid
+                    posts={rest}
+                    trailing={
+                      <li className="blog-colophon-item">
+                        <aside className="blog-colophon-card" aria-label="Subscribe to new posts">
+                          <Drawing name="blog-colophon" />
+                          <div className="flex flex-col gap-2">
+                            <p className="eyebrow">Archive end</p>
+                            <p className="blog-colophon-title">That&apos;s everything so far.</p>
+                            <p className="blog-colophon-desc">
+                              Follow new engineering notes over RSS or on Substack.
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <a href="/feed.xml" className="link-chip">
+                              <span>RSS feed</span>
+                              <span className="arrow" aria-hidden>→</span>
+                            </a>
+                            <a
+                              href={profile.accounts.substack}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="link-chip"
+                            >
+                              <span>
+                                Substack
+                                <NewTabHint />
+                              </span>
+                              <span className="arrow" aria-hidden>↗</span>
+                            </a>
+                          </div>
+                        </aside>
+                      </li>
+                    }
+                  />
                 </>
               )}
             </section>

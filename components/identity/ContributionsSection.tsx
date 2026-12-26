@@ -16,9 +16,12 @@ export default function ContributionsSection() {
               <li key={pr.url}>
                 <a href={pr.url} target="_blank" rel="noopener noreferrer" className="card upstream-card">
                   <span className="upstream-repo">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- a 16px local SVG */}
-                    <img src="/icons/github.svg" alt="" width={16} height={16} className="chip-icon chip-icon--ink" />
-                    {pr.repo}
+                    <span className="upstream-repo-name">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- a 16px local SVG */}
+                      <img src="/icons/github.svg" alt="" width={16} height={16} className="chip-icon chip-icon--ink" />
+                      {pr.repo}
+                    </span>
+                    <span className="upstream-arrow" aria-hidden>↗</span>
                   </span>
                   <span className="upstream-pr">{pr.title}</span>
                   <span className={`upstream-state upstream-state--${pr.state}`}>

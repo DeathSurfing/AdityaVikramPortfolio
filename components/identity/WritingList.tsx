@@ -57,10 +57,10 @@ function PostLead({ post }: { post: BlogPost }) {
           <Link href={`/blog/${post.slug}`}>{post.title}</Link>
         </h3>
         {post.description && <p className="post-lead-desc">{post.description}</p>}
-        <Link href={`/blog/${post.slug}`} className="project-detail-link mt-auto">
-          Read the post <span className="sr-only">{post.title}</span>
-          <span aria-hidden>→</span>
-        </Link>
+        <span className="card-cta mt-auto" aria-hidden="true">
+          <span>Read the post</span>
+          <span className="arrow">→</span>
+        </span>
       </div>
     </article>
   );

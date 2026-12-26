@@ -16,13 +16,7 @@ export default function Showcase({
     <div className="showcase grid">
       {projects.map((project) => (
         <article key={project.slug} className="card showcase-card">
-          <Link
-            href={`/projects/${project.slug}`}
-            className="frame showcase-media"
-            data-visual
-            aria-hidden
-            tabIndex={-1}
-          >
+          <div className="frame showcase-media" data-visual>
             <Image
               src={project.image}
               alt=""
@@ -30,18 +24,18 @@ export default function Showcase({
               sizes="(min-width: 1024px) 45vw, (min-width: 640px) 50vw, 100vw"
               className="showcase-img"
             />
-          </Link>
+          </div>
           <div className="showcase-body">
-            <p className="showcase-tech">{project.technologies.slice(0, 4).join(' · ')}</p>
+            <p className="showcase-tech">{project.technologies.slice(0, 4).join('\u00a0· ')}</p>
             <Heading className="showcase-title">
               <Link href={`/projects/${project.slug}`}>{project.name}</Link>
             </Heading>
             <p className="showcase-desc">{project.description}</p>
             <div className="showcase-links">
-              <Link href={`/projects/${project.slug}`} className="project-detail-link">
-                View project <span className="sr-only">{project.name}</span>
-                <span aria-hidden>→</span>
-              </Link>
+              <span className="card-cta" aria-hidden="true">
+                <span>View project</span>
+                <span className="arrow">→</span>
+              </span>
               <ProjectLinks project={project} />
             </div>
           </div>

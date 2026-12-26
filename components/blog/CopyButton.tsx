@@ -30,7 +30,7 @@ export default function CopyButton({ code }: { code: string }) {
         type="button"
         onClick={copy}
         aria-label={copied ? "Code copied to clipboard" : "Copy code to clipboard"}
-        className="copy-button inline-flex shrink-0 items-center border border-line bg-background px-2 py-1 font-mono text-label uppercase tracking-heading text-muted-foreground hover:border-signal hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+        className="copy-button inline-flex shrink-0 items-center border border-line-strong bg-surface px-2.5 py-1 font-mono text-label uppercase tracking-heading text-foreground hover:border-signal hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
       >
         {copied ? "copied" : "copy"}
       </button>

@@ -21,6 +21,7 @@ export interface HireEngagement {
 export interface HireProof {
   value: string
   label: string
+  href: string
 }
 
 export const hire = {
@@ -83,10 +84,30 @@ export const hire = {
     },
   ] satisfies HireEngagement[],
   proof: [
-    { value: "97.46%", label: "MNIST accuracy from a Rust MLP written without an ML crate" },
-    { value: "22", label: "walk-forward folds in a leakage-free fund comparison" },
-    { value: "1.4 GB to 459 MB", label: "memory in a self-hosted bot stack, after measuring it" },
-    { value: "6,000+", label: "users on a production ERP platform I contributed to" },
-    { value: "600+", label: "students on a platform I built as Technical Secretary" },
+    {
+      value: "97.46%",
+      label: "MNIST accuracy from a Rust MLP written without an ML crate",
+      href: "/projects/mlp-from-scratch",
+    },
+    {
+      value: "22",
+      label: "walk-forward folds in a leakage-free fund comparison",
+      href: "/blog/kronos-vs-alphazerobeta",
+    },
+    {
+      value: "1.4 GB to 459 MB",
+      label: "memory in a self-hosted bot stack, after measuring it",
+      href: "/blog/the-ram-chase",
+    },
+    {
+      value: "6,000+",
+      label: "users on a production ERP platform I contributed to",
+      href: "/experience",
+    },
+    {
+      value: "600+",
+      label: "students on a platform I built as Technical Secretary",
+      href: "/experience",
+    },
   ] satisfies HireProof[],
 }

@@ -16,6 +16,47 @@
   white-space: break-spaces;
 }
 
+[data-mdx-content] td code {
+  white-space: nowrap;
+}
+
+/* On a phone a two- or three-column table fits the text; only a wider one
+   keeps a readable width and scrolls inside its frame. */
+@media (max-width: 639px) {
+  [data-mdx-content] table {
+    min-width: 0;
+  }
+
+  [data-mdx-content] table:has(tr > :nth-child(4)) {
+    min-width: 34rem;
+  }
+
+  [data-mdx-content] :is(th, td) {
+    padding-inline: 0.75rem;
+  }
+
+  /* A long command or path wraps rather than pushing a narrow table wide. */
+  [data-mdx-content] table:not(:has(tr > :nth-child(4))) td code {
+    white-space: break-spaces;
+    overflow-wrap: anywhere;
+  }
+
+  /* The cue that it scrolls: a thin bar, and a fade on the right edge that the
+     first gradient (which moves with the table) covers at the end. */
+  [data-mdx-content] [role="group"]:has(table tr > :nth-child(4)) {
+    background:
+      linear-gradient(to left, var(--background) 40%, transparent) right / 3rem 100% no-repeat local,
+      linear-gradient(to left, color-mix(in srgb, var(--line-control) 45%, transparent), transparent) right / 1.25rem 100% no-repeat scroll;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-control) transparent;
+  }
+
+  /* The header's own ground would hide the fade. */
+  [data-mdx-content] table:has(tr > :nth-child(4)) thead {
+    background: transparent;
+  }
+}
+
 /* ──────────────────────────────────────────────
    Code blocks - readable text + quiet scrollbars
    ────────────────────────────────────────────── */

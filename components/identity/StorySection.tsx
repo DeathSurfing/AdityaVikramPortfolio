@@ -11,11 +11,9 @@ export default function StorySection() {
       index="03"
       label="// experience"
       action={
-        <Link href="/experience" className="action-link">
-          All roles and systems{' '}
-          <span className="arrow" aria-hidden>
-            →
-          </span>
+        <Link href="/experience" className="link-chip">
+          <span>All roles and systems</span>
+          <span className="arrow" aria-hidden>→</span>
         </Link>
       }
     >

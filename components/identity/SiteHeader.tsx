@@ -35,7 +35,7 @@ export default function SiteHeader({ children }: { children?: React.ReactNode })
               <Link
                 key={item.href}
                 href={item.href}
-                className="nav-link"
+                className={item.href === '/hire' ? 'nav-link nav-link--cta' : 'nav-link'}
                 aria-current={active ? 'page' : undefined}
               >
                 {item.label}

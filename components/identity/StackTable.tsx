@@ -17,7 +17,7 @@ const toolIcons: Record<string, { src: string; ink?: boolean }> = {
   PyTorch: { src: '/icons/pytorch.svg' },
   Python: { src: '/icons/python.svg' },
   Rust: { src: '/icons/rust.svg', ink: true },
-  Pandas: { src: '/icons/pandas.svg' },
+  Pandas: { src: '/icons/pandas.svg', ink: true },
 };
 
 // The tool groups as an index: name, tools with their real marks, and the
@@ -61,7 +61,9 @@ export default function StackTable() {
           <div className="stack-proof" role="group" aria-label={`Shipped with ${category.label}`}>
             {category.evidence.map((item) => (
               <Link key={item.href} href={item.href} className="proof-link">
-                {item.label} <span aria-hidden>→</span>
+                <span className="proof-link-label">{item.label}</span>
+                {'\u00a0'}
+                <span className="arrow" aria-hidden>→</span>
               </Link>
             ))}
           </div>

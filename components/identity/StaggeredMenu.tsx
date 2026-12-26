@@ -558,7 +558,12 @@ export function StaggeredMenu({
                   <a
                     className="sm-panel-item"
                     href={it.link}
-                    aria-current={pathname === it.link ? 'page' : undefined}
+                    aria-current={
+                      pathname === it.link ||
+                      (it.link !== '/' && pathname.startsWith(`${it.link}/`))
+                        ? 'page'
+                        : undefined
+                    }
                     data-index={idx + 1}
                     onClick={(e) => {
                       if (e.defaultPrevented) {
