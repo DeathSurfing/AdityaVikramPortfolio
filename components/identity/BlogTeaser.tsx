@@ -14,11 +14,9 @@ export default function BlogTeaser() {
       index="05"
       label="// blog"
       action={
-        <Link href="/blog" className="action-link">
-          All posts{' '}
-          <span className="arrow" aria-hidden>
-            →
-          </span>
+        <Link href="/blog" className="link-chip">
+          <span>All posts</span>
+          <span className="arrow" aria-hidden>→</span>
         </Link>
       }
     >

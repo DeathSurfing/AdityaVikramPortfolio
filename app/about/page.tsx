@@ -49,36 +49,49 @@ export default function AboutPage() {
           <div className="wrap about-bio-grid">
             <div className="about-bio-copy">
               <ProfileBio />
-              <Link href="/experience" className="action-link">
-                Full experience <span className="arrow" aria-hidden>→</span>
-              </Link>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link href="/experience" className="link-chip">
+                  <span>Full experience</span>
+                  <span className="arrow" aria-hidden>→</span>
+                </Link>
+                <Link href="/projects" className="link-chip">
+                  <span>Explore projects</span>
+                  <span className="arrow" aria-hidden>→</span>
+                </Link>
+              </div>
             </div>
 
-            <div className="about-bio-media" data-visual>
-              <Image
-                src={profile.aboutPhoto}
-                alt={`${profile.name} holding the Runner Up trophy and cheque at the Tensor v2.0 Hackathon`}
-                width={905}
-                height={864}
-                priority
-                sizes="(min-width: 1024px) 38vw, 100vw"
-                className="about-bio-img"
-              />
-            </div>
+            <figure className="about-bio-figure">
+              <div className="about-bio-media" data-visual>
+                <Image
+                  src={profile.aboutPhoto}
+                  alt={`${profile.name} holding the Runner Up trophy and cheque at the Tensor v2.0 Hackathon`}
+                  width={905}
+                  height={864}
+                  priority
+                  sizes="(min-width: 1024px) 38vw, 100vw"
+                  className="about-bio-img"
+                />
+              </div>
+              <figcaption className="about-bio-caption">
+                <span>Runner-up, Tensor v2.0 Hackathon · Feb 2026</span>
+                <Link href="/projects/essetai" className="proof-link">
+                  <span className="proof-link-label">See EssetAI</span>{'\u00a0'}<span className="arrow" aria-hidden>→</span>
+                </Link>
+              </figcaption>
+            </figure>
           </div>
         </section>
 
-        <Section
-          id="work"
-          label="// what I work on"
-          action={
-            <Link href="/#stack" className="action-link">
-              Tools and projects <span className="arrow" aria-hidden>→</span>
-            </Link>
-          }
-        >
+        <Section id="work" label="// what I work on">
           <div className="work-grid">
-            <p className="lead hero-lead">{stackSummary}</p>
+            <div className="work-copy">
+              <p className="lead hero-lead">{stackSummary}</p>
+              <Link href="/#stack" className="link-chip">
+                <span>Tools and projects</span>
+                <span className="arrow" aria-hidden>→</span>
+              </Link>
+            </div>
             <Drawing name="about-work" />
           </div>
         </Section>
@@ -88,8 +101,9 @@ export default function AboutPage() {
           hm={2}
           label="// selected writing"
           action={
-            <Link href="/blog" className="action-link">
-              All posts <span className="arrow" aria-hidden>→</span>
+            <Link href="/blog" className="link-chip">
+              <span>All posts</span>
+              <span className="arrow" aria-hidden>→</span>
             </Link>
           }
         >

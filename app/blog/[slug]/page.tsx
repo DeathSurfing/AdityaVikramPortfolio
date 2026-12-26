@@ -211,8 +211,8 @@ export default async function BlogPostPage({ params }: PageProps) {
               )}
 
               <footer className="mt-16 border-t border-line pt-8">
-                <Link href="/blog" className="action-link">
-                  <span className="arrow" aria-hidden>←</span> all posts
+                <Link href="/blog" className="action-ghost">
+                  <span className="arrow" aria-hidden>←</span> All posts
                 </Link>
               </footer>
             </article>

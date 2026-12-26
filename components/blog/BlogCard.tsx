@@ -1,5 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
+import type { ReactNode } from "react"
 import type { BlogPost } from "@/lib/blog"
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -35,13 +36,23 @@ export function BlogCard({ post, featured = false }: { post: BlogPost; featured?
         </div>
         <Heading className="blog-story-title">{post.title}</Heading>
         {teaser && <p>{teaser}</p>}
-        {featured && <span className="blog-read">Read the post <span aria-hidden>→</span></span>}
+        {featured ? (
+          <span className="card-cta" aria-hidden="true">
+            <span>Read the post</span>
+            <span className="arrow">→</span>
+          </span>
+        ) : (
+          <span className="blog-story-cue" aria-hidden="true">
+            <span>Read post</span>
+            <span className="arrow">→</span>
+          </span>
+        )}
       </div>
     </Link>
   )
 }
 
-export function BlogGrid({ posts }: { posts: BlogPost[] }) {
+export function BlogGrid({ posts, trailing }: { posts: BlogPost[]; trailing?: ReactNode }) {
   return (
     <ul className="blog-grid">
       {posts.map((post) => (
@@ -49,6 +60,7 @@ export function BlogGrid({ posts }: { posts: BlogPost[] }) {
           <BlogCard post={post} />
         </li>
       ))}
+      {trailing}
     </ul>
   )
 }

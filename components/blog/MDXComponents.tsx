@@ -113,7 +113,7 @@ export const mdxComponents: MDXComponentsType = {
     <div
       className="my-8 overflow-x-auto border border-line"
       role="group"
-      aria-label="Table"
+      aria-label="Scrollable table"
       tabIndex={0}
     >
       <table className="w-full text-sm" data-edge-free {...props} />

@@ -2,6 +2,10 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 
+import { NewTabHint } from '@/components/NewTabHint';
+import { upstreamContributions } from '@/data/identity';
+import { profile } from '@/data/profile';
+
 
 type Day = { date: string; count: number; level: string };
 type Month = { name: string; weekIndex: number };
@@ -111,6 +115,7 @@ export default function ActivityGraph() {
   }, [weeks]);
 
   const activeDays = weeks.flat().filter((day) => day.count > 0).length;
+  const mergedPrs = upstreamContributions.filter((pr) => pr.state === 'merged').length;
 
   // The same year in words: active days per month, for readers of the graph
   // who cannot see its colours.
@@ -128,6 +133,19 @@ export default function ActivityGraph() {
           <div className="activity-stat">
             <p className="activity-count">{activeDays}</p>
             <p className="activity-caption">active days on GitHub in the last year</p>
+            <p className="activity-substat">
+              {upstreamContributions.length} upstream PRs · {mergedPrs} merged
+            </p>
+            <a
+              href={profile.accounts.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-chip activity-profile-link"
+            >
+              <span>GitHub profile</span>
+              <NewTabHint />
+              <span className="arrow" aria-hidden>↗</span>
+            </a>
           </div>
           <div className="activity-graph flex min-w-0 flex-col gap-4">
             <div
@@ -141,6 +159,8 @@ export default function ActivityGraph() {
               <div className="relative mb-1 flex h-5">
                 {months.map((m, i) => {
                   const nextIndex = months[i + 1]?.weekIndex ?? weeks.length;
+                  // Skip narrow leading or squeezed month columns so labels never collide.
+                  if (nextIndex - m.weekIndex < 3) return null;
                   // One week is a 0.625rem cell and a 0.1875rem gap.
                   const w = (nextIndex - m.weekIndex) * 0.8125;
                   const l = m.weekIndex * 0.8125;

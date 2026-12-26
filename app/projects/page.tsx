@@ -54,8 +54,9 @@ export default function ProjectsPage() {
           hm={2}
           label="// more projects"
           action={
-            <Link href="/" className="action-link">
-              <span className="arrow" aria-hidden>←</span> Home
+            <Link href="/" className="link-chip">
+              <span className="arrow" aria-hidden>←</span>
+              <span>Home</span>
             </Link>
           }
         >

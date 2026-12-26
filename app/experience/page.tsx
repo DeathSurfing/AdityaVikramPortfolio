@@ -2,14 +2,15 @@ import Link from "next/link"
 
 import { experiences, heroFacts, metricNotes } from "@/data/identity"
 import { profile } from "@/data/profile"
-import { skillCategories } from "@/data/skills"
 import { experienceJsonLd } from "@/lib/schema"
 import { pageMetadata } from "@/lib/seo"
 import IdentityFooter from "@/components/identity/IdentityFooter"
+import Drawing from "@/components/identity/Drawing"
 import Ledger from "@/components/identity/Ledger"
 import PageHero from "@/components/identity/PageHero"
 import Doodle from "@/components/identity/Doodle"
 import { Section } from "@/components/identity/Section"
+import StackTable from "@/components/identity/StackTable"
 
 export const metadata = pageMetadata({
   title: "Experience",
@@ -46,9 +47,14 @@ export default function ExperiencePage() {
             ...heroFacts.slice(1),
           ]}
         >
-          <div className="link-row">
-            <Link href="/resume" className="action-link">
-              Resume <span className="arrow" aria-hidden>→</span>
+          <div className="project-hero-actions">
+            <Link href="/resume" className="action-primary">
+              <span>View & download resume</span>
+              <span aria-hidden>→</span>
+            </Link>
+            <Link href="/hire" className="action-ghost">
+              <span>Work with me</span>
+              <span aria-hidden>→</span>
             </Link>
           </div>
         </PageHero>
@@ -58,18 +64,23 @@ export default function ExperiencePage() {
         </Section>
 
         <Section id="earlier" label="// earlier roles" hm={2}>
-          <div className="flex flex-col gap-8">
+          <div className="flex flex-col gap-10">
             <Ledger items={experiences.slice(3)} showLocation />
-            <div className="metric-notes flex flex-col gap-5">
-              <h3 className="upstream-title">How the numbers were measured</h3>
-              <dl className="fact-list fact-list--wide">
-                {metricNotes.map((note) => (
-                  <div key={note.label} className="fact-row">
-                    <dt>{note.label}</dt>
-                    <dd>{note.detail}</dd>
-                  </div>
-                ))}
-              </dl>
+            <div className="metric-notes-grid">
+              <div className="metric-notes flex flex-col gap-5">
+                <h3 className="upstream-title">How the numbers were measured</h3>
+                <dl className="fact-list fact-list--wide w-full">
+                  {metricNotes.map((note) => (
+                    <div key={note.label} className="fact-row">
+                      <dt>{note.label}</dt>
+                      <dd>{note.detail}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <div className="metric-notes-art">
+                <Drawing name="experience-metrics" />
+              </div>
             </div>
           </div>
         </Section>
@@ -78,19 +89,13 @@ export default function ExperiencePage() {
           id="skills"
           label="// skills"
           action={
-            <Link href="/#stack" className="action-link">
-              Projects behind each skill <span className="arrow" aria-hidden>→</span>
+            <Link href="/projects" className="link-chip">
+              <span>All projects</span>
+              <span className="arrow" aria-hidden>→</span>
             </Link>
           }
         >
-          <dl className="fact-list fact-list--wide w-full">
-            {skillCategories.map((category) => (
-              <div key={category.name} className="fact-row">
-                <dt>{category.label}</dt>
-                <dd>{category.skills.join(", ")}</dd>
-              </div>
-            ))}
-          </dl>
+          <StackTable />
         </Section>
       </main>
       <IdentityFooter />

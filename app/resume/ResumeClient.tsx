@@ -26,7 +26,7 @@ const RESUME_OPTIONS: ResumeOption[] = [
   {
     id: "fullstack",
     label: "Full Stack Engineer",
-    icon: <PersonIcon className="size-3.5" aria-hidden />,
+    icon: <PersonIcon className="size-3.5 shrink-0" aria-hidden />,
     file: "/uploads/Resume-FullStack.pdf",
     description:
       "General software engineering: full-stack, backend, and technical leadership.",
@@ -34,7 +34,7 @@ const RESUME_OPTIONS: ResumeOption[] = [
   {
     id: "ai-ml",
     label: "AI / ML Engineer",
-    icon: <RocketIcon className="size-3.5" aria-hidden />,
+    icon: <RocketIcon className="size-3.5 shrink-0" aria-hidden />,
     file: "/uploads/Resume-AI-ML.pdf",
     description:
       "Machine learning, deep learning, NLP, and AI research experience.",
@@ -42,7 +42,7 @@ const RESUME_OPTIONS: ResumeOption[] = [
   {
     id: "mlops",
     label: "MLOps Engineer",
-    icon: <GearIcon className="size-3.5" aria-hidden />,
+    icon: <GearIcon className="size-3.5 shrink-0" aria-hidden />,
     file: "/uploads/Resume-MLOps.pdf",
     description:
       "Kubernetes, CI/CD, infrastructure automation, and deployment of AI workloads.",
@@ -50,7 +50,7 @@ const RESUME_OPTIONS: ResumeOption[] = [
   {
     id: "forward-deployed",
     label: "Forward Deployed Engineer",
-    icon: <TargetIcon className="size-3.5" aria-hidden />,
+    icon: <TargetIcon className="size-3.5 shrink-0" aria-hidden />,
     file: "/uploads/Resume-Forward-Deployed.pdf",
     description:
       "Embedded, client-facing engineering - privacy compliance and PII ML discovery.",

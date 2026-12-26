@@ -37,21 +37,24 @@ export default function IdentityFooter({
 
             <div className="flex flex-col gap-5">
               <nav aria-label="Footer" className="footer-meta">
-                <Link href="/hire" className="footer-link">
-                  hire
+                <Link href="/projects" className="footer-link">
+                  projects
+                </Link>
+                <Link href="/experience" className="footer-link">
+                  experience
+                </Link>
+                <Link href="/blog" className="footer-link">
+                  blog
                 </Link>
                 <Link href="/about" className="footer-link">
                   about
                 </Link>
-                <a href="/api/experience" className="footer-link">
-                  experience json
-                </a>
-                <a href="/api/profile" className="footer-link">
-                  profile json
-                </a>
-                <a href="/sitemap.xml" className="footer-link">
-                  sitemap
-                </a>
+                <Link href="/resume" className="footer-link">
+                  resume
+                </Link>
+                <Link href="/hire" className="footer-link">
+                  hire
+                </Link>
                 <BackToTop />
               </nav>
             </div>
@@ -59,6 +62,20 @@ export default function IdentityFooter({
 
           <div className="footer-legal">
             <span>© 2026 {profile.name}</span>
+            <nav aria-label="Machine-readable endpoints" className="footer-machine-links">
+              <a href="/api/experience" className="footer-link">
+                experience json
+              </a>
+              <a href="/api/profile" className="footer-link">
+                profile json
+              </a>
+              <a href="/feed.xml" className="footer-link">
+                rss
+              </a>
+              <a href="/sitemap.xml" className="footer-link">
+                sitemap
+              </a>
+            </nav>
           </div>
         </div>
       </div>

@@ -4,9 +4,6 @@ import Link from "next/link"
 import { NewTabHint } from "@/components/NewTabHint"
 import { profile } from "@/data/profile"
 
-const linkClass =
-  "inline-block py-2 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
-
 const accounts = [
   { label: "github", href: profile.accounts.github },
   { label: "linkedin", href: profile.accounts.linkedin },
@@ -41,17 +38,18 @@ export default function AuthorCard() {
         <p className="measure-narrow text-sm leading-relaxed text-muted-foreground">
           {profile.shortBio}
         </p>
-        <div className="flex flex-wrap gap-x-4">
+        <div className="mt-1 flex flex-wrap gap-2">
           {accounts.map((account) => (
             <a
               key={account.label}
               href={account.href}
               target="_blank"
               rel="noopener noreferrer"
-              className={linkClass}
+              className="link-chip"
             >
-              {account.label}
+              <span>{account.label}</span>
               <NewTabHint />
+              <span className="arrow" aria-hidden>↗</span>
             </a>
           ))}
         </div>

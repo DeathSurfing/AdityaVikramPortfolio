@@ -83,12 +83,13 @@ export default function HirePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(hireJsonLd()) }}
       />
-      <main id="main" tabIndex={-1} className="page-main">
+      <main id="main" tabIndex={-1} className="page-main hire-page">
         <PageHero
           crumbs={[{ label: "home", href: "/" }, { label: "hire" }]}
           title={hire.title}
           titleClassName="page-title page-title--long"
           lead={hire.summary}
+          asideAspectRatio="9 / 10"
           aside={
             <div className="hero-photo">
               <Image
@@ -103,7 +104,7 @@ export default function HirePage() {
             </div>
           }
         >
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="hire-hero-actions flex flex-wrap items-center gap-3">
             <EmailOff>
               <a href={`mailto:${profile.email}`} className="action-primary">
                 Email me the brief <span aria-hidden>→</span>
@@ -135,7 +136,7 @@ export default function HirePage() {
                 <h3 className="capability-title">{item.title}</h3>
                 <p className="capability-detail">{item.detail}</p>
                 <Link href={item.evidence.href} className="proof-link">
-                  {item.evidence.label} <span aria-hidden>→</span>
+                  <span className="proof-link-label">{item.evidence.label}</span>{"\u00a0"}<span className="arrow" aria-hidden>→</span>
                 </Link>
               </li>
             ))}
@@ -153,6 +154,10 @@ export default function HirePage() {
                   </span>
                   <h3 className="engage-title">{item.title}</h3>
                   <p className="capability-detail">{item.detail}</p>
+                  <a href="#contact" className="link-chip engage-cta">
+                    <span>Discuss {item.title.toLowerCase()}</span>
+                    <span className="arrow" aria-hidden>→</span>
+                  </a>
                 </div>
               </li>
             ))}
@@ -162,9 +167,14 @@ export default function HirePage() {
         <Section id="evidence" label="// evidence">
           <ul className="proof-grid">
             {hire.proof.map((item) => (
-              <li key={item.label} className="proof-tile">
-                <span className="proof-value">{item.value}</span>
-                <span className="proof-label">{item.label}</span>
+              <li key={item.label}>
+                <Link href={item.href} className="proof-tile">
+                  <span className="proof-tile-head">
+                    <span className="proof-value">{item.value}</span>
+                    <span className="proof-tile-arrow" aria-hidden>→</span>
+                  </span>
+                  <span className="proof-label">{item.label}</span>
+                </Link>
               </li>
             ))}
           </ul>

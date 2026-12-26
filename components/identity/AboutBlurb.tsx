@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { aboutFacts, throughLine } from '@/data/identity';
+import Drawing from './Drawing';
 import { Section } from './Section';
 import ProfileBio from './ProfileBio';
 import WordHighlight from './WordHighlight';
@@ -12,19 +13,27 @@ export default function AboutBlurb() {
         <div className="about-main">
           <WordHighlight text={throughLine} className="about-statement" />
           <ProfileBio limit={1} />
-          <Link href="/about" className="action-link">
-            More about me <span className="arrow" aria-hidden>→</span>
-          </Link>
+          <div>
+            <Link href="/about" className="link-chip">
+              <span>More about me</span>
+              <span className="arrow" aria-hidden>→</span>
+            </Link>
+          </div>
         </div>
 
-        <dl className="fact-list">
-          {aboutFacts.map((fact) => (
-            <div key={fact.label} className="fact-row">
-              <dt>{fact.label}</dt>
-              <dd>{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="about-side">
+          <dl className="fact-list">
+            {aboutFacts.map((fact) => (
+              <div key={fact.label} className="fact-row">
+                <dt>{fact.label}</dt>
+                <dd>{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="about-side-art">
+            <Drawing name="about-systems" />
+          </div>
+        </div>
       </div>
     </Section>
   );
