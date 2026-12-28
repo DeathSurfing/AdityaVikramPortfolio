@@ -148,7 +148,7 @@ flowchart TB
   Up --> Infra[Postgres 17 + Valkey 8 healthy]
   Infra --> Mig[one-shot Drizzle migrate]
   Mig --> Bot[apps/bot starts + registers commands]
-  Bot --> Ready[/healthz + /readyz on :3002]
+  Bot --> Ready["/healthz + /readyz on :3002"]
 ```
 
 If your VPS lacks `/dev/net/tun`, build with `podman build --network=host`. For multi-node deployments across several physical machines instead of a single VPS, see [my bare-metal Kubernetes cluster guide](/blog/k3s-bare-metal).
