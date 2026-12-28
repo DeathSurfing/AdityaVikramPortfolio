@@ -27,6 +27,7 @@ export const mdxComponents: MDXComponentsType = {
       alt={props.alt || ""}
       width={800}
       height={450}
+      sizes="(min-width: 1024px) 768px, 100vw"
       className="my-8 h-auto w-full border border-line object-cover"
     />
   ),

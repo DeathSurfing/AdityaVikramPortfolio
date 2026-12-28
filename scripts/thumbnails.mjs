@@ -33,7 +33,7 @@ const records = values.projects
     file.slice(0, -4), matter(readFileSync(`content/blog/${file}`, "utf8")).data,
   ])
 const entries = new Map(records)
-// Page art is inlined as SVG, so its paths live in one JSON file.
+// Retain the traced layers so the public SVGs can be rebuilt without a GPU.
 const drawingsFile = "data/drawings.json"
 const slugs = positionals.length ? positionals : [...entries.keys()]
 const server = (process.env.COMFY_URL || "http://127.0.0.1:8188").replace(/\/$/, "")
@@ -146,7 +146,7 @@ async function trace(png) {
 }
 
 function drawingSvg({ viewBox, yellow, ivory }) {
-  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"><path fill="#ffcc00" d="${yellow}"/><path fill="#f4f1e8" d="${ivory}"/></svg>`)
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" preserveAspectRatio="xMidYMax meet"><path fill="#ffcc00" d="${yellow}"/><path fill="#f4f1e8" d="${ivory}"/></svg>\n`)
 }
 
 // Check broad color coverage after downsampling. The paper grain and antialiasing
@@ -187,12 +187,22 @@ if (values.pages) {
   }
   const extra = Object.keys(drawings).filter(slug => !entries.has(slug))
   if (extra.length) throw new Error("No scene for " + extra.join(", "))
+  if (!values.check && !values.preview) mkdirSync("public/drawings", { recursive: true })
   mkdirSync(".thumbnails", { recursive: true })
   const tiles = []
   for (const [i, slug] of slugs.entries()) {
     if (!drawings[slug]?.yellow || !drawings[slug].ivory) throw new Error("Missing a color layer for " + slug)
+    const svg = drawingSvg(drawings[slug])
+    const file = `public/drawings/${slug}.svg`
+    if (values.check) {
+      if (!existsSync(file) || readFileSync(file, "utf8").trimEnd() !== svg.toString().trimEnd()) {
+        throw new Error(`Missing or stale ${file}. Run bun run thumbnails --pages`)
+      }
+    } else if (!values.preview) {
+      writeFileSync(file, svg)
+    }
     tiles.push({
-      input: await sharp(drawingSvg(drawings[slug])).resize(480, 320, { fit: "contain", background: "#11110f" }).png().toBuffer(),
+      input: await sharp(svg).resize(480, 320, { fit: "contain", background: "#11110f" }).png().toBuffer(),
       left: (i % 3) * 500, top: Math.floor(i / 3) * 340,
     })
   }

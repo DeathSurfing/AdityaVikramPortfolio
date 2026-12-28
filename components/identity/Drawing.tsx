@@ -2,20 +2,20 @@ import drawings from '@/data/drawings.json';
 
 export type DrawingName = keyof typeof drawings;
 
-// A page illustration, inlined so it takes the site's colors and needs no
-// request. The paths are traced by `bun run thumbnails --pages`.
+// Reserve the traced aspect ratio before the lazy SVG loads.
 export default function Drawing({ name }: { name: DrawingName }) {
-  const { viewBox, yellow, ivory } = drawings[name];
+  const [, , width, height] = drawings[name].viewBox.split(' ').map(Number);
   return (
-    <svg
+    // eslint-disable-next-line @next/next/no-img-element -- Already a scalable, two-color SVG.
+    <img
       className="drawing"
-      viewBox={viewBox}
-      preserveAspectRatio="xMidYMax meet"
+      src={`/drawings/${name}.svg`}
+      alt=""
       aria-hidden="true"
-      focusable="false"
-    >
-      <path className="drawing-yellow" d={yellow} />
-      <path className="drawing-ivory" d={ivory} />
-    </svg>
+      loading="lazy"
+      decoding="async"
+      width={width}
+      height={height}
+    />
   );
 }

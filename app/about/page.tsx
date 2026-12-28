@@ -50,11 +50,11 @@ export default function AboutPage() {
             <div className="about-bio-copy">
               <ProfileBio />
               <div className="flex flex-wrap items-center gap-3">
-                <Link href="/experience" className="link-chip">
+                <Link href="/experience" prefetch={false} className="link-chip">
                   <span>Full experience</span>
                   <span className="arrow" aria-hidden>→</span>
                 </Link>
-                <Link href="/projects" className="link-chip">
+                <Link href="/projects" prefetch={false} className="link-chip">
                   <span>Explore projects</span>
                   <span className="arrow" aria-hidden>→</span>
                 </Link>
@@ -75,7 +75,7 @@ export default function AboutPage() {
               </div>
               <figcaption className="about-bio-caption">
                 <span>Runner-up, Tensor v2.0 Hackathon · Feb 2026</span>
-                <Link href="/projects/essetai" className="proof-link">
+                <Link href="/projects/essetai" prefetch={false} className="proof-link">
                   <span className="proof-link-label">See EssetAI</span>{'\u00a0'}<span className="arrow" aria-hidden>→</span>
                 </Link>
               </figcaption>
@@ -87,7 +87,7 @@ export default function AboutPage() {
           <div className="work-grid">
             <div className="work-copy">
               <p className="lead hero-lead">{stackSummary}</p>
-              <Link href="/#stack" className="link-chip">
+              <Link href="/#stack" prefetch={false} className="link-chip">
                 <span>Tools and projects</span>
                 <span className="arrow" aria-hidden>→</span>
               </Link>
@@ -101,7 +101,7 @@ export default function AboutPage() {
           hm={2}
           label="// selected writing"
           action={
-            <Link href="/blog" className="link-chip">
+            <Link href="/blog" prefetch={false} className="link-chip">
               <span>All posts</span>
               <span className="arrow" aria-hidden>→</span>
             </Link>

@@ -14,7 +14,7 @@ export function BlogCard({ post, featured = false }: { post: BlogPost; featured?
   const teaser = post.teaser || post.description
 
   return (
-    <Link className="blog-story" data-featured={featured || undefined} href={`/blog/${post.slug}`}>
+    <Link className="blog-story" data-featured={featured || undefined} href={`/blog/${post.slug}`} prefetch={false}>
       {post.coverImage && (
         <div className="cover-art">
           <Image
@@ -22,7 +22,7 @@ export function BlogCard({ post, featured = false }: { post: BlogPost; featured?
             alt=""
             width={post.coverWidth ?? 1200}
             height={post.coverHeight ?? 630}
-            sizes={featured ? "(min-width: 900px) 54vw, 100vw" : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"}
+            sizes={featured ? "(min-width: 900px) 54vw, 100vw" : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100px"}
             preload={featured}
           />
         </div>

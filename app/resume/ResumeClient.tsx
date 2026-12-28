@@ -69,7 +69,7 @@ export default function ResumeClient() {
           <nav aria-label="Breadcrumb" className="breadcrumb">
             <ol className="contents">
               <li className="contents">
-                <Link href="/">home</Link>
+                <Link href="/" prefetch={false}>home</Link>
               </li>
               <li className="contents">
                 <span className="sep" aria-hidden>
@@ -141,7 +141,7 @@ export default function ResumeClient() {
           <p className="resume-note">
             Each PDF is tailored to one kind of role. Every role, and how its numbers were
             measured, is on the{" "}
-            <Link href="/experience" className="link-underline text-foreground">
+            <Link href="/experience" prefetch={false} className="link-underline text-foreground">
               experience page
             </Link>
             .

@@ -61,7 +61,7 @@ function HireContact() {
                       </a>
                     </EmailOff>
                   ) : (
-                    <Link href={item.href} className="link-tile">
+                    <Link href={item.href} prefetch={false} className="link-tile">
                       {item.label}
                       <span aria-hidden>→</span>
                     </Link>
@@ -98,7 +98,7 @@ export default function HirePage() {
                 width={1000}
                 height={1250}
                 priority
-                sizes="(min-width: 1024px) 36vw, 45vw"
+                sizes="(min-width: 1024px) 36vw, 90vw"
                 className="size-full object-cover"
               />
             </div>
@@ -110,7 +110,7 @@ export default function HirePage() {
                 Email me the brief <span aria-hidden>→</span>
               </a>
             </EmailOff>
-            <Link href="/resume" className="action-ghost">
+            <Link href="/resume" prefetch={false} className="action-ghost">
               Read the resume <span aria-hidden>→</span>
             </Link>
           </div>
@@ -135,7 +135,7 @@ export default function HirePage() {
                 </span>
                 <h3 className="capability-title">{item.title}</h3>
                 <p className="capability-detail">{item.detail}</p>
-                <Link href={item.evidence.href} className="proof-link">
+                <Link href={item.evidence.href} prefetch={false} className="proof-link">
                   <span className="proof-link-label">{item.evidence.label}</span>{"\u00a0"}<span className="arrow" aria-hidden>→</span>
                 </Link>
               </li>
@@ -168,7 +168,7 @@ export default function HirePage() {
           <ul className="proof-grid">
             {hire.proof.map((item) => (
               <li key={item.label}>
-                <Link href={item.href} className="proof-tile">
+                <Link href={item.href} prefetch={false} className="proof-tile">
                   <span className="proof-tile-head">
                     <span className="proof-value">{item.value}</span>
                     <span className="proof-tile-arrow" aria-hidden>→</span>

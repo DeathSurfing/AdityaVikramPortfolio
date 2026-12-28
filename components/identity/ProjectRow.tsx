@@ -76,7 +76,7 @@ export default function ProjectRow({ project, index }: { project: Project; index
       </span>
       <div className="project-row-main">
         <h3 className="project-row-title">
-          <Link href={detailHref}>
+          <Link href={detailHref} prefetch={false}>
             <Image
               src={project.image}
               alt=""
@@ -106,7 +106,7 @@ export function ProjectLinks({ project }: { project: Project }) {
       {links.map((link) => {
         if (link.internal) {
           return (
-            <Link key={link.kind} href={link.href} className="link-chip">
+            <Link key={link.kind} href={link.href} prefetch={false} className="link-chip">
               <span>{link.label}</span>
               <span className="sr-only"> for {project.name}</span>
               <span className="arrow" aria-hidden>→</span>

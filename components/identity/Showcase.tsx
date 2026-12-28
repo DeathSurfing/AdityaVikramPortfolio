@@ -7,9 +7,11 @@ import { ProjectLinks } from './ProjectRow';
 export default function Showcase({
   projects,
   headingLevel = 3,
+  sizes = '(min-width: 1024px) 30vw, (min-width: 640px) 48vw, 92vw',
 }: {
   projects: Project[];
   headingLevel?: 2 | 3;
+  sizes?: string;
 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
@@ -21,14 +23,14 @@ export default function Showcase({
               src={project.image}
               alt=""
               fill
-              sizes="(min-width: 1024px) 45vw, (min-width: 640px) 50vw, 100vw"
+              sizes={sizes}
               className="showcase-img"
             />
           </div>
           <div className="showcase-body">
             <p className="showcase-tech">{project.technologies.slice(0, 4).join('\u00a0· ')}</p>
             <Heading className="showcase-title">
-              <Link href={`/projects/${project.slug}`}>{project.name}</Link>
+              <Link href={`/projects/${project.slug}`} prefetch={false}>{project.name}</Link>
             </Heading>
             <p className="showcase-desc">{project.description}</p>
             <div className="showcase-links">

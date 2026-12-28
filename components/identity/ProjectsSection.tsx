@@ -45,7 +45,9 @@ export default function ProjectsSection() {
         </>
       }
     >
-      {featured.length > 0 && <Showcase projects={featured} />}
+      {featured.length > 0 && (
+        <Showcase projects={featured} sizes="(min-width: 640px) 45vw, 92vw" />
+      )}
     </Section>
   );
 }

@@ -54,7 +54,7 @@ export default function PageHero({
                   </span>
                 )}
                 {crumb.href ? (
-                  <Link href={crumb.href}>{crumb.label}</Link>
+                  <Link href={crumb.href} prefetch={false}>{crumb.label}</Link>
                 ) : (
                   <span aria-current="page">{crumb.label}</span>
                 )}
@@ -62,7 +62,7 @@ export default function PageHero({
             ))}
             </ol>
           </nav>
-          <h1 id={titleId} className={`${titleClassName} enter`} style={{ '--i': 1 } as CSSProperties}>
+          <h1 id={titleId} className={titleClassName}>
             {title}
           </h1>
           {lead && (
@@ -79,9 +79,9 @@ export default function PageHero({
 
         {aside && (
           <div
-            className="hero-portrait enter"
+            className="hero-portrait"
             data-aspect={asideAspectRatio ? '' : undefined}
-            style={{ '--i': 2, '--aside-aspect': asideAspectRatio } as CSSProperties}
+            style={{ '--aside-aspect': asideAspectRatio } as CSSProperties}
           >
             {aside}
           </div>

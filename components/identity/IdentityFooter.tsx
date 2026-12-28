@@ -37,22 +37,22 @@ export default function IdentityFooter({
 
             <div className="flex flex-col gap-5">
               <nav aria-label="Footer" className="footer-meta">
-                <Link href="/projects" className="footer-link">
+                <Link href="/projects" prefetch={false} className="footer-link">
                   projects
                 </Link>
-                <Link href="/experience" className="footer-link">
+                <Link href="/experience" prefetch={false} className="footer-link">
                   experience
                 </Link>
-                <Link href="/blog" className="footer-link">
+                <Link href="/blog" prefetch={false} className="footer-link">
                   blog
                 </Link>
-                <Link href="/about" className="footer-link">
+                <Link href="/about" prefetch={false} className="footer-link">
                   about
                 </Link>
-                <Link href="/resume" className="footer-link">
+                <Link href="/resume" prefetch={false} className="footer-link">
                   resume
                 </Link>
-                <Link href="/hire" className="footer-link">
+                <Link href="/hire" prefetch={false} className="footer-link">
                   hire
                 </Link>
                 <BackToTop />

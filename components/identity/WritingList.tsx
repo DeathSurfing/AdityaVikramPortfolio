@@ -26,7 +26,7 @@ function PostCover({ post, lead = false }: { post: BlogPost; lead?: boolean }) {
 function PostRow({ post }: { post: BlogPost }) {
   return (
     <li className="post-index-item">
-      <Link href={`/blog/${post.slug}`} className="post-row">
+      <Link href={`/blog/${post.slug}`} prefetch={false} className="post-row">
         <PostCover post={post} />
         <div>
           <div className="post-row-meta">
@@ -54,7 +54,7 @@ function PostLead({ post }: { post: BlogPost }) {
           <span>{post.readingTime}</span>
         </p>
         <h3 className="post-lead-title">
-          <Link href={`/blog/${post.slug}`}>{post.title}</Link>
+          <Link href={`/blog/${post.slug}`} prefetch={false}>{post.title}</Link>
         </h3>
         {post.description && <p className="post-lead-desc">{post.description}</p>}
         <span className="card-cta mt-auto" aria-hidden="true">

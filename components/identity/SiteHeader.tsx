@@ -23,7 +23,7 @@ export default function SiteHeader({ children }: { children?: React.ReactNode })
         Skip to content
       </a>
       <div className="wrap site-header-inner">
-        <Link href="/" className="brand" aria-label={`Vikk. ${profile.name}, home`}>
+        <Link href="/" prefetch={false} className="brand" aria-label={`Vikk. ${profile.name}, home`}>
           Vikk<span aria-hidden>.</span>
         </Link>
         <nav className="primary-nav" aria-label="Primary">
@@ -35,6 +35,7 @@ export default function SiteHeader({ children }: { children?: React.ReactNode })
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 className={item.href === '/hire' ? 'nav-link nav-link--cta' : 'nav-link'}
                 aria-current={active ? 'page' : undefined}
               >

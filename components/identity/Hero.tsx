@@ -18,12 +18,8 @@ export default function Hero() {
           <div className="home-hero-copy">
             <div className="home-hero-top">
               <h1 id="hero-name" className="home-hero-name">
-                <span className="enter" style={{ '--i': 0 } as React.CSSProperties}>
-                  {firstName}
-                </span>{' '}
-                <span className="enter" style={{ '--i': 1 } as React.CSSProperties}>
-                  {lastName}
-                </span>
+                <span>{firstName}</span>{' '}
+                <span>{lastName}</span>
               </h1>
 
               <div className="home-hero-intro">
@@ -50,7 +46,7 @@ export default function Hero() {
               className="home-hero-actions enter"
               style={{ '--i': 4 } as React.CSSProperties}
             >
-              <Link href="/projects" className="action-primary">
+              <Link href="/projects" prefetch={false} className="action-primary">
                 Explore my work <span aria-hidden>→</span>
               </Link>
               <EmailOff>
@@ -61,10 +57,7 @@ export default function Hero() {
             </div>
           </div>
 
-          <div
-            className="home-hero-portrait enter"
-            style={{ '--i': 1 } as React.CSSProperties}
-          >
+          <div className="home-hero-portrait">
             <div className="home-hero-photo">
               <Image
                 src={profile.portrait}

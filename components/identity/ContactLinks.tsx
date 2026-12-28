@@ -26,7 +26,7 @@ export default function ContactClose({ index, compact }: { index?: string; compa
             </p>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/hire" className="action-primary">
+            <Link href="/hire" prefetch={false} className="action-primary">
               Work with me <span aria-hidden>→</span>
             </Link>
             <EmailOff>
