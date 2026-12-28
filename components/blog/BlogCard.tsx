@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import type { BlogPost } from "@/lib/blog"
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
   month: "short",
   day: "numeric",
   year: "numeric",

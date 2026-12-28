@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "thumbnails": "bun scripts/thumbnails.mjs",
-    "build": "bun scripts/check-redirects.mjs && next build && bun scripts/check-seo.mjs",
+    "build": "bun scripts/check-redirects.mjs && next build && bun scripts/vary-accept.mjs && bun scripts/check-seo.mjs",
     "check:redirects": "bun scripts/check-redirects.mjs",
     "start": "next start",
     "lint": "eslint"

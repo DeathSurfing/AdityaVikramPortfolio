@@ -15,7 +15,7 @@ const DESCRIPTION_MAX = 160
 // Pages that are server-rendered on demand have no HTML here, so the walk
 // cannot read their tags. Listing them keeps the gap visible: a new dynamic page
 // fails this check until someone either prerenders it or adds it with a reason.
-const DYNAMIC_PAGES = new Map([["/blog", "renders on demand because tag filtering reads searchParams"]])
+const DYNAMIC_PAGES = new Map()
 
 const REQUIRED_OG = [
   "og:title",

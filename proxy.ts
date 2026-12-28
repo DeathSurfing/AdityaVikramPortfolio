@@ -96,6 +96,7 @@ export function proxy(request: NextRequest) {
   if (!wantsMarkdown) {
     const response = NextResponse.next()
     response.headers.set("Cache-Control", pageCacheControl)
+    response.headers.append("Vary", "Accept")
     return response
   }
 

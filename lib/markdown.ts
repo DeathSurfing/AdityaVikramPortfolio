@@ -9,8 +9,25 @@ import { blogDescription, siteConfig } from "@/data/site"
 // Every markdown/text representation the site exposes is rendered here, from
 // the canonical data modules. Nothing restates a fact by hand.
 //
-// Consumed by middleware.ts (markdown content negotiation) and the /llms.txt
-// and /llms-full.txt routes.
+// Production content is immutable until the next deploy.
+function memoize(render: () => string) {
+  if (process.env.NODE_ENV !== "production") return render
+  let value: string | undefined
+  return () => (value ??= render())
+}
+
+function memoizeBySlug(render: (slug: string) => string | null) {
+  if (process.env.NODE_ENV !== "production") return render
+  const pages = new Map<string, string>()
+  return (slug: string) => {
+    const cached = pages.get(slug)
+    if (cached !== undefined) return cached
+    const body = render(slug)
+    // Only store known slugs so arbitrary requests cannot grow the cache.
+    if (body !== null) pages.set(slug, body)
+    return body
+  }
+}
 
 // Links are flattened to text in the bio: the HTML site is a client-heavy
 // React tree, and flattening leaves no anchor values to resolve.
@@ -39,7 +56,7 @@ export function experienceMarkdown(): string {
     .join("\n\n")
 }
 
-export function experiencePageMarkdown(): string {
+export const experiencePageMarkdown = memoize(() => {
   return `# Experience - ${profile.name}
 
 ${profile.name} is a ${profile.title.toLowerCase()} based in ${profile.location.city}, ${profile.location.country}. Roles in order, most recent first.
@@ -60,7 +77,7 @@ ${contactMarkdown()}
 
 Source: ${siteConfig.url}/experience
 `
-}
+})
 
 function skillsMarkdown(): string {
   return skillCategories
@@ -100,7 +117,7 @@ function contactMarkdown(): string {
 - Resume (PDF): ${siteConfig.url}/resume`
 }
 
-export function homeMarkdown(): string {
+export const homeMarkdown = memoize(() => {
   const bio = bioParagraphs.map(inline).join("\n\n")
 
   return `# ${profile.headline}
@@ -129,9 +146,9 @@ ${contactMarkdown()}
 
 Source of truth: ${profile.url}
 `
-}
+})
 
-export function aboutMarkdown(): string {
+export const aboutMarkdown = memoize(() => {
   const bio = bioParagraphs.map(inline).join("\n\n")
 
   return `# About ${profile.name}
@@ -154,9 +171,9 @@ ${postsMarkdown()}
 
 Source: ${siteConfig.url}/about
 `
-}
+})
 
-export function hireMarkdown(): string {
+export const hireMarkdown = memoize(() => {
   const capabilities = hire.capabilities
     .map(
       (item) =>
@@ -193,9 +210,9 @@ Compensation and rate are agreed per engagement, so no number is published here.
 
 Source: ${siteConfig.url}/hire
 `
-}
+})
 
-export function projectMarkdown(slug: string): string | null {
+export const projectMarkdown = memoizeBySlug((slug) => {
   const project = getProject(slug)
   if (!project) return null
   const claims = projectClaims(project)
@@ -221,9 +238,9 @@ By [${project.author.name}](${project.author.url}).
 
 Source: ${siteConfig.url}/projects/${project.slug}
 `
-}
+})
 
-export function projectsIndexMarkdown(): string {
+export const projectsIndexMarkdown = memoize(() => {
   return `# Projects by ${profile.name}
 
 ${profile.shortBio}
@@ -234,21 +251,22 @@ See the full work history at ${siteConfig.url}/experience.
 
 Source: ${siteConfig.url}/projects
 `
-}
+})
 
-export function blogIndexMarkdown(): string {
+export const blogIndexMarkdown = memoize(() => {
   return `# Writing by ${profile.name}
 
 ${blogDescription}
 
 ${postsMarkdown()}
 `
-}
+})
 
-export function postMarkdown(slug: string): string | null {
+export const postMarkdown = memoizeBySlug((slug) => {
   const post = getPostBySlug(slug)
+  if (!post) return null
   const body = getPostBody(slug)
-  if (!post || body === null) return null
+  if (body === null) return null
 
   const tags = post.tags.length > 0 ? `\nTags: ${post.tags.join(", ")}\n` : ""
 
@@ -272,9 +290,9 @@ ${relatedBlock}
 
 Source: ${siteConfig.url}/blog/${slug}
 `
-}
+})
 
-export function resumeMarkdown(): string {
+export const resumeMarkdown = memoize(() => {
   return `# Resume - ${profile.name}
 
 ${profile.shortBio}
@@ -293,11 +311,11 @@ ${skillsMarkdown()}
 
 ${contactMarkdown()}
 `
-}
+})
 
 // llms.txt - the index agents fetch first. Short, link-following, cheap to
 // read. See https://llmstxt.org/
-export function llmsTxt(): string {
+export const llmsTxt = memoize(() => {
   return `# ${profile.name}
 
 > ${profile.shortBio}
@@ -342,11 +360,11 @@ ${contactMarkdown()}
 
 Every representation here is generated from one canonical data source, so nothing is stale.
 `
-}
+})
 
 // llms-full.txt - the whole corpus in one request, for agents that would
 // rather not follow links.
-export function llmsFullTxt(): string {
+export const llmsFullTxt = memoize(() => {
   const steps = [
     `# ${profile.name} - full corpus
 > ${profile.shortBio}
@@ -381,4 +399,4 @@ Generated from the canonical data source. One page = one section.
   steps.push(resumeMarkdown())
 
   return steps.join("")
-}
+})
