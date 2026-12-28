@@ -1,34 +1,56 @@
 ---
-title: "Core Web Vitals Guide to LCP, INP and CLS in Next.js"
-description: "Identify a slow hero image, delayed interaction or layout shift. Check Core Web Vitals thresholds and trace each issue to a fix in Next.js."
+title: "Core Web Vitals in Next.js: Practical Guide to Fixing LCP, INP, and CLS"
+seoTitle: "Core Web Vitals in Next.js: Fixing LCP, INP, and CLS"
+description: "Diagnose and fix Core Web Vitals in Next.js: LCP sub-parts, next/image preload, next/font CLS fixes, INP main-thread yielding, and field vs lab measurement."
 teaser: "A slow image, a delayed click and a jumping layout leave different clues in a performance trace."
 date: "2026-06-12"
-updated: "2026-12-21"
-tags: ["performance", "web", "optimization", "css"]
+updated: "2026-12-28"
+tags: ["performance", "web", "optimization", "css", "nextjs"]
+about:
+  - name: "Core Web Vitals"
+    sameAs:
+      - "https://web.dev/articles/vitals"
+  - name: "Next.js"
+    sameAs:
+      - "https://nextjs.org/"
+      - "https://nextjs.org/docs/app/api-reference/components/image"
 coverImage: "/blog/covers/designing-for-performance.jpg"
 author: "Aditya Vikram Mahendru"
 ---
 
-A slow hero image, an unresponsive menu and a button that moves as you tap it are three different performance problems. Start by matching the symptom to a metric so you can tell whether a change actually helped.
+**Core Web Vitals** measure three distinct user-visible failures: **LCP** (how fast the main content appears), **INP** (how fast the page responds to taps and clicks), and **CLS** (whether elements jump around while loading). Fixing the wrong metric wastes time—shrinking a hero image will never fix a sluggish menu click, and debouncing a button will never fix a shifting layout.
 
-## What is a good Core Web Vitals score?
+## Core Web Vitals thresholds
 
-| Metric | Good at the 75th percentile | What to inspect first |
+Google evaluates all three metrics in real-user field data (CrUX) at the **75th percentile**, tracked separately for mobile and desktop devices per [web.dev's Web Vitals guidance](https://web.dev/articles/vitals):
+
+| Metric | Good (p75) | Needs Improvement | Poor | What it measures |
+| --- | --- | --- | --- | --- |
+| **Largest Contentful Paint (LCP)** | `<= 2.5s` | `2.5s – 4.0s` | `> 4.0s` | Render time of the largest visible image or text block |
+| **Interaction to Next Paint (INP)** | `<= 200ms` | `200ms – 500ms` | `> 500ms` | Worst-case latency from input to next painted frame |
+| **Cumulative Layout Shift (CLS)** | `<= 0.1` | `0.1 – 0.25` | `> 0.25` | Sum of unexpected layout shifts across the visit |
+
+Always check mobile and desktop separately in Search Console. A fast desktop p75 easily masks a failing mid-tier Android mobile p75 caused by CPU-bound hydration or oversized hero images.
+
+## Largest Contentful Paint (LCP) in Next.js
+
+Every LCP time splits into four additive sub-parts. Look at Chrome DevTools **Performance → Insights → LCP breakdown** to see which phase actually dominates your route:
+
+| LCP sub-part | Typical cause in Next.js | Primary fix |
 | --- | --- | --- |
-| Largest Contentful Paint (LCP) | 2.5 seconds or less | When the largest visible image or text appears |
-| Interaction to Next Paint (INP) | 200 milliseconds or less | What runs between input and the next paint |
-| Cumulative Layout Shift (CLS) | 0.1 or less | Elements that change position unexpectedly |
+| **TTFB** (Time to First Byte) | Slow DB query blocking SSR on a dynamic route | Statically generate (`generateStaticParams`), cache reads, or wrap slow sections in `<Suspense>` |
+| **Resource load delay** | Hero image is lazy-loaded or discovered only after JS hydrates | Render the LCP image in a Server Component with `preload` and no client-only gate |
+| **Resource load duration** | Oversized PNG/JPEG or missing `sizes` attribute | Serve WebP/AVIF via `next/image` with an accurate `sizes` rule |
+| **Element render delay** | Hero starts at `opacity: 0` waiting for an animation library or blocking CSS | Render hero visible in initial HTML; avoid JS entrance animations on the LCP element |
 
-[Google’s Web Vitals guidance](https://web.dev/articles/vitals) evaluates all three in field data, with mobile and desktop assessed separately. An average across devices can hide the exact group having trouble.
+### Configure `next/image` for the hero
 
-## LCP and the hero image
-
-Inspect the LCP element in the browser’s Performance panel first. If it is an image, look at when the request starts, how large the transfer is and how long the page waits to paint it after download. A slow response from the server can delay every request that follows.
+The [Next.js Image component](https://nextjs.org/docs/app/api-reference/components/image) uses `sizes` to pick the smallest matching width from `srcset`. Without `sizes`, the browser assumes `100vw` even when your hero sits in a 36%-wide desktop column.
 
 ```tsx
 import Image from "next/image"
 
-export function Hero() {
+export function HeroPortrait() {
   return (
     <Image
       src="/portrait-wide.webp"
@@ -36,46 +58,162 @@ export function Hero() {
       width={2400}
       height={1351}
       sizes="(min-width: 1024px) 36vw, 100vw"
-      className="w-full h-auto"
+      className="h-auto w-full"
       preload
     />
   )
 }
 ```
 
-The [Next.js Image component](https://nextjs.org/docs/app/api-reference/components/image) uses `sizes` to help the browser choose a source. Match it to the rendered width. Use `preload` for a known LCP image that would otherwise be discovered late. Preloading every card competes with the hero for bandwidth.
+Two rules prevent regressions:
 
-## CLS and space for late content
+- Set `preload` **only** on the above-the-fold LCP image. Preloading card thumbnails below the fold steals bandwidth from the hero and makes LCP worse.
+- Never hide the LCP headline or hero image behind a client-side `opacity: 0` reveal animation. Until the browser paints visible pixels (and stops waiting on hydration), LCP clock keeps ticking.
 
-Image dimensions let the browser reserve space before the download finishes. For an embedded player, give its wrapper the correct aspect ratio before loading the iframe. For a slow data panel, size the loading placeholder to match its final content.
+## Cumulative Layout Shift (CLS): reserve space before bytes arrive
 
-If the shift happens after a scroll, record the interaction in DevTools. Look for the element that grew just above the moving text. The text that moved may be innocent.
+Layout shifts happen when late-arriving media, web fonts, or dynamic banners push existing text downward.
 
-## INP and main-thread work
+### 1. Fonts with `next/font`
 
-Record a slow click and look at what occupied the main thread before the handler started, inside the handler and before the next paint. A long task that starts just before a click can delay even a tiny handler.
+Web fonts that swap in late with different character widths cause entire paragraphs to reflow. Loading fonts through `next/font/google` or `next/font/local` generates a matched fallback font with CSS `size-adjust`, `ascent-override`, and `descent-override` metrics so text occupies nearly the exact same box before and after the font file arrives:
 
-```typescript
-function processItems<T>(items: readonly T[], process: (item: T) => void) {
-  let i = 0
-  function chunk() {
-    const end = Math.min(i + 50, items.length)
-    while (i < end) {
-      process(items[i])
-      i++
-    }
-    if (i < items.length) {
-      setTimeout(chunk, 0)
-    }
+```tsx
+// app/layout.tsx
+import { Space_Grotesk } from "next/font/google"
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-space",
+})
+```
+
+### 2. Images, embeds, and async panels
+
+- Always pass explicit `width` and `height` (or wrap `fill` images in a container with a fixed `aspect-ratio`).
+- For YouTube iframes, Mermaid diagrams, or third-party widgets, apply an explicit `aspect-[16/9]` or `min-h-[...]` wrapper before the content mounts.
+- Match `<Suspense>` skeleton heights to the real rendered component. A 40px spinner that expands into a 320px card triggers a large CLS hit right as the user tries to tap.
+
+To catch subtle post-scroll shifts, enable **Layout Shift Regions** in Chrome DevTools Rendering settings and inspect which element *above* the moving content changed size.
+
+## Interaction to Next Paint (INP): unblock the main thread
+
+INP replaced FID because FID only measured the first tap's input delay. INP tracks **every** click, tap, and key press across the page's lifetime and measures three phases:
+
+1. **Input delay:** The main thread was already busy (hydration, analytics script, heavy scroll handler) when the user clicked.
+2. **Processing duration:** Your event handler ran synchronous JS work.
+3. **Presentation delay:** React re-rendered a huge DOM subtree or forced synchronous layout recalculation before the browser could paint.
+
+### Keep Client Component bundles small
+
+The cheapest way to improve INP in Next.js is shipping less client JavaScript in the first place. Keep non-interactive rendering inside [React Server Components](/blog/what-are-react-server-components) so hydration finishes faster and fewer components re-render on state changes.
+
+### Defer non-urgent React updates with `useTransition`
+
+When typing in a filter box or toggling a tab triggers an expensive list render, mark the secondary state update as a transition so the browser can paint the keystroke immediately:
+
+```tsx
+"use client"
+
+import { useState, useTransition } from "react"
+
+export function FilterableList({ items }: { items: readonly string[] }) {
+  const [query, setQuery] = useState("")
+  const [filtered, setFiltered] = useState(items)
+  const [isPending, startTransition] = useTransition()
+
+  function onChange(value: string) {
+    setQuery(value) // Urgent: update the input immediately
+    startTransition(() => {
+      const next = items.filter((item) =>
+        item.toLowerCase().includes(value.toLowerCase()),
+      )
+      setFiltered(next)
+    })
   }
-  chunk()
+
+  return (
+    <div>
+      <input value={query} onChange={(e) => onChange(e.target.value)} />
+      {isPending ? <p>Filtering…</p> : null}
+      <ul>{filtered.map((item) => <li key={item}>{item}</li>)}</ul>
+    </div>
+  )
 }
 ```
 
-This example yields between groups of 50 items. Measure the time per group on a slower phone and adjust the batch size. It won’t help if a single call to `process` is already too expensive. For CPU-heavy work that doesn’t need the DOM, consider a worker.
+### Yield during long synchronous work
 
-## How to verify a fix
+For CPU-heavy client loops that must run on the main thread, break work into short chunks and yield back to the browser using `scheduler.yield()` when available (falling back to `setTimeout(..., 0)`):
 
-Use Search Console or real-user measurements to find the affected device group. Reproduce the page load or interaction in DevTools, change one thing and repeat the same test. Lighthouse can help diagnose loading problems, but a page-load score alone can’t tell you how a menu feels after ten minutes of use.
+```typescript
+async function yieldToMain(): Promise<void> {
+  const navScheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler
+  if (typeof navScheduler?.yield === "function") {
+    await navScheduler.yield()
+    return
+  }
+  await new Promise<void>((resolve) => setTimeout(resolve, 0))
+}
 
-For a worked example, [my portfolio performance audit](/blog/portfolio-performance-audit) shows where I cut 914 KB of images and 35% of JavaScript. Those are transfer savings. Check the field metrics separately to see how much visitors benefited.
+export async function processInChunks<T>(
+  items: readonly T[],
+  process: (item: T) => void,
+  chunkSize = 50,
+) {
+  for (let i = 0; i < items.length; i += chunkSize) {
+    const end = Math.min(i + chunkSize, items.length)
+    for (let j = i; j < end; j++) {
+      process(items[j]!)
+    }
+    if (end < items.length) {
+      await yieldToMain()
+    }
+  }
+}
+```
+
+Test chunk sizes with **4x CPU throttling** in Chrome DevTools. If a single call to `process()` already takes 150ms, chunking won't help—move that computation into a Web Worker or onto the server.
+
+### Defer third-party scripts with `next/script`
+
+Analytics, chat widgets, and tag managers frequently cause 300ms+ main-thread spikes right when visitors first interact. Load non-essential scripts with `strategy="lazyOnload"` (or `afterInteractive` when needed earlier) via [`next/script`](https://nextjs.org/docs/app/api-reference/components/script) instead of blocking `<head>` tags.
+
+## Measuring Core Web Vitals: field data vs Lighthouse
+
+Lighthouse runs a synthetic single-load test on one simulated profile. It is great for spotting missing `sizes`, unoptimized images, and render-blocking CSS, but it **cannot** measure real INP across real user clicks.
+
+Combine three views:
+
+1. **Google Search Console Core Web Vitals report / PageSpeed Insights field data:** Shows which URL groups fail mobile or desktop p75 in CrUX.
+2. **Chrome DevTools Performance panel (Live Metrics + 4x CPU throttle):** Reproduces the exact slow click, LCP sub-part, or layout shift locally.
+3. **Real-User Monitoring via `useReportWebVitals`:** Next.js exposes [`useReportWebVitals`](https://nextjs.org/docs/app/api-reference/functions/use-report-web-vitals) so you can log LCP, INP, CLS, and TTFB by route before CrUX's 28-day rolling window updates.
+
+```tsx
+// components/WebVitalsReporter.tsx
+"use client"
+
+import { useReportWebVitals } from "next/web-vitals"
+
+export function WebVitalsReporter() {
+  useReportWebVitals((metric) => {
+    if (process.env.NODE_ENV === "development") {
+      console.info(`[web-vitals] ${metric.name}: ${Math.round(metric.value)}`)
+    }
+  })
+
+  return null
+}
+```
+
+## Quick triage checklist for Next.js routes
+
+| Symptom | Metric to inspect | First check |
+| --- | --- | --- |
+| Blank screen before hero appears | LCP (TTFB / render delay) | Check server TTFB, `preload` on LCP image, and remove `opacity: 0` hero animations |
+| Page jumps while fonts or embeds load | CLS | Verify `next/font`, explicit image dimensions, and fixed-height `<Suspense>` skeletons |
+| Dropdown or filter feels sticky on mobile | INP | Record interaction with 4x CPU throttle; audit `"use client"` boundaries and long tasks |
+| Desktop passes, mobile fails | All three | Audit image `sizes` attribute and hydration JS cost on mid-tier mobile CPUs |
+
+For a worked case study on this site, see [my portfolio performance audit](/blog/portfolio-performance-audit), where cutting 914 KB of oversized images and 35% of client JavaScript fixed real transfer bottlenecks alongside [Next.js App Router rendering choices](/blog/building-scalable-web-apps-with-nextjs).

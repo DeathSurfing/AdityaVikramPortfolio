@@ -10,7 +10,7 @@ const blogDir = path.join(process.cwd(), "content/blog")
 // each build, which Google ignores as an unreliable freshness signal.
 export function getLatestPostDate(): Date {
   const stamps = getAllPosts()
-    .map((post) => Date.parse(post.date))
+    .map((post) => Date.parse(post.updated || post.date))
     .filter((t) => !Number.isNaN(t))
   return new Date(stamps.length > 0 ? Math.max(...stamps) : Date.UTC(2026, 0, 1))
 }

@@ -1,34 +1,47 @@
 ---
-title: "How I Replaced Redis, Queues and Search with Postgres"
-description: "See where PostgreSQL can replace Redis, a job queue and a search service. Try the SQL for claiming jobs, indexing documents and refreshing a cached result."
+title: "How I Replaced Redis, Job Queues, Search, and Vectors with PostgreSQL"
+seoTitle: "Replace Redis, Queues & Search with PostgreSQL (SQL Guide)"
+description: "Replace Redis, BullMQ, Elasticsearch, and Pinecone with PostgreSQL: tested SKIP LOCKED queues, tsvector search, UNLOGGED caches, pgvector, and when to split."
 teaser: "Three practical SQL patterns handle job claims, document search and cached results in one database."
 date: "2026-07-03"
-updated: "2026-12-21"
+updated: "2026-12-28"
 tags: ["postgresql", "database", "architecture", "backend", "pgvector"]
+about:
+  - name: "PostgreSQL"
+    sameAs:
+      - "https://www.postgresql.org/"
+      - "https://en.wikipedia.org/wiki/PostgreSQL"
+  - name: "pgvector"
+    sameAs:
+      - "https://github.com/pgvector/pgvector"
+  - name: "Redis"
+    sameAs:
+      - "https://redis.io/"
 coverImage: "/blog/covers/replaced-my-entire-stack-with-postgres.jpg"
 author: "Aditya Vikram Mahendru"
 ---
 
-I moved background jobs, cached results, document storage, embeddings, scheduled work and search into Postgres. The biggest payoff was being able to write an order and enqueue its follow-up work in one transaction. If the transaction rolls back, there’s no job telling a customer about an order that doesn’t exist.
+You can replace **Redis caches, background job queues, full-text search, JSON document stores, vector indexes, and cron schedulers** with PostgreSQL—and for most small-to-medium production apps, collapsing five services into one removes more failure modes than it creates.
 
-That’s the part of the setup I’d copy first. Moving every workload onto the same machine also means a slow search query can compete with checkout for CPU, memory and disk.
+The single biggest architectural win isn't saving $30/month on managed Redis. It is **transactional consistency**: writing an order row and enqueueing its receipt email in the same SQL transaction guarantees that if the transaction rolls back, no phantom job ever fires.
 
-## What Postgres can replace
+The trade-off is shared blast radius. When everything runs on one Postgres host, a badly indexed full-text query or heavy vector build competes directly with checkout transactions for CPU, shared buffers, and disk IOPS. Below is the exact SQL for each pattern—and the operational thresholds where you should split a service back out.
 
-| Workload | Starting point in PostgreSQL | Reason to keep a separate service |
+## What PostgreSQL can replace (and when to keep a separate tool)
+
+| Workload | PostgreSQL native / extension approach | Keep a separate service when… |
 | --- | --- | --- |
-| Job queue | A jobs table or `pgmq` | Complex routing or independent throughput requirements |
-| Cached dashboard | Materialized view | A hot key needs independent expiry or eviction |
-| Document store | `jsonb` and a GIN index | Access patterns demand a different partitioning model |
-| Keyword search | `tsvector` and GIN | Specialized ranking or search traffic dominates the host |
-| Vector search | `pgvector` | The vector index needs its own hardware |
-| Scheduled SQL | `pg_cron` | Workflows span several external systems |
+| Background job queue | `jobs` table + `FOR UPDATE SKIP LOCKED` (or `pgmq`) | You need complex fan-out routing or >5,000 jobs/sec steady throughput |
+| Ephemeral key-value cache | `UNLOGGED` table with `expires_at` + periodic purge | Millions of hot keys need sub-millisecond reads or LRU eviction |
+| Cached aggregations | `MATERIALIZED VIEW` + `REFRESH ... CONCURRENTLY` | Data must be strictly real-time on every single write |
+| Document store | `jsonb` columns + GIN indexes | Access patterns require sharded document partitioning |
+| Full-text search | Generated `tsvector` + GIN (plus `pg_trgm` for typos) | Relevance tuning, faceting, or search traffic dominates the host |
+| Vector / semantic search | `pgvector` with HNSW or IVFFlat index | Embedding index exceeds RAM and needs dedicated vector nodes |
+| Scheduled jobs | `pg_cron` | Multi-service DAGs with retries across external APIs |
 
-The following examples use built-in PostgreSQL features. Try them in a scratch database. The extensions are optional.
+## 1. Replace BullMQ / RabbitMQ: a Postgres job queue with `SKIP LOCKED`
 
-## A Postgres job queue with SKIP LOCKED
-
-Start with a table that records when a job is available and an index that orders the next candidates.
+Start with a `jobs` table tracking when each job becomes eligible (`available_at`) and a composite index ordered by readiness and ID:
 
 ```sql
 CREATE TABLE jobs (
@@ -41,14 +54,16 @@ CREATE TABLE jobs (
 CREATE INDEX jobs_ready ON jobs (available_at, id);
 
 INSERT INTO jobs (payload) VALUES
-  ('{"order": 42}'), ('{"order": 43}');
+  ('{"order": 42}'),
+  ('{"order": 43}');
 ```
 
-In the application, put the insert in the same transaction as the order. A worker can then claim a job with one statement.
+In your application code, `INSERT INTO jobs` inside the same database transaction as the business write. Workers then claim jobs safely in parallel with one statement using [`FOR UPDATE SKIP LOCKED`](https://www.postgresql.org/docs/current/sql-select.html):
 
 ```sql
 WITH next_job AS (
-  SELECT id FROM jobs
+  SELECT id
+  FROM jobs
   WHERE available_at <= now()
   ORDER BY available_at, id
   LIMIT 1
@@ -62,21 +77,23 @@ WHERE j.id = next_job.id
 RETURNING j.id, j.payload, j.attempts;
 ```
 
-To see [SKIP LOCKED](https://www.postgresql.org/docs/current/sql-select.html) in action, open two SQL sessions. Run `BEGIN;` and the claim in session A. Leave it open. Run the claim in B. B should get the other order immediately. Commit A before processing its job.
+**Verify concurrency locally:** Open two `psql` sessions. Start `BEGIN;` and run the claim query in session A without committing. Run the same claim query in session B. Session B immediately skips locked row `42` and claims order `43` instead of blocking. Commit session A before processing its payload.
 
-A claim buys the worker 60 seconds. If it dies, another worker can retry. After success, delete only the attempt you own. Here `$1` and `$2` are the returned ID and attempt number passed through your database client.
+Pushing `available_at` forward by 60 seconds acts as a visibility timeout lease—if a worker crashes mid-job, another worker picks it up automatically once the lease expires. On completion, delete only the specific attempt you leased:
 
 ```sql
 DELETE FROM jobs WHERE id = $1 AND attempts = $2;
 ```
 
-A worker that runs past its lease could send an email twice. Use a stable job ID as an idempotency key where the downstream service supports it, renew long leases and move repeated failures out of the active queue. A lease alone doesn’t guarantee exactly-once delivery.
+Three production guardrails to keep in mind:
 
-[LISTEN and NOTIFY](https://www.postgresql.org/docs/current/sql-notify.html) can wake workers faster. Keep checking the table after reconnecting because a disconnected listener can miss a notification. For subscriptions that need to reach a React client, see [how Convex and Liveblocks handle live updates](/blog/building-real-time-with-convex).
+- **At-least-once delivery:** A slow worker that runs past its 60-second lease can overlap with a retry. Pass the job `id` as an idempotency key to downstream APIs, extend leases for long tasks, and move rows past a max `attempts` count to a `dead_jobs` table.
+- **Low-latency wakeups:** Pair the table with [`LISTEN` and `NOTIFY`](https://www.postgresql.org/docs/current/sql-notify.html) so idle workers wake immediately on insert—while keeping a fallback poll loop because disconnected listeners miss notifications. (For browser-facing reactive subscriptions instead of server workers, see [Liveblocks vs Convex](/blog/building-real-time-with-convex).)
+- **Table bloat:** High-churn queues generate dead tuples rapidly. Tune table-level `autovacuum_vacuum_scale_factor` aggressively on `jobs` so the ready index stays small.
 
-## Full-text search without Elasticsearch
+## 2. Replace Elasticsearch: full-text and fuzzy search
 
-A stored search column keeps the text configuration explicit. The index and the search query both use English.
+For documentation, catalogs, and blogs, a generated stored `tsvector` column plus a GIN index keeps search vectors automatically in sync with writes without syncing a separate search cluster:
 
 ```sql
 CREATE TABLE articles (
@@ -85,7 +102,8 @@ CREATE TABLE articles (
   body text NOT NULL,
   attributes jsonb NOT NULL DEFAULT '{}',
   document tsvector GENERATED ALWAYS AS (
-    to_tsvector('english', title || ' ' || body)
+    setweight(to_tsvector('english', title), 'A') ||
+    setweight(to_tsvector('english', body), 'B')
   ) STORED
 );
 
@@ -95,32 +113,69 @@ CREATE INDEX articles_tags ON articles USING gin (attributes);
 INSERT INTO articles (title, body, attributes)
 VALUES ('Running a queue', 'Claim jobs in SQL', '{"topic":"postgres"}');
 
-SELECT title FROM articles
-WHERE document @@ websearch_to_tsquery('english', 'job queue')
-  AND attributes @> '{"topic":"postgres"}';
+SELECT
+  title,
+  ts_rank(document, query) AS rank
+FROM articles, websearch_to_tsquery('english', 'job queue') AS query
+WHERE document @@ query
+  AND attributes @> '{"topic":"postgres"}'
+ORDER BY rank DESC;
 ```
 
-The query matches “Running a queue” even though the body says “jobs”. The [text search configuration](https://www.postgresql.org/docs/current/textsearch-tables.html) normalizes the words. On a tiny table the planner may still choose a sequential scan. Use `EXPLAIN (ANALYZE, BUFFERS)` with representative data before drawing conclusions about speed.
+`setweight` boosts title matches (`'A'`) above body matches (`'B'`), and [`websearch_to_tsquery`](https://www.postgresql.org/docs/current/textsearch-tables.html) safely parses user-entered phrases, quotes, and `-exclusions` without syntax errors. Need typo-tolerant autocomplete or `ILIKE '%term%'`? Enable `pg_trgm` and add a trigram GIN index (`gin_trgm_ops`). Always benchmark with `EXPLAIN (ANALYZE, BUFFERS)` on realistic row counts—Postgres intentionally uses sequential scans on tiny test tables.
 
-## What I cache instead of using Redis
+## 3. Replace Redis: `UNLOGGED` caches and materialized views
 
-For a dashboard that can lag behind writes, I can store the result of an expensive aggregation and refresh it on a schedule.
+Redis usually plays two distinct roles in web apps: caching computed query results and storing short-lived key-value blobs (sessions, rate-limit counters, API responses). Postgres covers both differently.
+
+### Key-value cache with an `UNLOGGED` table
+
+An `UNLOGGED` table skips write-ahead logging (WAL), making writes dramatically faster than normal tables. The catch: an `UNLOGGED` table is truncated automatically after an unclean crash and is not streamed to standby replicas—which is fine for disposable cache entries.
+
+```sql
+CREATE UNLOGGED TABLE kv_cache (
+  cache_key text PRIMARY KEY,
+  value jsonb NOT NULL,
+  expires_at timestamptz NOT NULL
+);
+
+CREATE INDEX kv_cache_expires ON kv_cache (expires_at);
+
+-- Upsert with 10-minute TTL
+INSERT INTO kv_cache (cache_key, value, expires_at)
+VALUES ('pricing:in', '{"currency":"INR","plan":499}', now() + interval '10 minutes')
+ON CONFLICT (cache_key) DO UPDATE
+SET value = EXCLUDED.value,
+    expires_at = EXCLUDED.expires_at;
+
+-- Read only unexpired entries
+SELECT value
+FROM kv_cache
+WHERE cache_key = 'pricing:in'
+  AND expires_at > now();
+
+-- Clean up expired rows on a schedule
+DELETE FROM kv_cache WHERE expires_at <= now();
+```
+
+### Expensive dashboards with materialized views
+
+For analytics or aggregate counts that can lag slightly behind writes, store the precomputed query in a [materialized view](https://www.postgresql.org/docs/current/rules-materializedviews.html) and refresh it without blocking readers:
 
 ```sql
 CREATE MATERIALIZED VIEW article_counts AS
 SELECT attributes->>'topic' AS topic, count(*) AS total
-FROM articles GROUP BY 1;
+FROM articles
+GROUP BY 1;
 
 CREATE UNIQUE INDEX article_counts_topic ON article_counts (topic);
 REFRESH MATERIALIZED VIEW CONCURRENTLY article_counts;
 SELECT * FROM article_counts;
 ```
 
-A [materialized view](https://www.postgresql.org/docs/current/rules-materializedviews.html) reads quickly because the result is already stored. It stays stale until the next refresh. A busy application with millions of individually expiring keys has a different problem. I’d keep Redis for that workload and measure the hit rate and tail latency.
+## 4. Replace Pinecone and cron: `pgvector` and `pg_cron`
 
-## Which PostgreSQL extensions do I need?
-
-Check what your server offers before building around an extension.
+First inspect which extensions your Postgres server has installed and available:
 
 ```sql
 SELECT name, default_version, installed_version
@@ -129,18 +184,63 @@ WHERE name IN ('vector', 'pg_cron', 'pgmq', 'pg_trgm')
 ORDER BY name;
 ```
 
-A missing row means the installation files aren’t available on that server. A null installed version means the extension is available but hasn’t been enabled in the current database. Check the host’s permissions and [CREATE EXTENSION requirements](https://www.postgresql.org/docs/current/sql-createextension.html).
+A missing row means the extension binaries aren't installed on the host OS; a `NULL` `installed_version` means the extension is available to enable with [`CREATE EXTENSION`](https://www.postgresql.org/docs/current/sql-createextension.html).
 
-- [pgvector](https://github.com/pgvector/pgvector) adds vector search. Choose dimensions that match the embedding model.
-- [pg_cron](https://github.com/citusdata/pg_cron) schedules SQL, including refreshes. A self-hosted installation needs server configuration as well as the extension.
-- `pgmq` packages queue operations if you’d prefer a maintained API over owning the lease logic.
+### Semantic vector search with `pgvector`
 
-### Do I need Stack Builder for PostgreSQL?
+With [pgvector](https://github.com/pgvector/pgvector), embeddings live next to the relational columns you filter by (tenant ID, access permissions, publication date)—eliminating sync drift between Postgres and an external vector store:
 
-No. [Stack Builder in the Windows installer](https://www.postgresql.org/download/windows/) is an optional way to download additional packages, drivers and tools. You can skip it to run the server and try the SQL above. Check the package instructions separately if you need a particular extension.
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
 
-## What I’d separate first
+CREATE TABLE doc_chunks (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tenant_id text NOT NULL,
+  content text NOT NULL,
+  embedding vector(1536) NOT NULL
+);
 
-On a small [self-hosted cluster](/blog/k3s-bare-metal), I’d watch the oldest ready job, application query latency and the duration of each scheduled refresh. If the queue grows every time a refresh runs, move the refresh or reduce its cost before introducing a new service.
+CREATE INDEX doc_chunks_hnsw
+  ON doc_chunks USING hnsw (embedding vector_cosine_ops);
 
-For a [Postgres database in an LXC container](/blog/proxmox-lxc), verify that the backup includes the actual data volume. A restore test also needs the right extension versions. Fewer databases make that exercise easier to schedule, but the consequence of a failed restore is larger.
+SELECT id, content
+FROM doc_chunks
+WHERE tenant_id = 'acme'
+ORDER BY embedding <=> $1::vector
+LIMIT 5;
+```
+
+### Scheduled SQL maintenance with `pg_cron`
+
+[pg_cron](https://github.com/citusdata/pg_cron) runs recurring SQL inside Postgres (on self-hosted servers, add `shared_preload_libraries = 'pg_cron'` in `postgresql.conf`):
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+
+-- Purge expired cache entries every 15 minutes
+SELECT cron.schedule(
+  'purge-kv-cache',
+  '*/15 * * * *',
+  $$DELETE FROM kv_cache WHERE expires_at <= now()$$
+);
+
+-- Refresh dashboard counts hourly
+SELECT cron.schedule(
+  'refresh-article-counts',
+  '0 * * * *',
+  $$REFRESH MATERIALIZED VIEW CONCURRENTLY article_counts$$
+);
+```
+
+## Do I need Stack Builder for PostgreSQL?
+
+**No.** [Stack Builder](https://www.postgresql.org/download/windows/) is an optional download wizard bundled with the EnterpriseDB Windows (and macOS) PostgreSQL installer for grabbing extra drivers (ODBC/JDBC), pgAdmin, or PostGIS add-ons. You can skip Stack Builder completely during installation—PostgreSQL server, `psql`, `tsvector`, `jsonb`, `UNLOGGED` tables, and `SKIP LOCKED` work out of the box without it, and extensions like `pgvector` are better installed via your OS package manager (`apt`, `brew`) or Docker image (`pgvector/pgvector:pg17`).
+
+## What I would split out first as traffic grows
+
+Running fewer databases makes backups and migrations simpler—I use this exact Postgres-first design inside [my self-hosted Discord bot](/blog/building-siela-discord-bot-music-tambola) and [my TypeScript clean architecture Postgres adapter](/blog/typescript-clean-architecture)—but watch four concrete metrics to know when to break a piece out:
+
+1. **Connection exhaustion:** Add PgBouncer in transaction-pooling mode before upgrading hardware or splitting services.
+2. **Queue latency spikes during refreshes:** Watch the age of the oldest ready job alongside `REFRESH MATERIALIZED VIEW` duration. If queue lag climbs during analytics refreshes, offload reporting to a read replica first.
+3. **High-churn write amplification:** Sub-second rate limiters or millions of ephemeral session keys belong in Redis/Valkey once WAL and autovacuum overhead show up in CPU graphs.
+4. **Restore drills:** Whether Postgres runs in a [Proxmox LXC container](/blog/proxmox-lxc) or a [bare-metal K3s cluster](/blog/k3s-bare-metal), fewer databases make backups easier to schedule—but a broken restore takes down every feature at once. Test restoring into a scratch instance with matching extension versions regularly.

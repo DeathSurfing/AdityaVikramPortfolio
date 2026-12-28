@@ -5,7 +5,7 @@ import { profile } from '@/data/profile'
 import { hire } from '@/data/hire'
 import { projects, type Project } from '@/data/projects'
 import { experiences } from '@/data/identity'
-import { siteConfig } from '@/data/site'
+import { siteConfig, blogDescription } from '@/data/site'
 import type { BlogPost } from '@/lib/blog'
 
 function absoluteUrl(value: string): string {
@@ -176,6 +176,45 @@ export function projectsIndexJsonLd() {
     url: `${siteConfig.url}/projects`,
     about: { '@id': `${profile.url}/#person` },
     hasPart: projects.map((p) => projectNode(p)),
+  }
+}
+
+export function blogIndexJsonLd(posts: BlogPost[]) {
+  const url = `${siteConfig.url}/blog`
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Blog',
+        '@id': `${url}/#blog`,
+        url,
+        name: `Engineering Blog - ${profile.name}`,
+        description: blogDescription,
+        inLanguage: 'en',
+        isPartOf: { '@id': `${profile.url}/#website` },
+        author: { '@id': `${profile.url}/#person` },
+        publisher: { '@id': `${profile.url}/#person` },
+        blogPost: posts.map((post) => ({
+          '@type': 'BlogPosting',
+          '@id': `${siteConfig.url}/blog/${post.slug}/#article`,
+          headline: post.title,
+          description: post.description,
+          url: `${siteConfig.url}/blog/${post.slug}`,
+          datePublished: post.date,
+          dateModified: post.updated || post.date,
+          author: { '@id': `${profile.url}/#person` },
+        })),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}/#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: profile.url },
+          { '@type': 'ListItem', position: 2, name: 'Blog', item: url },
+        ],
+      },
+    ],
   }
 }
 

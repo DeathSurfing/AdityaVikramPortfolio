@@ -1,39 +1,91 @@
 ---
-title: "What Are React Server Components? RSC vs SSR in Next.js"
-description: "Follow a Next.js page from server to browser. See what React Server Components send, how SSR and hydration fit in, and where to put use client."
+title: "What Are React Server Components? RSC, SSR, and Hydration Explained"
+seoTitle: "What Are React Server Components? RSC vs SSR Explained"
+description: "Learn what React Server Components (RSC) are, how the RSC payload differs from SSR, TypeScript examples in Next.js, where to put use client, and common traps."
 teaser: "Follow a page from the server to the browser and see exactly where JavaScript takes over."
 date: "2026-06-25"
-updated: "2026-12-21"
+updated: "2026-12-28"
 tags: ["react", "nextjs", "architecture", "frontend"]
+about:
+  - name: "React"
+    sameAs:
+      - "https://react.dev/"
+      - "https://react.dev/reference/rsc/server-components"
+      - "https://en.wikipedia.org/wiki/React_(software)"
+  - name: "Next.js"
+    sameAs:
+      - "https://nextjs.org/"
+      - "https://nextjs.org/docs/app/getting-started/server-and-client-components"
 coverImage: "/blog/covers/what-are-react-server-components.jpg"
 author: "Aditya Vikram Mahendru"
 ---
 
-**React Server Components (RSC)** are React components that run in a server environment at build time or on request. React sends their rendered result to the browser. The code that read the file, queried the database or parsed the Markdown can stay on the server.
+**React Server Components (RSC)** are React components that execute only in a server environment—either at build time or on each request—and stream their rendered output to the browser without shipping their component code or dependencies in the client JavaScript bundle.
 
-This blog is an example. The server reads an MDX file and highlights code. You can click **Copy** on a code block because a small Client Component handles that interaction. The browser doesn’t need the Markdown compiler to copy a string.
+That distinction is what makes RSC practical on real sites. On this blog, the server reads each MDX file from disk, parses frontmatter, and runs syntax highlighting. The browser never downloads the Markdown parser or highlighter; it only receives the rendered elements plus a tiny Client Component for the **Copy** button on each code block.
 
-## React Server Components vs server-side rendering
+## React Server Components vs SSR vs Client Components
 
-RSC determines where a component’s implementation runs. **Server-side rendering (SSR)** produces HTML so the browser can display the page before the interactive code is ready. Next.js can use both on the same page.
+Most confusion around Server Components comes from treating RSC and **Server-Side Rendering (SSR)** as competing ideas. They solve different layers of the request lifecycle, and the Next.js App Router uses both together:
 
-| Question | Server Component | Client Component in the Next.js App Router |
-| --- | --- | --- |
-| Can it contribute to initial HTML? | Yes | Yes, when prerendered |
-| Does the browser run its component code? | No | Yes |
-| Can it read a local file directly on the server? | Yes, in a Node.js environment | Keep that read on the server |
-| Can it respond to a click with local state? | No | Yes |
+- **RSC** decides *which components stay on the server* and never enter the browser bundle.
+- **SSR** turns the resulting React tree (both Server Components and Client Components) into an initial HTML string so the browser can paint pixels before JavaScript finishes loading.
+- **Hydration** attaches event listeners and local state to the Client Components inside that HTML.
 
-On a first visit, Next.js uses the **RSC payload** and Client Component instructions to render an HTML preview. The payload includes the rendered server output, references to Client Components and the props passed to them. React uses it to reconcile the tree and hydrates the interactive components by attaching their behavior. On a later client navigation, the router can fetch the next payload without loading a whole new HTML document.
+| Capability | Server Component | Client Component (App Router) | Traditional SSR-only Page |
+| --- | --- | --- | --- |
+| Runs component code in the browser? | No | Yes | Yes (re-runs during hydration) |
+| Ships imported libraries to client JS? | No | Yes | Yes |
+| Can be an `async` function? | Yes | No | Only via route data loaders |
+| Direct DB, filesystem, or secret access? | Yes | No | Only in separate server loaders |
+| Supports `useState`, `useEffect`, DOM events? | No | Yes | Yes |
+| Contributes to initial HTML? | Yes | Yes (prerendered via SSR) | Yes |
 
-The [React Server Components guide](https://react.dev/reference/rsc/server-components) explains the model. The [Next.js rendering walkthrough](https://nextjs.org/docs/app/getting-started/server-and-client-components) describes what happens on each visit.
+On the first page load, the server executes Server Components, produces the **RSC payload**, and runs SSR to generate HTML for immediate display. On subsequent in-app navigations, the router skips full-document HTML generation, fetches only the new RSC payload for the changed segments, and reconciles it into the live React tree without resetting client state in shared layouts.
 
-## A Next.js Server Component example in TypeScript
+```mermaid
+sequenceDiagram
+  accTitle: Initial RSC plus SSR load versus client-side RSC navigation
+  accDescr: On the initial page load, the server runs Server Components, renders HTML via SSR, and streams HTML, the RSC payload, and Client JS chunks for hydration. On a later client navigation, the server streams only a compact RSC payload that reconciles into the live tree without a full HTML reload.
+  participant Browser
+  participant Server as Next.js Server
+  participant DB as Disk / Database
 
-Here’s a smaller version of the blog. Create a text file named `example.txt` in the project root. This page reads it and hands the text to a button.
+  Note over Browser,Server: Initial page load (RSC + SSR)
+  Browser->>Server: GET /blog/post
+  Server->>DB: Read MDX or query DB in Server Components
+  DB-->>Server: Data
+  Server->>Server: Render Server Components -> RSC payload
+  Server->>Server: Prerender Client Components -> HTML
+  Server-->>Browser: HTML + RSC payload + Client JS chunks
+  Browser->>Browser: Paint HTML, hydrate Client Components
+
+  Note over Browser,Server: Client-side navigation (RSC only)
+  Browser->>Server: Navigate to /blog/other-post
+  Server->>DB: Read next post
+  DB-->>Server: Data
+  Server-->>Browser: Compact RSC payload (no full HTML reload)
+  Browser->>Browser: Reconcile tree, preserve layout state
+```
+
+For the formal specification, see the [React Server Components reference](https://react.dev/reference/rsc/server-components) and the [Next.js Server and Client Components guide](https://nextjs.org/docs/app/getting-started/server-and-client-components).
+
+## What is inside the RSC payload?
+
+The RSC payload is a compact, line-delimited wire format that represents the rendered React tree. It is **not** raw HTML and it is **not** executable JavaScript for your server components. Each chunk carries three kinds of information:
+
+1. **Rendered output of Server Components**—resolved down to host elements (`<article>`, `<h1>`, `<pre>`) and text.
+2. **Placeholders for Client Components**—module references pointing to the client JS chunk that needs to load, rather than inlining the implementation.
+3. **Serialized props** passed from Server Components into those Client Component placeholders.
+
+Because the server has already resolved the Server Component functions into concrete elements, React on the client never needs the code that fetched the data or formatted the Markdown.
+
+## A TypeScript React Server Component example in Next.js
+
+Here is a minimal version of how this blog splits server work from browser interaction. Create `example.txt` at your project root and add two files under `app/example/`.
 
 ```tsx
-// app/example/page.tsx
+// app/example/page.tsx (Server Component by default)
 import { readFile } from "node:fs/promises"
 import CopyButton from "./CopyButton"
 
@@ -43,14 +95,16 @@ export default async function ExamplePage() {
   return (
     <article>
       <h1>Code sample</h1>
-      <pre><code>{code}</code></pre>
+      <pre>
+        <code>{code}</code>
+      </pre>
       <CopyButton text={code} />
     </article>
   )
 }
 ```
 
-There’s no `"use server"` at the top. In the [App Router](/blog/building-scalable-web-apps-with-nextjs), pages and layouts are Server Components by default. The `"use server"` directive marks Server Functions.
+Notice there is no `"use server"` directive at the top. In the [Next.js App Router](/blog/building-scalable-web-apps-with-nextjs), every file under `app/` is a Server Component by default. Only interactive leaves opt into the client bundle with `"use client"`.
 
 ```tsx
 // app/example/CopyButton.tsx
@@ -58,51 +112,175 @@ There’s no `"use server"` at the top. In the [App Router](/blog/building-scala
 
 import { useState } from "react"
 
-export default function CopyButton({ text }: { text: string }) {
-  const [label, setLabel] = useState("Copy")
+interface CopyButtonProps {
+  text: string
+}
 
-  async function copy() {
+export default function CopyButton({ text }: CopyButtonProps) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle")
+
+  async function handleCopy() {
     try {
       await navigator.clipboard.writeText(text)
-      setLabel("Copied")
+      setStatus("copied")
     } catch {
-      setLabel("Select and copy manually")
+      setStatus("failed")
     }
   }
 
-  return <button onClick={copy}>{label}</button>
+  return (
+    <button type="button" onClick={handleCopy}>
+      {status === "copied" ? "Copied" : status === "failed" ? "Copy failed" : "Copy"}
+    </button>
+  )
 }
 ```
 
-The clipboard access happens inside the click handler. Reading `navigator` at the top of the file could break the initial server render. To check the split, disable JavaScript and reload. You should still see the file contents and button. The button needs hydration before it can copy anything.
+Accessing `navigator.clipboard` happens strictly inside the click handler. Reading `navigator` or `window` at render time throws during Next.js's initial SSR pass for Client Components.
 
-## Where to put use client
+To verify the split yourself, disable JavaScript in DevTools and reload `/example`. You should still see the full file contents and button markup—only the clipboard interaction waits for hydration.
 
-[The directive marks a boundary in the module graph](https://react.dev/reference/rsc/use-client). Code imported by the client entry point can end up in the client bundle. Moving `"use client"` to the page above would pull in a Node filesystem import that can’t run in the browser.
+## Where to put `"use client"` and how composition works
 
-You can still put server-rendered content *inside* an interactive wrapper. Have the server parent import both components and pass the rendered content as children.
+[`"use client"` marks a boundary in the module dependency graph](https://react.dev/reference/rsc/use-client), not merely a tag on one file. Every module imported by a `"use client"` file becomes part of the client bundle as well. Putting `"use client"` at the top of `app/layout.tsx` or `app/example/page.tsx` pulls every imported utility into browser JavaScript—and fails to compile if any of them touch `node:fs` or a database driver.
+
+Push `"use client"` as far down the component tree as possible. When an interactive wrapper (a modal, collapsible panel, theme provider, or sidebar) needs to wrap server-rendered content, import both inside a Server Component and pass the server tree through `children`:
 
 ```tsx
-// In a Server Component, with both components imported
-<ExpandablePanel>
-  <ServerRenderedArticle />
-</ExpandablePanel>
+// app/example/ExpandablePanel.tsx
+"use client"
+
+import { useState, type ReactNode } from "react"
+
+export function ExpandablePanel({
+  title,
+  children,
+}: {
+  title: string
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <section>
+      <button type="button" onClick={() => setOpen((prev) => !prev)}>
+        {open ? `Hide ${title}` : `Show ${title}`}
+      </button>
+      {open ? <div>{children}</div> : null}
+    </section>
+  )
+}
 ```
 
-`ExpandablePanel` can use state to hide and show `children` without importing the article module. One catch is that the server has already rendered the article. Hiding it behind a button doesn’t defer the database query.
+```tsx
+// app/example/ArticleSection.tsx (Server Component)
+import { ExpandablePanel } from "./ExpandablePanel"
+import { ServerRenderedNotes } from "./ServerRenderedNotes"
 
-## What crosses the server boundary?
+export default function ArticleSection() {
+  return (
+    <ExpandablePanel title="implementation notes">
+      <ServerRenderedNotes />
+    </ExpandablePanel>
+  )
+}
+```
 
-Pass only the fields the browser needs. A string like `code` can cross the boundary. An ordinary function closure, such as an inline click handler declared in the server page, can’t. Keep handlers in the client module.
+`ExpandablePanel` never imports `ServerRenderedNotes`, so the server component's dependencies stay off the browser. One operational trade-off: the server still renders `ServerRenderedNotes` up front before sending the RSC payload. Hiding JSX behind client state does not defer the server query—use a dedicated endpoint or lazy Server Function if you want to skip fetching until the user clicks.
 
-A server-only database library can keep credentials off the client, but passing a full user record to a Client Component can still expose private fields. Inspect the props as carefully as you would an API response.
+## What can cross the server-to-client boundary?
 
-## When streaming helps
+Every prop passed from a Server Component to a Client Component must be serializable by React's Flight protocol.
 
-If an article loads quickly and comments take a second, place a Suspense boundary around the slow component. Start the slow read inside that component or pass it a pending promise. If the parent already awaited the comments before returning JSX, the fallback has no opportunity to appear early.
+| Prop type | Allowed across RSC boundary? | Notes |
+| --- | --- | --- |
+| Strings, numbers, booleans, `null`, `undefined`, `BigInt` | Yes | Serialized directly |
+| Plain objects, arrays, `Date`, `Map`, `Set`, typed arrays | Yes | Must contain serializable values |
+| Promises (from Server to Client) | Yes | Unwrap in the client with React's `use()` hook |
+| Rendered JSX (`ReactNode`) | Yes | Passed via `children` or named slots |
+| Server Functions (`"use server"`) | Yes | Passed as callable references |
+| Regular functions / inline closures | No | Declare event handlers inside the Client Component |
+| Class instances (e.g., ORM models with methods) | No | Map to plain TypeScript DTOs first |
+| Symbols (non-global) or DOM nodes | No | Keep on one side of the boundary |
 
-Moving a parser to the server can shrink the JavaScript bundle. It can also increase the amount of rendered data sent to the browser. Compare the document, script and RSC transfer sizes, then check [Core Web Vitals](/blog/designing-for-performance) on the route. My [portfolio performance audit](/blog/portfolio-performance-audit) shows why I measure images separately.
+**Security rule:** Treat props passed to a Client Component like a public JSON API response. Even if a database client never enters the browser bundle, passing an entire `user` row (`<ProfileHeader user={user} />`) embeds every column—password hashes, internal flags, billing tokens—directly into the RSC payload visible in DevTools. Select or map explicit fields on the server before returning JSX.
 
-## Do I need Next.js for Server Components?
+To prevent accidental imports of database helpers into client modules, add `import "server-only"` at the top of sensitive modules so the bundler fails the build instead of leaking server code.
 
-No. You need tooling that implements the React server and client split. [React Router documents its RSC setup](https://reactrouter.com/how-to/react-server-components). Adding a route or a Suspense boundary to a browser-only React app by itself won’t move a component to the server.
+## Streaming slow data with Suspense
+
+Server Components work directly with `<Suspense>` to stream slow subtrees without blocking fast ones. The key rule is **where you `await`**: if the parent page awaits both a fast article query and a slow comments query before returning JSX, the browser waits for the slower query before seeing anything.
+
+Move the slow `await` into its own async Server Component wrapped in `<Suspense>`, or kick off independent requests in parallel with `Promise.all`:
+
+```tsx
+// app/posts/[slug]/page.tsx
+import { Suspense } from "react"
+import { getPost, getComments } from "@/lib/posts"
+
+async function Comments({ slug }: { slug: string }) {
+  const comments = await getComments(slug)
+  return (
+    <ul>
+      {comments.map((comment) => (
+        <li key={comment.id}>{comment.body}</li>
+      ))}
+    </ul>
+  )
+}
+
+export default async function PostPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  const post = await getPost(slug)
+
+  return (
+    <main>
+      <article>
+        <h1>{post.title}</h1>
+        <p>{post.body}</p>
+      </article>
+      <Suspense fallback={<p>Loading comments…</p>}>
+        <Comments slug={slug} />
+      </Suspense>
+    </main>
+  )
+}
+```
+
+The article renders and streams immediately while `Comments` resolves on the server. Once `Comments` finishes, React streams its chunk over the same HTTP response and swaps out the fallback.
+
+Shrinking client JavaScript is not automatically free: large HTML and RSC payloads still have to cross the network. Always inspect document size, script size, and RSC payload size together, then check [Core Web Vitals in Next.js](/blog/designing-for-performance). My [portfolio performance audit](/blog/portfolio-performance-audit) shows how measuring images and JS separately avoids optimizing the wrong bottleneck.
+
+## Server Components vs Server Functions (`"use server"`)
+
+Developers frequently mix up Server Components and `"use server"`. They are opposites in direction:
+
+- **Server Components** render UI on the server and stream it *down* to the client. They do **not** use `"use server"`.
+- **Server Functions** (called Server Actions when passed to `<form action={...}>`) use `"use server"` to expose a server-side endpoint that Client Components can call *up* to the server for mutations.
+
+Putting `"use server"` at the top of a React component file does not make it a Server Component—it turns every exported function in that file into a remotely callable POST endpoint.
+
+## Common React Server Components pitfalls
+
+1. **Writing `export default async function` inside a `"use client"` file.** Only Server Components can be `async`. In Client Components, pass a Promise prop and unwrap it with React's `use()`, or fetch via a client query library.
+2. **Wrapping the entire app in a `"use client"` layout.** Keep `app/layout.tsx` a Server Component and import a dedicated `<Providers>` Client Component that wraps `{children}`.
+3. **Passing unprojected ORM records as props.** Always narrow database objects into explicit TypeScript types before handing them to a Client Component.
+4. **Assuming Server Components cache automatically across requests.** In modern Next.js, dynamic request reads run per request unless you explicitly opt into static generation (`generateStaticParams`) or caching directives.
+
+## Frequently asked questions
+
+### What are server components in React?
+
+React Server Components are React components that execute exclusively on the server (at build time or request time) and send their serialized render output to the browser. Because their source code never runs in the browser, they can read databases and files directly without bloating the client JavaScript bundle.
+
+### Do React Server Components replace SSR?
+
+No. SSR generates initial HTML for fast first paint; RSC determines which components execute only on the server and never ship JavaScript to the browser. In Next.js, SSR prerenders both Server Components and Client Components on the initial load, while subsequent navigations use the RSC payload directly.
+
+### Can I use React Server Components without Next.js?
+
+Yes. RSC requires a bundler and router that implement the React server/client module graph split—adding `<Suspense>` to a plain SPA won't run components on a server. [React Router documents its RSC integration](https://reactrouter.com/how-to/react-server-components), and Parcel and Vite also offer experimental or plugin-based RSC pipelines.

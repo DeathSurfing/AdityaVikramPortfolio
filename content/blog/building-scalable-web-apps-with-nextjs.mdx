@@ -1,44 +1,87 @@
 ---
-title: "Next.js App Router Project Structure and Rendering Choices"
-description: "Use a real Next.js blog to choose between static and dynamic rendering, organize TypeScript modules and keep interactive code out of server-only files."
+title: "Next.js App Router Architecture: Project Structure, Rendering, and State"
+seoTitle: "Next.js App Router Architecture & Project Structure Guide"
+description: "Structure a scalable Next.js App Router codebase in TypeScript: folder layout, app/layout.tsx, static vs dynamic rendering, data layers, and state management."
 teaser: "Use this blog’s routes to see what can be built ahead of time and what needs a live request."
 date: "2026-06-28"
-updated: "2026-12-21"
+updated: "2026-12-28"
 tags: ["nextjs", "react", "typescript", "architecture"]
+about:
+  - name: "Next.js"
+    sameAs:
+      - "https://nextjs.org/"
+      - "https://nextjs.org/docs/app/getting-started/project-structure"
+      - "https://en.wikipedia.org/wiki/Next.js"
+  - name: "TypeScript"
+    sameAs:
+      - "https://www.typescriptlang.org/"
 coverImage: "/blog/covers/building-scalable-web-apps-with-nextjs.jpg"
 author: "Aditya Vikram Mahendru"
 ---
 
-This portfolio has two routes that look almost identical to a reader. A blog post is generated from a file at build time. The blog index reads `?tag=rust` on request and filters the results. Both use the same TypeScript code to load posts.
+A scalable **Next.js App Router architecture** starts from two boundaries: keeping routing files thin while domain logic lives in `lib/`, and separating server-only code from interactive Client Components before the codebase grows.
 
-That’s where I’d start when structuring a Next.js application. Decide which information a route needs, when that information is available and which parts of the UI need browser JavaScript.
+Look at this portfolio as a concrete example. `/blog/[slug]` and `/blog` look nearly identical to a visitor, yet they render completely differently: every article is generated statically at build time from MDX files, while `/blog?tag=rust` reads `searchParams` at request time. Both routes share the same TypeScript module in `lib/blog.ts` instead of duplicating file-reading logic inside route components.
 
-## Next.js App Router folder structure
+## Recommended Next.js App Router folder structure
 
-Here’s the relevant slice of this repository.
+As an app grows past five routes, mixing pages, database queries, UI primitives, and client hooks into one flat tree makes it easy to accidentally import server modules into client bundles. Split the codebase into four clear layers:
 
 ```text
 app/
+  layout.tsx                 # Root HTML shell, fonts, global CSS (Server Component)
+  (marketing)/               # Route group: shared public nav, omitted from URL
+    page.tsx
+    pricing/page.tsx
+  (dashboard)/               # Route group: auth-checked shell
+    layout.tsx
+    projects/
+      page.tsx
+      loading.tsx            # Automatic Suspense fallback for this segment
+      error.tsx              # Client error boundary for this segment
+      _components/           # Private folder: ignored by router, colocated UI
+        ProjectFilters.tsx
   blog/
-    layout.tsx           # Blog styles
-    page.tsx             # Index and tag filter
-    [slug]/page.tsx      # Article and metadata
-  feed.xml/route.ts      # RSS
-  sitemap.ts             # URLs and modification dates
-components/blog/
-  CodeBlock.tsx          # Server-rendered markup
-  CopyButton.tsx         # Browser interaction
-content/blog/            # MDX source
+    page.tsx                 # Dynamic index (?tag=...)
+    [slug]/page.tsx          # Statically generated articles
+  api/                       # Route Handlers for webhooks / external clients
+  feed.xml/route.ts
+  sitemap.ts
+components/
+  ui/                        # Reusable presentational primitives
+  blog/
+    CodeBlock.tsx            # Server-rendered syntax block
+    CopyButton.tsx           # Small "use client" interactive leaf
 lib/
-  blog.ts                # Read files and parse frontmatter
-  seo.ts                 # Shared metadata
+  blog.ts                    # Data access & parsing (shared by pages, RSS, sitemap)
+  seo.ts                     # Shared metadata helper
+  auth.ts                    # Session helpers (import "server-only")
+data/
+  site.ts                    # Static config and typed constants
 ```
 
-Moving the filesystem calls into `lib/blog.ts` means the feed, sitemap and article can all use the same slug and date. Changing the card design shouldn’t change a feed item. If you have business rules shared between several entry points, the same principle applies to a [TypeScript service layer](/blog/typescript-clean-architecture).
+Three conventions in the [Next.js project structure docs](https://nextjs.org/docs/app/getting-started/project-structure) keep large repositories readable:
 
-## Static posts and a dynamic index
+- **Route groups `(group)/`** let marketing pages and authenticated dashboard pages use separate layouts without adding `/marketing` or `/dashboard` to public URLs.
+- **Private folders `_components/`** let you colocate route-specific components next to `page.tsx` while guaranteeing Next.js never turns them into public routes.
+- **Shared `lib/` modules** ensure `app/blog/[slug]/page.tsx`, `app/feed.xml/route.ts`, and `app/sitemap.ts` all read slugs, dates, and titles from one source of truth. If your app also enforces business rules across HTTP handlers and background workers, pair this layout with a [TypeScript clean architecture service layer](/blog/typescript-clean-architecture).
 
-The following simplified example uses this site’s `getAllPosts` and `getPostBySlug` helpers. [generateStaticParams](https://nextjs.org/docs/app/api-reference/functions/generate-static-params) supplies the routes that can be built ahead of time.
+## How `app/layout.tsx`, `loading.tsx`, and `error.tsx` work together
+
+`app/layout.tsx` wraps every child segment and **persists across client navigations**—its DOM and state do not remount when a user clicks between routes. Keep these rules in mind:
+
+1. **Keep `app/layout.tsx` a Server Component.** Load fonts (`next/font`), attach global stylesheets, and export root `metadata` here. If you need React Context (theme, query client, toast provider), create a small `components/Providers.tsx` with `"use client"` and render `<Providers>{children}</Providers>` inside the server layout.
+2. **Never read request-specific data in the root layout if you want static child routes.** Calling `cookies()` or `headers()` in `app/layout.tsx` forces every nested route into dynamic rendering. Push auth checks into `(dashboard)/layout.tsx` or into the specific Server Components that need the session.
+3. **Add `loading.tsx` and `error.tsx` per feature segment.** Next.js wraps `page.tsx` in a `<Suspense>` boundary using `loading.tsx` and an Error Boundary using `error.tsx` (which must be a Client Component). One slow database query in `/dashboard/analytics` won't blank out the sidebar or crash sibling routes.
+4. **Use `template.tsx` only when you intentionally want state reset on navigation**, such as enter animations or per-page analytics hooks.
+
+## Static vs cached vs dynamic rendering
+
+Choosing the right rendering mode per route prevents both unnecessary database load and stale UI. Here is how this site implements a statically generated article route alongside a dynamic tag-filtered index.
+
+### Static routes with `generateStaticParams`
+
+When content changes only on deployment (MDX files, docs, marketing pages), declare [`generateStaticParams`](https://nextjs.org/docs/app/api-reference/functions/generate-static-params) so Next.js builds the HTML once at build time:
 
 ```tsx
 // app/blog/[slug]/page.tsx
@@ -49,7 +92,7 @@ export function generateStaticParams() {
   return getAllPosts().map(({ slug }) => ({ slug }))
 }
 
-export default async function Article({
+export default async function ArticlePage({
   params,
 }: {
   params: Promise<{ slug: string }>
@@ -57,51 +100,108 @@ export default async function Article({
   const { slug } = await params
   const post = getPostBySlug(slug)
   if (!post) notFound()
-  return <h1>{post.title}</h1>
+
+  return <article><h1>{post.title}</h1></article>
 }
 ```
 
-The index needs information the build doesn’t have. A reader can follow a link to [the Rust posts](/blog?tag=rust) or bookmark that filter. The server receives a new query string on each request.
+### Dynamic routes reading `searchParams`
+
+When a route depends on query strings, cookies, or user sessions—like filtering `/blog?tag=rust`—read `searchParams` dynamically on the server:
 
 ```tsx
 // app/blog/page.tsx
 import Link from "next/link"
 import { getAllPosts } from "@/lib/blog"
 
-export default async function Blog({
+export default async function BlogIndex({
   searchParams,
 }: {
   searchParams: Promise<{ tag?: string | string[] }>
 }) {
   const { tag } = await searchParams
+  const activeTag = typeof tag === "string" ? tag : undefined
   const posts = getAllPosts().filter(
-    p => typeof tag !== "string" || p.tags.includes(tag)
+    (post) => !activeTag || post.tags.includes(activeTag),
   )
+
   return (
     <ul>
-      {posts.map(p => (
-        <li key={p.slug}><Link href={"/blog/" + p.slug}>{p.title}</Link></li>
+      {posts.map((post) => (
+        <li key={post.slug}>
+          <Link href={`/blog/${post.slug}`}>{post.title}</Link>
+        </li>
       ))}
     </ul>
   )
 }
 ```
 
-## Which rendering strategy fits?
+### Rendering decision matrix
 
-| What changes? | Example | Starting point |
+| Data profile | Example | Recommended strategy |
 | --- | --- | --- |
-| Only files in the deployment | MDX article | Generate the route at build time |
-| Shared data after deployment | Catalogue from a CMS | Cache with a revalidation policy |
-| Request or user information | Search filters, private dashboard | Read request data on the server |
-| Local interaction | Copy button | Small Client Component |
+| Changes only on deploy | MDX blog post, legal pages | Static generation (`generateStaticParams`) |
+| Shared across users, updates periodically | CMS pages, product catalog | Cached reads + `revalidateTag` / `revalidatePath` on webhook |
+| Depends on query string or logged-in user | Tag filter, account dashboard | Dynamic Server Component + `<Suspense>` streaming |
+| Purely local UI interaction | Copy button, modal, drag state | Small `"use client"` leaf component |
 
-Revalidating a route can fetch new data from a CMS. It can’t add a file missing from the deployed image. That’s why I rebuild this site when I publish an MDX file.
+Revalidating a cached route fetches new rows from a database or CMS, but it cannot add a new file missing from a deployed container image—which is why file-backed sites rebuild on publish.
 
-## What to measure as the site grows
+## Build a Data Access Layer with `server-only`
 
-The first cost I’d inspect here is repeated work. `getPostBySlug` currently reads the post collection to find one slug. If a much larger archive made build time a problem, I’d measure file reads and parse time before adding a cache or a database.
+As a Next.js codebase scales, avoid calling your ORM or SQL driver directly inside `page.tsx` files. Create a dedicated Data Access Layer (DAL) under `lib/data/` that enforces three guarantees:
 
-On the client, inspect which imports cross the [React Server Component boundary](/blog/what-are-react-server-components). This site keeps the syntax highlighter on the server and puts clipboard access in a small client module. The [Tailwind v4 setup](/blog/tailwind-css-v4-whats-new) lives in the global stylesheet and PostCSS config.
+1. **Boundary protection:** Add `import "server-only"` at the top of DAL modules so importing them from a Client Component fails at build time rather than leaking credentials.
+2. **Authorization at the data layer:** Verify the active user session inside the DAL function itself, not just in middleware or layouts (which don't re-run on every soft navigation).
+3. **Explicit DTO return types:** Return only the fields the UI needs instead of full database rows, so sensitive columns never appear in the serialized RSC payload.
 
-Finally, compare the production build with a real page load. My [portfolio performance audit](/blog/portfolio-performance-audit) found savings in image delivery and animation code that a folder reorganization alone would never have revealed.
+```typescript
+// lib/data/projects.ts
+import "server-only"
+import { cache } from "react"
+import { db } from "@/lib/db"
+import { requireSession } from "@/lib/auth"
+
+export interface ProjectSummary {
+  id: string
+  name: string
+  updatedAt: string
+}
+
+// React.cache deduplicates identical calls within one server render pass
+export const getProjectSummary = cache(
+  async (projectId: string): Promise<ProjectSummary | null> => {
+    const session = await requireSession()
+    const row = await db.findProjectForUser(projectId, session.userId)
+    if (!row) return null
+
+    return {
+      id: row.id,
+      name: row.name,
+      updatedAt: row.updatedAt.toISOString(),
+    }
+  },
+)
+```
+
+Wrapping the read in `React.cache()` lets both `generateMetadata` and `page.tsx` call `getProjectSummary(id)` during the same request while hitting the database only once.
+
+## Managing state: URL `searchParams`, Server Actions, and Redux or Zustand
+
+In older Pages Router apps, teams often reached for Redux on day one to cache API responses and sync filters across components. In the App Router, most of that state belongs elsewhere:
+
+- **Shareable filter, sort, and pagination state → URL `searchParams`.** Bookmarkable, works on reload, and lets Server Components query the exact slice directly.
+- **Server mutations (create, update, delete) → Server Actions + `revalidatePath` / `revalidateTag`.** No manual client cache invalidation for standard CRUD flows.
+- **Complex ephemeral client state (multi-step editors, canvas tools, optimistic drag boards) → Zustand or Redux Toolkit inside a scoped Client Provider.**
+
+If you **do** use Redux Toolkit or Zustand in the App Router, create the store **per request/component tree** (using a `useRef` inside a `"use client"` provider), never as a module-level singleton. A module-level store on the server leaks state between concurrent users' SSR passes. For collaborative live cursors and synced boards, see [Liveblocks vs Convex for real-time React apps](/blog/building-real-time-with-convex).
+
+## What to measure as the codebase grows
+
+Don't add caching layers or abstractions before profiling real bottlenecks:
+
+1. **Duplicate work per render:** Check whether `generateMetadata` and your page repeat expensive disk or DB reads, and deduplicate with `React.cache()`.
+2. **Client bundle creep:** Audit `"use client"` boundaries carefully—see [how React Server Components split the module graph](/blog/what-are-react-server-components). Keeping syntax highlighting and formatting on the server keeps JS bundles small.
+3. **CSS and build pipeline overhead:** Keep styling tokens centralized—this site uses [Tailwind CSS v4](/blog/tailwind-css-v4-whats-new) via `@tailwindcss/postcss`.
+4. **Real user metrics:** Compare production builds with [Core Web Vitals (LCP, INP, CLS)](/blog/designing-for-performance). My [portfolio performance audit](/blog/portfolio-performance-audit) uncovered far bigger wins in image sizing and client animation code than any folder refactor would have caught.

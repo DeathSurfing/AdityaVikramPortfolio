@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { getAllPosts } from "@/lib/blog"
+import { blogIndexJsonLd } from "@/lib/schema"
 import { blogDescription } from "@/data/site"
 import { profile } from "@/data/profile"
 import { pageMetadata } from "@/lib/seo"
@@ -10,7 +11,7 @@ import Drawing from "@/components/identity/Drawing"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 
 export const metadata = pageMetadata({
-  title: "Engineering Blog | Rust, TypeScript and Self-Hosting",
+  title: "Engineering Blog | TypeScript, React, Next.js & Systems",
   description: blogDescription,
   path: "/blog",
   bareTitle: true,
@@ -50,9 +51,17 @@ export default async function BlogPage({
     </Link>
   )
 
+  const jsonLd = blogIndexJsonLd(allPosts)
+
   return (
     <>
       <main id="main" tabIndex={-1} className="page-main">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
         <div className="wrap blog-archive">
           <header className="blog-masthead">
             <div className="blog-name">
