@@ -85,7 +85,15 @@ export const apiEndpoints: ApiEndpoint[] = [
     tag: 'activity',
     summary: 'Contribution activity',
     description:
-      'GitHub contribution activity for the trailing year, proxied and cached. Rate limited to 10 requests per 30 seconds per IP and returns 429 beyond that.',
+      'GitHub contribution history, proxied and cached. Rate limited to 10 requests per 30 seconds per IP and returns 429 beyond that.',
+    params: [
+      {
+        name: 'format',
+        type: 'string',
+        description:
+          'Use compact for the trailing year through today (UTC). Returns a start date and a string of daily levels, or days as [date, intensity] pairs for sparse data.',
+      },
+    ],
   },
 ]
 

@@ -7,7 +7,10 @@ export default function ContributionsSection() {
   return (
     <Section id="activity" index="06" label="// contributions" drawing="sprout">
       <div className="flex flex-col gap-12">
-        <ActivityGraph />
+        <ActivityGraph
+          totalPrs={upstreamContributions.length}
+          mergedPrs={upstreamContributions.filter((pr) => pr.state === 'merged').length}
+        />
 
         <div className="flex flex-col gap-5">
           <h3 id="upstream-heading" className="upstream-title">Upstream pull requests</h3>
