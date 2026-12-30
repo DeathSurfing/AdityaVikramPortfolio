@@ -21,21 +21,21 @@ function evictOldest() {
   head = (head + 1) % MAX_TRACKED_IPS;
 }
 
-function rateLimit(ip: string): boolean {
+function retryAfterSeconds(ip: string): number {
   const now = Date.now();
   while ((windows[head]?.resetAt ?? Infinity) <= now) evictOldest();
 
   const entry = hits.get(ip);
   if (entry) {
-    if (entry.count >= MAX_REQUESTS) return false;
+    if (entry.count >= MAX_REQUESTS) return Math.ceil((entry.resetAt - now) / 1000);
     entry.count++;
-    return true;
+    return 0;
   }
   if (hits.size >= MAX_TRACKED_IPS) evictOldest();
   const next = { ip, count: 1, resetAt: now + WINDOW_MS };
   windows[(head + hits.size) % MAX_TRACKED_IPS] = next;
   hits.set(ip, next);
-  return true;
+  return 0;
 }
 
 type Contribution = { date: string; intensity: string };
@@ -76,17 +76,23 @@ async function load(username: string): Promise<Result> {
       return { status: res.status === 504 ? 504 : 502 };
     }
     const data = await res.json();
-    if (
-      !Array.isArray(data.contributions) ||
-      !data.contributions.every(
-        (day: Contribution) => /^\d{4}-\d{2}-\d{2}$/.test(day.date) && /^[0-4]$/.test(day.intensity),
-      )
-    ) return { status: 502 };
-
+    if (!Array.isArray(data?.contributions)) return { status: 502 };
+    const byDate = new Map<string, Contribution>();
+    for (const day of data.contributions) {
+      const { date, intensity } = day ?? {};
+      if (
+        typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date ||
+        (typeof intensity !== 'number' && typeof intensity !== 'string') ||
+        !/^[0-4]$/.test(String(intensity))
+      ) return { status: 502 };
+      byDate.set(date, { ...day, intensity: String(intensity) });
+    }
+    const contributions = [...byDate.values()];
     const fetchedAt = Date.now();
     const payload = {
-      full: JSON.stringify(data),
-      compact: JSON.stringify(compact(data.contributions, fetchedAt)),
+      full: JSON.stringify({ ...data, contributions }),
+      compact: JSON.stringify(compact(contributions, fetchedAt)),
       fetchedAt,
     };
     cache.set(username, payload);
@@ -104,8 +110,21 @@ function refresh(username: string) {
   return promise;
 }
 
-function error(status: number, message: string) {
-  return Response.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } });
+const failures: Record<number, [string, string]> = {
+  404: ['PROFILE_NOT_FOUND', 'The GitHub profile could not be found.'],
+  429: ['RATE_LIMITED', 'Too many activity requests. Please try again shortly.'],
+  502: ['UPSTREAM_ERROR', 'The activity service returned an invalid response.'],
+  503: ['UPSTREAM_UNAVAILABLE', 'The activity service is temporarily unavailable.'],
+  504: ['UPSTREAM_TIMEOUT', 'The activity service took too long to respond.'],
+};
+
+function error(status: number, retryAfter?: number) {
+  const requestId = `req-${crypto.randomUUID().slice(0, 8)}`;
+  const [code, message] = failures[status];
+  console.warn('Contributions request failed', { requestId, code, status });
+  const headers = new Headers({ 'Cache-Control': 'no-store' });
+  if (retryAfter) headers.set('Retry-After', String(retryAfter));
+  return Response.json({ code, error: message, requestId }, { status, headers });
 }
 
 export async function GET(request: Request) {
@@ -114,25 +133,44 @@ export async function GET(request: Request) {
     request.headers.get('x-real-ip') ||
     '127.0.0.1';
 
-  if (!rateLimit(ip)) return error(429, 'Too many requests');
+  const retryAfter = retryAfterSeconds(ip);
+  if (retryAfter) return error(429, retryAfter);
 
   const username = process.env.GITHUB_USERNAME || 'deathSurfing';
   const cached = cache.get(username);
   const age = cached ? Date.now() - cached.fetchedAt : Infinity;
-  const result = cached && age < DAY_MS ? cached : await refresh(username);
-  if ('status' in result) {
-    return error(result.status, result.status === 404 ? 'not found' : 'Contributions unavailable');
-  }
-  // Keep the refresh alive after serving stale data, even on serverless hosts.
-  if (result === cached && age >= HOUR_MS && !inFlight.has(username)) {
-    after(refresh(username));
+  let result: Payload;
+  let stale = false;
+  // A manual refresh should wait for the new result if the snapshot is stale.
+  const revalidate = request.headers.get('cache-control')?.includes('no-cache');
+  if (cached && (age < HOUR_MS || (age < DAY_MS && !revalidate))) {
+    result = cached;
+    if (age >= HOUR_MS) {
+      stale = true;
+      // Keep the refresh alive on serverless hosts after sending cached data.
+      if (!inFlight.has(username)) after(refresh(username));
+    }
+  } else {
+    const refreshed = await refresh(username);
+    if ('status' in refreshed) {
+      if (!cached || Date.now() - cached.fetchedAt > 7 * DAY_MS) {
+        cache.delete(username);
+        return error(refreshed.status);
+      }
+      result = cached;
+      stale = true;
+    } else {
+      result = refreshed;
+    }
   }
 
   const format = new URL(request.url).searchParams.get('format');
   return new Response(format === 'compact' ? result.compact : result.full, {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+      'X-Contributions-Fetched-At': new Date(result.fetchedAt).toISOString(),
+      'X-Contributions-Stale': stale ? '1' : '0',
+      'Cache-Control': stale ? 'no-store' : 'public, max-age=300, s-maxage=3600',
     },
   });
 }

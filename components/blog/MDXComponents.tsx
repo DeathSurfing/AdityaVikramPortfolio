@@ -21,26 +21,49 @@ function textFromNode(node: ReactNode): string {
 }
 
 export const mdxComponents: MDXComponentsType = {
-  img: (props: ComponentProps<"img">) => (
-    <Image
-      src={typeof props.src === "string" ? props.src : ""}
-      alt={props.alt || ""}
-      width={800}
-      height={450}
-      className="my-8 h-auto w-full border border-line object-cover"
-    />
-  ),
-  a: (props: ComponentProps<"a">) => (
-    <Link
-      href={props.href || ""}
-      className="link-underline text-foreground"
-      target={props.href?.startsWith("http") ? "_blank" : undefined}
-      rel={props.href?.startsWith("http") ? "noopener noreferrer" : undefined}
-    >
-      {props.children}
-      {props.href?.startsWith("http") && <NewTabHint />}
-    </Link>
-  ),
+  img: (props: ComponentProps<"img">) => {
+    const src = typeof props.src === "string" ? props.src.trim() : ""
+    if (!src) {
+      return (
+        <span
+          className="mdx-img-fallback"
+          role="img"
+          aria-label={props.alt || "Image unavailable"}
+        >
+          {props.alt || "Image unavailable"}
+        </span>
+      )
+    }
+
+    return (
+      <Image
+        src={src}
+        alt={props.alt || ""}
+        width={800}
+        height={450}
+        className="my-8 h-auto w-full border border-line object-cover"
+      />
+    )
+  },
+  a: (props: ComponentProps<"a">) => {
+    const href = typeof props.href === "string" ? props.href.trim() : ""
+    if (!href) {
+      return <span className="text-foreground">{props.children}</span>
+    }
+
+    const isExternal = /^https?:\/\//i.test(href)
+    return (
+      <Link
+        href={href}
+        className="link-underline text-foreground"
+        target={isExternal ? "_blank" : undefined}
+        rel={isExternal ? "noopener noreferrer" : undefined}
+      >
+        {props.children}
+        {isExternal && <NewTabHint />}
+      </Link>
+    )
+  },
   pre: (props: ComponentProps<"pre">) => {
     const child = Array.isArray(props.children) ? props.children[0] : props.children
     const childProps = isValidElement<{
@@ -57,6 +80,28 @@ export const mdxComponents: MDXComponentsType = {
 
     if (language === "mermaid") {
       return <MermaidDiagram chart={code} />
+    }
+
+    if (!code.trim()) {
+      const langLabel = language || "text"
+      return (
+        <figure
+          aria-label={langLabel === "text" ? "Code example" : `Code example, ${langLabel}`}
+          className="my-8 overflow-hidden border border-line bg-surface"
+        >
+          <figcaption className="flex items-center justify-between gap-4 border-b border-line bg-surface-2 px-4 py-2">
+            <span className="font-mono text-label uppercase tracking-heading text-muted-foreground">
+              {langLabel}
+            </span>
+          </figcaption>
+          <pre
+            className="m-0 overflow-x-auto bg-background p-4 font-mono text-body-sm leading-relaxed text-ring sm:p-5"
+            tabIndex={0}
+          >
+            <code className={className}>{childProps?.children ?? props.children}</code>
+          </pre>
+        </figure>
+      )
     }
 
     return (

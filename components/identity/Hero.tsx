@@ -6,7 +6,7 @@ import { heroFacts, heroIntro } from '@/data/identity';
 import { profile } from '@/data/profile';
 import Doodle from './Doodle';
 
-const nameParts = profile.name.split(' ');
+const nameParts = profile.name.trim().split(/\s+/).filter(Boolean);
 const lastName = nameParts.pop() ?? '';
 const firstName = nameParts.join(' ');
 
@@ -18,12 +18,21 @@ export default function Hero() {
           <div className="home-hero-copy">
             <div className="home-hero-top">
               <h1 id="hero-name" className="home-hero-name">
-                <span className="enter" style={{ '--i': 0 } as React.CSSProperties}>
-                  {firstName}
-                </span>{' '}
-                <span className="enter" style={{ '--i': 1 } as React.CSSProperties}>
-                  {lastName}
-                </span>
+                {firstName && (
+                  <>
+                    <span className="enter" style={{ '--i': 0 } as React.CSSProperties}>
+                      {firstName}
+                    </span>{' '}
+                  </>
+                )}
+                {lastName && (
+                  <span
+                    className="enter"
+                    style={{ '--i': firstName ? 1 : 0 } as React.CSSProperties}
+                  >
+                    {lastName}
+                  </span>
+                )}
               </h1>
 
               <div className="home-hero-intro">

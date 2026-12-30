@@ -5,20 +5,25 @@ import { usePathname, useRouter } from 'next/navigation';
 import { NewTabHint } from '@/components/NewTabHint';
 import './StaggeredMenu.css';
 
-// gsap drives the menu's open/close choreography, but nothing on initial paint
-// depends on it: the panel, prelayers, and panel labels all start hidden via
-// CSS, and gsap only animates them once the toggle is used. Loading gsap with
-// the initial bundle cost ~81 KB of JS on every page view for an interaction
-// most visitors never trigger, so it is fetched on first interaction instead.
-// See initialise() for the first-paint state, which must stay in sync with
-// the .staggered-menu-panel / .sm-prelayers / .sm-prelayer rules in the CSS.
+// Navigation works immediately through CSS [data-open] rules; gsap only
+// enhances the open/close choreography once loaded and never gates usability.
 import type { gsap as GsapInstance } from 'gsap';
 
 type Gsap = typeof GsapInstance;
 
+let animationLibrary: Gsap | undefined;
 let gsapPromise: Promise<Gsap> | null = null;
 function loadGsap(): Promise<Gsap> {
-  gsapPromise ??= import('gsap').then((m) => m.gsap);
+  gsapPromise ??= import('gsap')
+    .then((m) => {
+      animationLibrary = m.gsap;
+      return m.gsap;
+    })
+    .catch((err) => {
+      // Clear failed import so a later retry can recover if the network returns.
+      gsapPromise = null;
+      throw err;
+    });
   return gsapPromise;
 }
 
@@ -39,7 +44,6 @@ interface StaggeredMenuProps {
   socialItems?: StaggeredMenuSocialItem[];
   displaySocials?: boolean;
   displayItemNumbering?: boolean;
-  className?: string;
   menuButtonColor?: string;
   openMenuButtonColor?: string;
   accentColor?: string;
@@ -64,7 +68,6 @@ export function StaggeredMenu({
   socialItems = [],
   displaySocials = true,
   displayItemNumbering = true,
-  className,
   menuButtonColor = '#e5e5e5',
   openMenuButtonColor = '#e5e5e5',
   accentColor = '#ffcc00',
@@ -77,343 +80,44 @@ export function StaggeredMenu({
   const [open, setOpen] = useState(false);
   const openRef = useRef(false);
   const panelRef = useRef<HTMLElement>(null);
-  const preLayersRef = useRef<HTMLDivElement>(null);
-  const preLayerElsRef = useRef<Element[]>([]);
-  const plusHRef = useRef<HTMLSpanElement>(null);
-  const plusVRef = useRef<HTMLSpanElement>(null);
-  const iconRef = useRef<HTMLSpanElement>(null);
-  const textInnerRef = useRef<HTMLSpanElement>(null);
-  const textWrapRef = useRef<HTMLSpanElement>(null);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
-  // One label at rest; the swap shows both only while it animates.
-  const [textLines, setTextLines] = useState(['Menu']);
-  // Once the swap settles to one label, put the column back at its top in
-  // the same frame React renders the single line, so nothing flickers.
-  useLayoutEffect(() => {
-    const inner = textInnerRef.current;
-    if (inner && textLines.length === 1) inner.style.transform = 'translate(0px, 0%)';
-  }, [textLines]);
   const router = useRouter();
   const pathname = usePathname();
+  const safeItems = items.length ? items : [{ label: 'Home', link: '/' }];
 
-  const openTlRef = useRef<Gsap['timeline'] extends (...a: never[]) => infer R ? R : never | null>(null);
-  const closeTweenRef = useRef<Gsap['to'] extends (...a: never[]) => infer R ? R : never | null>(null);
-  const spinTweenRef = useRef<Gsap['to'] extends (...a: never[]) => infer R ? R : never | null>(null);
-  const textCycleAnimRef = useRef<Gsap['to'] extends (...a: never[]) => infer R ? R : never | null>(null);
-  const colorTweenRef = useRef<Gsap['to'] extends (...a: never[]) => infer R ? R : never | null>(null);
-  const itemEntranceTweenRef = useRef<Gsap['to'] extends (...a: never[]) => infer R ? R : never | null>(null);
-  const busyRef = useRef(false);
-  const gsapRef = useRef<Gsap | null>(null);
-
-  // Applies the state gsap would have set at first paint. Everything here is
-  // already hidden by CSS, so this is a no-op visually; it exists so the
-  // animations start from the same values they did when gsap was eager.
-  const initialise = useCallback((gsap: Gsap) => {
-    const panel = panelRef.current;
-    const preContainer = preLayersRef.current;
-    const plusH = plusHRef.current;
-    const plusV = plusVRef.current;
-    const icon = iconRef.current;
-    const textInner = textInnerRef.current;
-    const toggleBtn = toggleBtnRef.current;
-    if (!panel || !plusH || !plusV || !icon || !textInner) return;
-
-    const preLayers: Element[] = preContainer
-      ? Array.from(preContainer.querySelectorAll('.sm-prelayer'))
-      : [];
-    preLayerElsRef.current = preLayers;
-
-    const offscreen = position === 'left' ? -100 : 100;
-    gsap.set([panel, ...preLayers], { xPercent: offscreen, opacity: 1 });
-    if (preContainer) {
-      gsap.set(preContainer, { xPercent: 0, opacity: 1 });
-    }
-    gsap.set(plusH, { transformOrigin: '50% 50%', rotate: 0 });
-    gsap.set(plusV, { transformOrigin: '50% 50%', rotate: 90 });
-    gsap.set(icon, { rotate: 0, transformOrigin: '50% 50%' });
-    gsap.set(textInner, { yPercent: 0 });
-    if (toggleBtn) gsap.set(toggleBtn, { color: menuButtonColor });
-  }, [menuButtonColor, position]);
-
-  // gsap is only needed once the user actually interacts with the menu.
-  const ensureGsap = useCallback(async (): Promise<Gsap> => {
-    if (gsapRef.current) return gsapRef.current;
-    const gsap = await loadGsap();
-    gsapRef.current = gsap;
-    initialise(gsap);
-    return gsap;
-  }, [initialise]);
-
-  // Re-apply the gsap baseline if config changes after gsap has loaded.
-  // Before that, CSS already holds the correct first-paint state.
+  // CSS owns the panel, toggle and backdrop. Loading GSAP never replays a
+  // previous click. Once cached it can stagger the contents on the next open.
   useLayoutEffect(() => {
-    const gsap = gsapRef.current;
-    if (!gsap) return;
-    const ctx = gsap.context(() => {
-      initialise(gsap);
-    });
-    return () => ctx.revert();
-  }, [initialise]);
-
-  const buildOpenTimeline = useCallback((gsap: Gsap) => {
     const panel = panelRef.current;
-    const layers = preLayerElsRef.current;
-    if (!panel) return null;
-
-    openTlRef.current?.kill();
-    if (closeTweenRef.current) {
-      closeTweenRef.current.kill();
-      closeTweenRef.current = null;
+    if (!open || !panel || prefersReducedMotion()) return;
+    const gsap = animationLibrary;
+    if (!gsap) {
+      void loadGsap().catch(() => { /* The CSS transition is sufficient. */ });
+      return;
     }
-    itemEntranceTweenRef.current?.kill();
-
-    const itemEls = Array.from(panel.querySelectorAll('.sm-panel-itemLabel'));
-    const numberEls = Array.from(
-      panel.querySelectorAll('.sm-panel-list[data-numbering] .sm-panel-item'),
-    );
-    const socialTitle = panel.querySelector('.sm-socials-title');
-    const socialLinks = Array.from(panel.querySelectorAll('.sm-socials-link'));
-
-    const offscreen = position === 'left' ? -100 : 100;
-
-    if (itemEls.length) gsap.set(itemEls, { yPercent: 140, rotate: 10 });
-    if (numberEls.length) gsap.set(numberEls, { '--sm-num-opacity': 0 });
-    if (socialTitle) gsap.set(socialTitle, { opacity: 0 });
-    if (socialLinks.length) gsap.set(socialLinks, { y: 25, opacity: 0 });
-
-    const tl = gsap.timeline({ paused: true });
-
-    layers.forEach((el, i) => {
-      tl.fromTo(el, { xPercent: offscreen }, { xPercent: 0, duration: 0.26, ease: 'power4.out' }, i * 0.04);
-    });
-
-    const lastTime = layers.length ? (layers.length - 1) * 0.04 : 0;
-    const panelInsertTime = lastTime + (layers.length ? 0.06 : 0);
-    const panelDuration = 0.3;
-
-    tl.fromTo(
-      panel,
-      { xPercent: offscreen },
-      { xPercent: 0, duration: panelDuration, ease: 'power4.out' },
-      panelInsertTime,
-    );
-
-    if (itemEls.length) {
-      const itemsStartRatio = 0.08;
-      const itemsStart = panelInsertTime + panelDuration * itemsStartRatio;
-      tl.to(itemEls, {
-        yPercent: 0,
-        rotate: 0,
-        duration: 0.3,
+    const context = gsap.context(() => {
+      gsap.from('.sm-panel-itemLabel', {
+        yPercent: 110,
+        rotate: 8,
+        duration: 0.28,
         ease: 'power4.out',
-        stagger: { each: 0.03, from: 'start' },
-      }, itemsStart);
-      if (numberEls.length) {
-        tl.to(numberEls, {
-          duration: 0.24,
-          ease: 'power2.out',
-          '--sm-num-opacity': 1,
-          stagger: { each: 0.05, from: 'start' },
-        }, itemsStart + 0.06);
-      }
-    }
-
-    if (socialTitle || socialLinks.length) {
-      const socialsStart = panelInsertTime + panelDuration * 0.35;
-      if (socialTitle) {
-        tl.to(socialTitle, { opacity: 1, duration: 0.2, ease: 'power2.out' }, socialsStart);
-      }
-      if (socialLinks.length) {
-        tl.to(socialLinks, {
-          y: 0,
-          opacity: 1,
-          duration: 0.24,
+        stagger: 0.025,
+      });
+      const socials = panel.querySelectorAll('.sm-socials-title, .sm-socials-link');
+      if (socials.length) {
+        gsap.from(socials, {
+          y: 20,
+          opacity: 0,
+          duration: 0.22,
           ease: 'power3.out',
-          stagger: { each: 0.03, from: 'start' },
-          onComplete: () => gsap.set(socialLinks, { clearProps: 'opacity' }),
-        }, socialsStart + 0.02);
+          stagger: 0.025,
+          clearProps: 'opacity,transform',
+        });
       }
-    }
-
-    openTlRef.current = tl;
-    return tl;
-  }, [position]);
-
-  const playOpen = useCallback((gsap: Gsap) => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    const tl = buildOpenTimeline(gsap);
-    if (tl) {
-      if (prefersReducedMotion()) {
-        tl.progress(1);
-        busyRef.current = false;
-      } else {
-        tl.eventCallback('onComplete', () => { busyRef.current = false; });
-        tl.play(0);
-      }
-    } else {
-      busyRef.current = false;
-    }
-  }, [buildOpenTimeline]);
-
-  const playClose = useCallback((gsap: Gsap) => {
-    openTlRef.current?.kill();
-    openTlRef.current = null;
-    itemEntranceTweenRef.current?.kill();
-
-    const panel = panelRef.current;
-    const layers = preLayerElsRef.current;
-    if (!panel) return;
-
-    const all = [...layers, panel];
-    closeTweenRef.current?.kill();
-    const offscreen = position === 'left' ? -100 : 100;
-
-    if (prefersReducedMotion()) {
-      gsap.set(all, { xPercent: offscreen });
-      const itemEls = Array.from(panel.querySelectorAll('.sm-panel-itemLabel'));
-      if (itemEls.length) gsap.set(itemEls, { yPercent: 140, rotate: 10 });
-      const numberEls = Array.from(
-        panel.querySelectorAll('.sm-panel-list[data-numbering] .sm-panel-item'),
-      );
-      if (numberEls.length) gsap.set(numberEls, { '--sm-num-opacity': 0 });
-      const socialTitle = panel.querySelector('.sm-socials-title');
-      const socialLinks = Array.from(panel.querySelectorAll('.sm-socials-link'));
-      if (socialTitle) gsap.set(socialTitle, { opacity: 0 });
-      if (socialLinks.length) gsap.set(socialLinks, { y: 25, opacity: 0 });
-      busyRef.current = false;
-      return;
-    }
-
-    closeTweenRef.current = gsap.to(all, {
-      xPercent: offscreen,
-      duration: 0.32,
-      ease: 'power3.in',
-      overwrite: 'auto',
-      onComplete: () => {
-        const itemEls = Array.from(panel.querySelectorAll('.sm-panel-itemLabel'));
-        if (itemEls.length) gsap.set(itemEls, { yPercent: 140, rotate: 10 });
-        const numberEls = Array.from(
-          panel.querySelectorAll('.sm-panel-list[data-numbering] .sm-panel-item'),
-        );
-        if (numberEls.length) gsap.set(numberEls, { '--sm-num-opacity': 0 });
-        const socialTitle = panel.querySelector('.sm-socials-title');
-        const socialLinks = Array.from(panel.querySelectorAll('.sm-socials-link'));
-        if (socialTitle) gsap.set(socialTitle, { opacity: 0 });
-        if (socialLinks.length) gsap.set(socialLinks, { y: 25, opacity: 0 });
-        busyRef.current = false;
-      },
-    });
-  }, [position]);
-
-  const animateIcon = useCallback((gsap: Gsap, opening: boolean) => {
-    const icon = iconRef.current;
-    if (!icon) return;
-    spinTweenRef.current?.kill();
-    if (prefersReducedMotion()) {
-      gsap.set(icon, { rotate: opening ? 225 : 0 });
-      return;
-    }
-    if (opening) {
-      spinTweenRef.current = gsap.to(icon, { rotate: 225, duration: 0.3, ease: 'power4.out', overwrite: 'auto' });
-    } else {
-      spinTweenRef.current = gsap.to(icon, { rotate: 0, duration: 0.2, ease: 'power3.inOut', overwrite: 'auto' });
-    }
-  }, []);
-
-  const animateColor = useCallback(
-    (gsap: Gsap, opening: boolean) => {
-      const btn = toggleBtnRef.current;
-      if (!btn) return;
-      colorTweenRef.current?.kill();
-      if (changeMenuColorOnOpen) {
-        const targetColor = opening ? openMenuButtonColor : menuButtonColor;
-        if (prefersReducedMotion()) {
-          gsap.set(btn, { color: targetColor });
-          return;
-        }
-        colorTweenRef.current = gsap.to(btn, { color: targetColor, delay: 0.05, duration: 0.15, ease: 'power2.out' });
-      } else {
-        gsap.set(btn, { color: menuButtonColor });
-      }
-    },
-    [openMenuButtonColor, menuButtonColor, changeMenuColorOnOpen],
-  );
-
-  useEffect(() => {
-    const gsap = gsapRef.current;
-    const btn = toggleBtnRef.current;
-    if (!gsap || !btn) return;
-    if (changeMenuColorOnOpen) {
-      const targetColor = openRef.current ? openMenuButtonColor : menuButtonColor;
-      gsap.set(btn, { color: targetColor });
-    } else {
-      gsap.set(btn, { color: menuButtonColor });
-    }
-  }, [changeMenuColorOnOpen, menuButtonColor, openMenuButtonColor]);
-
-  const animateText = useCallback((gsap: Gsap, opening: boolean) => {
-    const inner = textInnerRef.current;
-    if (!inner) return;
-    textCycleAnimRef.current?.kill();
-
-    const currentLabel = opening ? 'Menu' : 'Close';
-    const targetLabel = opening ? 'Close' : 'Menu';
-
-    if (prefersReducedMotion()) {
-      setTextLines([targetLabel]);
-      gsap.set(inner, { yPercent: 0 });
-      return;
-    }
-
-    const cycles = 1;
-    const seq = [currentLabel];
-    let last = currentLabel;
-    for (let i = 0; i < cycles; i++) {
-      last = last === 'Menu' ? 'Close' : 'Menu';
-      seq.push(last);
-    }
-    if (last !== targetLabel) seq.push(targetLabel);
-    seq.push(targetLabel);
-    setTextLines(seq);
-
-    gsap.set(inner, { yPercent: 0 });
-    const lineCount = seq.length;
-    const finalShift = ((lineCount - 1) / lineCount) * 100;
-    textCycleAnimRef.current = gsap.to(inner, {
-      yPercent: -finalShift,
-      duration: 0.3 + lineCount * 0.04,
-      ease: 'power4.out',
-      onComplete: () => setTextLines([targetLabel]),
-    });
-  }, []);
-
-  const toggleMenu = useCallback(() => {
-    const target = !openRef.current;
-    openRef.current = target;
-    setOpen(target);
-    void ensureGsap().then((gsap) => {
-      if (target) {
-        onMenuOpen?.();
-        playOpen(gsap);
-      } else {
-        onMenuClose?.();
-        playClose(gsap);
-      }
-      animateIcon(gsap, target);
-      animateColor(gsap, target);
-      animateText(gsap, target);
-    });
-  }, [
-    ensureGsap,
-    playOpen,
-    playClose,
-    animateIcon,
-    animateColor,
-    animateText,
-    onMenuOpen,
-    onMenuClose,
-  ]);
+    }, panel);
+    // Revert cancels pending tweens and restores styles on close or unmount.
+    return () => context.revert();
+  }, [open]);
 
   const closeMenu = useCallback(() => {
     if (!openRef.current) return;
@@ -422,14 +126,29 @@ export function StaggeredMenu({
     }
     openRef.current = false;
     setOpen(false);
-    void ensureGsap().then((gsap) => {
-      onMenuClose?.();
-      playClose(gsap);
-      animateIcon(gsap, false);
-      animateColor(gsap, false);
-      animateText(gsap, false);
-    });
-  }, [ensureGsap, playClose, animateIcon, animateColor, animateText, onMenuClose]);
+    onMenuClose?.();
+  }, [onMenuClose]);
+
+  function toggleMenu() {
+    if (openRef.current) return closeMenu();
+    openRef.current = true;
+    setOpen(true);
+    onMenuOpen?.();
+  }
+
+  // Close the mobile menu automatically if the viewport widens past 900px so
+  // background inertness can never remain trapped when the toggle hides.
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 900px)');
+    const handleViewport = (e: MediaQueryListEvent | MediaQueryList) => {
+      if (e.matches && openRef.current) {
+        closeMenu();
+      }
+    };
+    handleViewport(mq);
+    mq.addEventListener('change', handleViewport);
+    return () => mq.removeEventListener('change', handleViewport);
+  }, [closeMenu]);
 
   useEffect(() => {
     if (!closeOnClickAway || !open) return;
@@ -455,12 +174,9 @@ export function StaggeredMenu({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // The menu itself lives inside .site-header, so only the header's own
-    // content goes inert. Making the whole header inert would take the panel
-    // and its close button with it.
     const background = Array.from(
       document.querySelectorAll<HTMLElement>(
-        '.skip-link, .site-header-inner, main, .site-footer',
+        '.skip-link:not([inert]), .site-header-inner:not([inert]), main:not([inert]), .site-footer:not([inert])',
       ),
     );
     background.forEach((element) => element.setAttribute('inert', ''));
@@ -482,20 +198,16 @@ export function StaggeredMenu({
 
   return (
     <div
-      className={
-        (className ? className + ' ' : '') +
-        'staggered-menu-wrapper' +
-        (isFixed ? ' fixed-wrapper' : '')
-      }
-      style={
-        accentColor
-          ? ({ '--sm-accent': accentColor } as React.CSSProperties)
-          : undefined
-      }
+      className={isFixed ? 'staggered-menu-wrapper staggered-menu-fixed' : 'staggered-menu-wrapper'}
+      style={{
+        '--sm-accent': accentColor,
+        '--sm-color': menuButtonColor,
+        '--sm-open-color': changeMenuColorOnOpen ? openMenuButtonColor : menuButtonColor,
+      } as React.CSSProperties}
       data-position={position}
       data-open={open || undefined}
     >
-      <div ref={preLayersRef} className="sm-prelayers" aria-hidden="true">
+      <div className="sm-prelayers" aria-hidden="true">
         {(() => {
           const raw =
             colors && colors.length
@@ -521,18 +233,15 @@ export function StaggeredMenu({
           onClick={toggleMenu}
           type="button"
         >
-          <span ref={textWrapRef} className="sm-toggle-textWrap" aria-hidden="true">
-            <span ref={textInnerRef} className="sm-toggle-textInner">
-              {textLines.map((l, i) => (
-                <span className="sm-toggle-line" key={i}>
-                  {l}
-                </span>
-              ))}
+          <span className="sm-toggle-textWrap" aria-hidden="true">
+            <span className="sm-toggle-textInner">
+              <span className="sm-toggle-line">Menu</span>
+              <span className="sm-toggle-line">Close</span>
             </span>
           </span>
-          <span ref={iconRef} className="sm-icon" aria-hidden="true">
-            <span ref={plusHRef} className="sm-icon-line" />
-            <span ref={plusVRef} className="sm-icon-line sm-icon-line-v" />
+          <span className="sm-icon" aria-hidden="true">
+            <span className="sm-icon-line" />
+            <span className="sm-icon-line sm-icon-line-v" />
           </span>
         </button>
       </div>
@@ -543,8 +252,6 @@ export function StaggeredMenu({
         className="staggered-menu-panel"
         aria-label="Menu"
         aria-hidden={!open}
-        // aria-hidden alone leaves the links focusable, which is an
-        // axe "aria-hidden-focus" violation and yields a malformed tree.
         inert={!open}
       >
         <div className="sm-panel-inner">
@@ -552,50 +259,42 @@ export function StaggeredMenu({
             className="sm-panel-list"
             data-numbering={displayItemNumbering || undefined}
           >
-            {items && items.length ? (
-              items.map((it, idx) => (
-                <li className="sm-panel-itemWrap" key={it.label + idx}>
-                  <a
-                    className="sm-panel-item"
-                    href={it.link}
-                    aria-current={
-                      pathname === it.link ||
-                      (it.link !== '/' && pathname.startsWith(`${it.link}/`))
-                        ? 'page'
-                        : undefined
-                    }
-                    data-index={idx + 1}
-                    onClick={(e) => {
-                      if (e.defaultPrevented) {
-                        closeMenu();
-                        return;
-                      }
-                      if (
-                        e.metaKey ||
-                        e.ctrlKey ||
-                        e.shiftKey ||
-                        e.altKey ||
-                        e.button !== 0
-                      ) {
-                        return;
-                      }
-                      e.preventDefault();
+            {safeItems.map((it, idx) => (
+              <li className="sm-panel-itemWrap" key={it.label + idx}>
+                <a
+                  className="sm-panel-item"
+                  href={it.link}
+                  aria-current={
+                    pathname === it.link ||
+                    (it.link !== '/' && pathname.startsWith(`${it.link}/`))
+                      ? 'page'
+                      : undefined
+                  }
+                  data-index={idx + 1}
+                  onClick={(e) => {
+                    if (e.defaultPrevented) {
                       closeMenu();
-                      window.scrollTo(0, 0);
-                      router.push(it.link, { scroll: false });
-                    }}
-                  >
-                    <span className="sm-panel-itemLabel">{it.label}</span>
-                  </a>
-                </li>
-              ))
-            ) : (
-              <li className="sm-panel-itemWrap" aria-hidden="true">
-                <span className="sm-panel-item">
-                  <span className="sm-panel-itemLabel">No items</span>
-                </span>
+                      return;
+                    }
+                    if (
+                      e.metaKey ||
+                      e.ctrlKey ||
+                      e.shiftKey ||
+                      e.altKey ||
+                      e.button !== 0
+                    ) {
+                      return;
+                    }
+                    e.preventDefault();
+                    closeMenu();
+                    if (it.link === pathname) window.scrollTo(0, 0);
+                    router.push(it.link);
+                  }}
+                >
+                  <span className="sm-panel-itemLabel">{it.label}</span>
+                </a>
               </li>
-            )}
+            ))}
           </ul>
           {displaySocials && socialItems && socialItems.length > 0 && (
             <div className="sm-socials">

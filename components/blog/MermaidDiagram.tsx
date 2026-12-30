@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto"
 import type { CSSProperties } from "react"
+import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
 
 import diagrams from "@/data/mermaid-diagrams.json"
+import CopyButton from "./CopyButton"
 
 interface PrerenderedDiagram {
   svg: string
@@ -22,10 +24,11 @@ export default function MermaidDiagram({ chart }: { chart: string }) {
 
   return (
     <figure className="my-8 overflow-hidden border border-line bg-surface">
-      <figcaption className="flex items-center justify-between gap-4 border-b border-line bg-surface-2 px-4 py-2">
-        <span className="font-mono text-label uppercase tracking-heading text-muted-foreground">
+      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-surface-2 px-4 py-2">
+        <span className="min-w-0 truncate flex-1 font-mono text-label uppercase tracking-heading text-muted-foreground">
           diagram
         </span>
+        {!entry?.svg?.trim() && source.length > 0 && <CopyButton code={source} />}
       </figcaption>
 
       <div
@@ -34,7 +37,7 @@ export default function MermaidDiagram({ chart }: { chart: string }) {
         aria-label="Diagram"
         tabIndex={0}
       >
-        {entry ? (
+        {entry?.svg?.trim() ? (
           <div
             data-mermaid=""
             data-wide={entry.wide ? "" : undefined}
@@ -42,9 +45,24 @@ export default function MermaidDiagram({ chart }: { chart: string }) {
             dangerouslySetInnerHTML={{ __html: entry.svg }}
           />
         ) : (
-          <pre className="m-0 overflow-x-auto font-mono text-sm leading-relaxed text-foreground">
-            <code>{source}</code>
-          </pre>
+          <div className="mermaid-fallback" role="status">
+            <div className="mermaid-fallback-head">
+              <div className="state-panel-head">
+                <span className="state-panel-icon" data-tone="warning" aria-hidden>
+                  <ExclamationTriangleIcon className="size-4 shrink-0" />
+                </span>
+                <p className="eyebrow state-panel-eyebrow">Diagram preview unavailable</p>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {source ? "You can read or copy the Mermaid source below." : "This diagram has no source to display."}
+              </p>
+            </div>
+            {source && (
+              <pre className="mermaid-fallback-source" tabIndex={0}>
+                <code>{source}</code>
+              </pre>
+            )}
+          </div>
         )}
       </div>
     </figure>

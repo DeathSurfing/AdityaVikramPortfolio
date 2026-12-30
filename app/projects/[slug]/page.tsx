@@ -5,6 +5,7 @@ import type { Metadata } from "next"
 
 import { getProject, projectClaims, projects } from "@/data/projects"
 import { profile } from "@/data/profile"
+import { formatCount, pluralUnit } from "@/lib/format"
 import { projectPageJsonLd } from "@/lib/schema"
 import { pageMetadata } from "@/lib/seo"
 import { NewTabHint } from "@/components/NewTabHint"
@@ -22,6 +23,10 @@ export function generateStaticParams() {
   return projects.map((project) => ({ slug: project.slug }))
 }
 
+function projectInitials(name: string) {
+  return name.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase() || "PR"
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
   const project = getProject(slug)
@@ -31,7 +36,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: project.name,
     description: project.description,
     path: `/projects/${project.slug}`,
-    image: { url: project.image, alt: project.name, width: 1200, height: 630 },
+    image: project.image
+      ? { url: project.image, alt: project.name, width: 1200, height: 630 }
+      : undefined,
   })
 }
 
@@ -44,7 +51,9 @@ export default async function ProjectPage({ params }: PageProps) {
   const [primaryLink, ...secondaryLinks] = resourceLinks
   const sharedSources = claims[0]?.sources ?? []
   const at = projects.findIndex((item) => item.slug === project.slug)
-  const others = [1, 2].map((step) => projects[(at + step) % projects.length])
+  const rotated =
+    at >= 0 ? [...projects.slice(at + 1), ...projects.slice(0, at)] : projects
+  const others = rotated.filter((item) => item.slug !== project.slug).slice(0, 2)
 
   return (
     <>
@@ -63,9 +72,15 @@ export default async function ProjectPage({ params }: PageProps) {
           lead={project.description}
           asideAspectRatio="1200 / 630"
           aside={
-            <div className="cover-art">
-              <Image src={project.image} alt="" width={1200} height={630} preload sizes="(min-width: 1024px) 42vw, 100vw" />
-            </div>
+            project.image ? (
+              <div className="cover-art">
+                <Image src={project.image} alt="" width={1200} height={630} preload sizes="(min-width: 1024px) 42vw, 100vw" />
+              </div>
+            ) : (
+              <div className="cover-art project-monogram" aria-hidden="true">
+                <span>{projectInitials(project.name)}</span>
+              </div>
+            )
           }
           facts={[
             { value: project.status.replaceAll("-", " "), label: "status" },
@@ -73,16 +88,28 @@ export default async function ProjectPage({ params }: PageProps) {
             ...(project.collaboration === "unspecified"
               ? []
               : [{ value: project.collaboration, label: "how it was built" }]),
-            { value: String(project.technologies.length), label: "tools in the stack" },
+            ...(project.technologies.length > 0
+              ? [
+                  {
+                    value: formatCount(project.technologies.length),
+                    label: pluralUnit(project.technologies.length, {
+                      one: "tool in the stack",
+                      many: "tools in the stack",
+                    }),
+                  },
+                ]
+              : []),
           ]}
         >
-          <ul className="chip-list" aria-label="Technologies used">
-            {project.technologies.map((tech) => (
-              <li key={tech} className="chip">
-                {tech}
-              </li>
-            ))}
-          </ul>
+          {project.technologies.length > 0 && (
+            <ul className="chip-list" aria-label="Technologies used">
+              {project.technologies.map((tech) => (
+                <li key={tech} className="chip">
+                  {tech}
+                </li>
+              ))}
+            </ul>
+          )}
           <nav className="project-hero-actions" aria-label="Project links">
             {primaryLink &&
               (primaryLink.internal ? (
@@ -145,10 +172,12 @@ export default async function ProjectPage({ params }: PageProps) {
           }
         >
           <div className="detail-grid">
-            <div className="flex flex-col gap-6">
-              <p className="text-body leading-body text-muted-foreground">
-                <strong className="text-foreground">Contribution:</strong> {project.contribution}
-              </p>
+            <div className="flex min-w-0 flex-col gap-6">
+              {project.contribution.trim() && (
+                <p className="text-body leading-body text-muted-foreground">
+                  <strong className="text-foreground">Contribution:</strong> {project.contribution}
+                </p>
+              )}
               {project.slug === "bare-metal-kubernetes-cluster" && (
                 <div className="project-diagram">
                   <ClusterDiagram />
@@ -206,14 +235,16 @@ export default async function ProjectPage({ params }: PageProps) {
               )}
             </div>
 
-            <div className="flex flex-col gap-4">
-              <h3 className="upstream-title">More projects</h3>
-              <ol className="project-index project-index--cols project-index--side">
-                {others.map((other, i) => (
-                  <ProjectRow key={other.slug} project={other} index={i + 1} />
-                ))}
-              </ol>
-            </div>
+            {others.length > 0 && (
+              <div className="flex min-w-0 flex-col gap-4">
+                <h3 className="upstream-title">More projects</h3>
+                <ol className="project-index project-index--cols project-index--side">
+                  {others.map((other, i) => (
+                    <ProjectRow key={other.slug} project={other} index={i + 1} />
+                  ))}
+                </ol>
+              </div>
+            )}
           </div>
         </Section>
       </main>

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { StatePanel } from '@/components/ui/StatePanel';
 import { skillCategories } from '@/data/skills';
 
 // Real marks for the tools that have one (public/icons, from the gilbarbara
@@ -23,6 +24,18 @@ const toolIcons: Record<string, { src: string; ink?: boolean }> = {
 // The tool groups as an index: name, tools with their real marks, and the
 // shipped work that proves each group.
 export default function StackTable() {
+  if (skillCategories.length === 0) {
+    return (
+      <StatePanel
+        tone="empty"
+        compact
+        eyebrow="Stack"
+        title="No tools listed yet"
+        description="Core technologies and shipped projects will appear here once added."
+      />
+    );
+  }
+
   return (
     <div className="stack-table" role="list">
       <div className="stack-row stack-row--head" aria-hidden>
@@ -37,36 +50,42 @@ export default function StackTable() {
             {String(i + 1).padStart(2, '0')}
           </span>
           <h3 className="stack-name">{category.label}</h3>
-          <ul className="chip-list" aria-label={`${category.label} tools`}>
-            {category.skills.map((skill) => {
-              const icon = toolIcons[skill];
-              return (
-                <li key={skill} className="chip">
-                  {icon && (
-                    // eslint-disable-next-line @next/next/no-img-element -- a 16px local SVG; the optimiser adds nothing
-                    <img
-                      src={icon.src}
-                      alt=""
-                      width={20}
-                      height={20}
-                      loading="lazy"
-                      className={`chip-icon${icon.ink ? ' chip-icon--ink' : ''}`}
-                    />
-                  )}
-                  {skill}
-                </li>
-              );
-            })}
-          </ul>
-          <div className="stack-proof" role="group" aria-label={`Shipped with ${category.label}`}>
-            {category.evidence.map((item) => (
-              <Link key={item.href} href={item.href} className="proof-link">
-                <span className="proof-link-label">{item.label}</span>
-                {'\u00a0'}
-                <span className="arrow" aria-hidden>→</span>
-              </Link>
-            ))}
-          </div>
+          {category.skills.length > 0 ? (
+            <ul className="chip-list" aria-label={`${category.label} tools`}>
+              {category.skills.map((skill) => {
+                const icon = toolIcons[skill];
+                return (
+                  <li key={skill} className="chip">
+                    {icon && (
+                      // eslint-disable-next-line @next/next/no-img-element -- a 16px local SVG; the optimiser adds nothing
+                      <img
+                        src={icon.src}
+                        alt=""
+                        width={20}
+                        height={20}
+                        loading="lazy"
+                        className={icon.ink ? 'chip-icon chip-icon--ink' : 'chip-icon'}
+                      />
+                    )}
+                    {skill}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">No tools listed</p>
+          )}
+          {category.evidence.length > 0 && (
+            <div className="stack-proof" role="group" aria-label={`Shipped with ${category.label}`}>
+              {category.evidence.map((item) => (
+                <Link key={item.href} href={item.href} className="proof-link">
+                  <span className="proof-link-label">{item.label}</span>
+                  {'\u00a0'}
+                  <span className="arrow" aria-hidden>→</span>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       ))}
     </div>

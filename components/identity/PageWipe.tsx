@@ -1,59 +1,57 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
 /* Curtain panels: warm near-black layers ending in the signal colour. */
 const PANELS = ['#121210', '#181815', '#1e1c18', '#2a2823', '#ffcc00'];
-const STAGGER = 45; // ms, matches the old 0.045s
-const DURATION = 350; // ms, matches the old 0.35s
+const STAGGER = 35; // ms
+const TOTAL_MS = 350 + STAGGER * (PANELS.length - 1);
 
 /**
- * Page-transition curtain. Driven by CSS animations on data attributes rather
- * than a motion timeline, so it costs no JS runtime.
- *
- * pruned: the old version drove this with useAnimationControls and awaited
- * each tween. Now it sets a state, lets the CSS animation run, and uses one
- * timeout of the same total duration to know when the curtain is done.
+ * Page-transition curtain. Starts navigation immediately instead of stalling
+ * behind a blocking overlay, preserves URL hashes for deep links, and cleans
+ * up every timer on unmount or route changes.
  */
 export default function PageWipe() {
   const router = useRouter();
   const pathname = usePathname();
 
   const pathnameRef = useRef(pathname);
+  const timer = useRef<number | undefined>(undefined);
   const pendingRef = useRef(false);
-  const busyRef = useRef(false);
   const [phase, setPhase] = useState<'idle' | 'cover' | 'reveal'>('idle');
-  const [blocking, setBlocking] = useState(false);
 
-  /* Reveal once the new route has mounted */
+  const reveal = useCallback(() => {
+    window.clearTimeout(timer.current);
+    pendingRef.current = false;
+    setPhase('reveal');
+    timer.current = window.setTimeout(() => setPhase('idle'), TOTAL_MS);
+  }, []);
+
   useEffect(() => {
-    // Start the reader at the new page's content. Without this, focus stays on
-    // a link that no longer exists and falls back to the top of the document.
-    if (pathnameRef.current !== pathname && !window.location.hash) {
-      document.getElementById('main')?.focus({ preventScroll: true });
-    }
+    if (pathnameRef.current === pathname) return;
     pathnameRef.current = pathname;
-    if (pendingRef.current) {
-      pendingRef.current = false;
-      window.scrollTo(0, 0);
-      setPhase('reveal');
-      const total = DURATION + STAGGER * (PANELS.length - 1);
-      window.setTimeout(() => {
-        busyRef.current = false;
-        setBlocking(false);
-        setPhase('idle');
-      }, total);
+    // The router handles fragment targets, including those that mount later.
+    if (!window.location.hash) {
+      document.getElementById('main')?.focus({ preventScroll: true });
+      if (pendingRef.current) window.scrollTo(0, 0);
     }
-  }, [pathname]);
+    if (pendingRef.current) reveal();
+  }, [pathname, reveal]);
 
-  /* Intercept internal link clicks → cover → navigate */
+  /* Intercept internal link clicks → start navigation immediately + brief non-blocking wipe */
   useEffect(() => {
+    const cancel = () => {
+      window.clearTimeout(timer.current);
+      pendingRef.current = false;
+      setPhase('idle');
+    };
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented) return;
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
 
-      const anchor = (e.target as HTMLElement).closest('a');
+      const anchor = e.target instanceof Element ? e.target.closest('a') : null;
       if (!anchor) return;
       if (anchor.target === '_blank' || anchor.hasAttribute('download')) return;
 
@@ -62,8 +60,12 @@ export default function PageWipe() {
       if (anchor.getAttribute('type') === 'text/markdown') return;
 
       const url = new URL(href, window.location.origin);
-      // Same-path navigations (tag filters, hash) stay wipe-free
-      if (url.pathname === pathnameRef.current) return;
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === pathnameRef.current) {
+        cancel();
+        return;
+      }
+
       // Non-page resources keep their native navigation.
       if (
         url.pathname.startsWith('/api/') ||
@@ -77,48 +79,32 @@ export default function PageWipe() {
       }
 
       e.preventDefault();
-      if (busyRef.current) return;
-
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduceMotion) {
-        window.scrollTo(0, 0);
-        router.push(url.pathname + url.search, { scroll: false });
+      cancel();
+      const destination = url.pathname + url.search + url.hash;
+      if (url.hash || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        router.push(destination);
         return;
       }
 
-      busyRef.current = true;
-      setBlocking(true);
+      pendingRef.current = true;
       setPhase('cover');
-
-      const total = DURATION + STAGGER * (PANELS.length - 1);
-      window.setTimeout(() => {
-        pendingRef.current = true;
-        router.push(url.pathname + url.search, { scroll: false });
-        // Safety: if the route never changes, lift the curtain anyway
-        window.setTimeout(() => {
-          if (pendingRef.current) {
-            pendingRef.current = false;
-            window.scrollTo(0, 0);
-            setPhase('reveal');
-            window.setTimeout(() => {
-              busyRef.current = false;
-              setBlocking(false);
-              setPhase('idle');
-            }, total);
-          }
-        }, 1500);
-      }, total);
+      timer.current = window.setTimeout(reveal, 900);
+      router.push(destination);
     };
 
     document.addEventListener('click', onClick, true);
-    return () => document.removeEventListener('click', onClick, true);
-  }, [router]);
+    window.addEventListener('popstate', cancel);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('popstate', cancel);
+      window.clearTimeout(timer.current);
+    };
+  }, [router, reveal]);
 
   return (
     <div
       aria-hidden
-      className="fixed inset-0 z-wipe flex"
-      style={{ pointerEvents: blocking ? 'auto' : 'none' }}
+      className="pointer-events-none fixed inset-0 z-wipe flex"
     >
       {PANELS.map((color, i) => {
         const delay = `${(phase === 'reveal' ? PANELS.length - 1 - i : i) * STAGGER}ms`;

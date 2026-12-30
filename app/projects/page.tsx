@@ -2,8 +2,10 @@ import Link from "next/link"
 
 import { projects } from "@/data/projects"
 import { profile } from "@/data/profile"
+import { pluralize } from "@/lib/format"
 import { projectsIndexJsonLd } from "@/lib/schema"
 import { pageMetadata } from "@/lib/seo"
+import { StatePanel } from "@/components/ui/StatePanel"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 import Doodle from "@/components/identity/Doodle"
 import { Section } from "@/components/identity/Section"
@@ -27,6 +29,9 @@ export default function ProjectsPage() {
   const featured = projects.filter((project) => featuredSlugs.has(project.slug))
   const remaining = projects.filter((project) => !featuredSlugs.has(project.slug))
   const count = (type: string) => projects.filter((project) => project.type === type).length
+  const openSourceCount = count("open-source")
+  const productCount = count("product")
+  const researchCount = count("research")
 
   return (
     <>
@@ -41,27 +46,51 @@ export default function ProjectsPage() {
             <Doodle name="rocket" />
           </h1>
           <p className="post-time">
-            Open source {count("open-source")} · Products {count("product")} · Research {count("research")}
+            {pluralize(openSourceCount, { one: "{n} open-source", many: "{n} open-source" })} ·{" "}
+            {pluralize(productCount, { one: "{n} product", many: "{n} products" })} ·{" "}
+            {pluralize(researchCount, { one: "{n} research", many: "{n} research" })}
           </p>
         </header>
 
-        <Section id="selected" free label="// selected work">
-          <Showcase projects={featured} />
-        </Section>
+        {projects.length === 0 ? (
+          <div className="wrap">
+            <StatePanel
+              tone="empty"
+              eyebrow="Projects"
+              title="No projects published yet"
+              description="Open-source tools, research, and products will appear here once published."
+              actions={
+                <Link href="/" className="action-primary">
+                  <span aria-hidden>←</span> Back to home
+                </Link>
+              }
+            />
+          </div>
+        ) : (
+          <>
+            {featured.length > 0 && (
+              <Section id="selected" free label="// selected work">
+                <Showcase projects={featured} />
+              </Section>
+            )}
 
-        <Section
-          id="more"
-          hm={2}
-          label="// more projects"
-          action={
-            <Link href="/" className="link-chip">
-              <span className="arrow" aria-hidden>←</span>
-              <span>Home</span>
-            </Link>
-          }
-        >
-          <Showcase projects={remaining} />
-        </Section>
+            {remaining.length > 0 && (
+              <Section
+                id="more"
+                hm={2}
+                label="// more projects"
+                action={
+                  <Link href="/" className="link-chip">
+                    <span className="arrow" aria-hidden>←</span>
+                    <span>Home</span>
+                  </Link>
+                }
+              >
+                <Showcase projects={remaining} />
+              </Section>
+            )}
+          </>
+        )}
       </main>
       <IdentityFooter />
     </>
