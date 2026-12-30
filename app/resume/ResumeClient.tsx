@@ -5,14 +5,18 @@ import Link from "next/link";
 import { useState } from "react";
 
 import {
+  CheckIcon,
   DownloadIcon,
   ExternalLinkIcon,
   GearIcon,
   PersonIcon,
+  ReloadIcon,
   RocketIcon,
   TargetIcon,
 } from "@radix-ui/react-icons";
+import { RetryButton, StatePanel } from "@/components/ui/StatePanel";
 import { profile } from "@/data/profile";
+import { useDelayedLoading } from "@/lib/useDelayedLoading";
 
 type ResumeOption = {
   id: string;
@@ -20,6 +24,13 @@ type ResumeOption = {
   icon: React.ReactNode;
   file: string;
   description: string;
+};
+
+type Preview = { option: ResumeOption; retryNonce: number };
+type PreviewState = {
+  current: Preview;
+  loaded: Preview | null;
+  status: "loading" | "loaded" | "error";
 };
 
 const RESUME_OPTIONS: ResumeOption[] = [
@@ -58,9 +69,45 @@ const RESUME_OPTIONS: ResumeOption[] = [
 ];
 
 export default function ResumeClient() {
-  const [selected, setSelected] = useState<ResumeOption>(RESUME_OPTIONS[0]);
+  const [preview, setPreview] = useState<PreviewState>({
+    current: { option: RESUME_OPTIONS[0], retryNonce: 0 },
+    loaded: null,
+    status: "loading",
+  });
+  const { current, loaded, status: previewState } = preview;
+  const selected = current.option;
+  const isLoadingPreview = previewState === "loading";
+  const { showIndicator, isLongWait } = useDelayedLoading(isLoadingPreview, {
+    delayMs: 350,
+    minVisibleMs: 200,
+    longWaitMs: 3000,
+  });
 
   const fileName = `Aditya_Vikram_Mahendru_${selected.label.replace(/[^A-Za-z0-9]+/g, "_")}.pdf`;
+  function handleSelect(option: ResumeOption) {
+    setPreview((previous) => {
+      if (option === previous.current.option && previous.status !== "error") return previous;
+      if (previous.loaded?.option === option) {
+        return { ...previous, current: previous.loaded, status: "loaded" };
+      }
+      return {
+        current: { option, retryNonce: previous.current.retryNonce + 1 },
+        loaded: previous.loaded,
+        status: "loading",
+      };
+    });
+  }
+
+  function settle(request: Preview, status: "loaded" | "error") {
+    setPreview((previous) => {
+      // A slow decode can finish after another role (or retry) has taken over.
+      if (previous.current !== request || previous.status !== "loading") return previous;
+      return { ...previous, status, loaded: status === "loaded" ? request : previous.loaded };
+    });
+  }
+
+  // Keep the decoded image mounted until its replacement is ready.
+  const images = isLoadingPreview && loaded ? [loaded, current] : [current];
 
   return (
     <section className="resume-tool" aria-labelledby="resume-title">
@@ -96,13 +143,18 @@ export default function ResumeClient() {
                 <li key={option.id}>
                   <button
                     type="button"
-                    onClick={() => setSelected(option)}
+                    onClick={() => handleSelect(option)}
                     className="role-option"
                     aria-pressed={active}
                   >
-                    <span className="role-option-name">
-                      {option.icon}
-                      {option.label}
+                    <span className="role-option-head">
+                      <span className="role-option-name">
+                        {option.icon}
+                        <span>{option.label}</span>
+                      </span>
+                      {active && (
+                        <CheckIcon className="role-option-check size-3.5" aria-hidden />
+                      )}
                     </span>
                     <span className="role-option-desc">{option.description}</span>
                   </button>
@@ -113,7 +165,9 @@ export default function ResumeClient() {
 
           {/* The preview and both links change with the choice above. */}
           <p className="sr-only" role="status">
-            {selected.label} resume selected
+            {previewState === "error"
+              ? `${selected.label} resume selected. Preview unavailable. You can still download the PDF.`
+              : `${selected.label} resume selected`}
           </p>
 
           <div className="resume-actions flex flex-wrap items-center gap-3">
@@ -148,28 +202,71 @@ export default function ResumeClient() {
           </p>
         </div>
 
-        {/* The page itself, as a sheet of paper on the first screen. It is the
-            rendered first page of the PDF, so every browser shows the same
-            thing; clicking it opens the real document. */}
+        {/* The page itself, as a sheet of paper on the first screen. Keeping the
+            previous preview faded while switching avoids flashing a blank frame. */}
         <div className="resume-view">
-          <a
-            href={selected.file}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="paper"
-            aria-label={`Open the ${selected.label} resume as a PDF (opens in a new tab)`}
-          >
-            <Image
-              key={selected.id}
-              src={selected.file.replace(/\.pdf$/, ".webp")}
-              alt=""
-              width={1240}
-              height={1605}
-              priority
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              className="paper-img pdf-fade"
-            />
-          </a>
+          <div className="paper-stage" aria-busy={isLoadingPreview || undefined}>
+            {previewState === "error" ? (
+              <div className="paper-error-frame">
+                <StatePanel
+                  tone="error"
+                  compact
+                  title="Preview unavailable"
+                  description={`The ${selected.label} preview didn’t load. You can still download the PDF or open it in a new tab.`}
+                  actions={
+                    <RetryButton
+                      onClick={() => handleSelect(selected)}
+                      label="Retry preview"
+                      pendingLabel="Retrying…"
+                    />
+                  }
+                />
+              </div>
+            ) : (
+              <>
+                <a
+                  href={selected.file}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="paper"
+                  aria-label={`Open the ${selected.label} resume as a PDF (opens in a new tab)`}
+                >
+                  {images.map((image) => (
+                    <Image
+                      key={`${image.option.id}-${image.retryNonce}`}
+                      src={image.option.file.replace(/\.pdf$/, ".webp")}
+                      alt=""
+                      width={1240}
+                      height={1605}
+                      priority
+                      sizes="(min-width: 1024px) 50vw, 100vw"
+                      className={
+                        image !== current
+                          ? "paper-img paper-img-stale"
+                          : isLoadingPreview && loaded
+                            ? "sr-only"
+                            : "paper-img"
+                      }
+                      onLoad={() => settle(image, "loaded")}
+                      onError={() => settle(image, "error")}
+                    />
+                  ))}
+                </a>
+                {showIndicator && (
+                  <div className="paper-status-overlay" role="status">
+                    <span className="paper-status-pill">
+                      <ReloadIcon className="size-3.5 shrink-0 state-spin" aria-hidden />
+                      <span>
+                        {isLongWait
+                          ? `Still loading ${selected.label} preview…`
+                          : "Loading preview…"}
+                      </span>
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </section>

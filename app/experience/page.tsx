@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import { experiences, heroFacts, metricNotes } from "@/data/identity"
 import { profile } from "@/data/profile"
+import { formatCount, pluralUnit } from "@/lib/format"
 import { experienceJsonLd } from "@/lib/schema"
 import { pageMetadata } from "@/lib/seo"
 import IdentityFooter from "@/components/identity/IdentityFooter"
@@ -14,9 +15,10 @@ import StackTable from "@/components/identity/StackTable"
 
 export const metadata = pageMetadata({
   title: "Experience",
-  description: `Work experience of ${profile.name}: ${experiences
-    .map((exp) => exp.role)
-    .join(", ")}.`,
+  description:
+    experiences.length > 0
+      ? `Work experience of ${profile.name}: ${experiences.map((exp) => exp.role).join(", ")}.`
+      : `Work experience of ${profile.name}.`,
   path: "/experience",
   alternates: {
     "text/markdown": "/experience.md",
@@ -25,6 +27,9 @@ export const metadata = pageMetadata({
 })
 
 export default function ExperiencePage() {
+  const recentRoles = experiences.slice(0, 3)
+  const earlierRoles = experiences.slice(3)
+
   return (
     <>
       <script
@@ -43,7 +48,13 @@ export default function ExperiencePage() {
           }
           lead={`${profile.name} is a ${profile.title} based in ${profile.location.city}, ${profile.location.country}. Roles in order, most recent first.`}
           facts={[
-            { value: String(experiences.length), label: "roles since January 2025" },
+            {
+              value: formatCount(experiences.length),
+              label: pluralUnit(experiences.length, {
+                one: "role since January 2025",
+                many: "roles since January 2025",
+              }),
+            },
             ...heroFacts.slice(1),
           ]}
         >
@@ -60,30 +71,34 @@ export default function ExperiencePage() {
         </PageHero>
 
         <Section id="roles" label="// roles" hm={2}>
-          <Ledger items={experiences.slice(0, 3)} showLocation />
+          <Ledger items={recentRoles} showLocation />
         </Section>
 
-        <Section id="earlier" label="// earlier roles" hm={2}>
-          <div className="flex flex-col gap-10">
-            <Ledger items={experiences.slice(3)} showLocation />
-            <div className="metric-notes-grid">
-              <div className="metric-notes flex flex-col gap-5">
-                <h3 className="upstream-title">How the numbers were measured</h3>
-                <dl className="fact-list fact-list--wide w-full">
-                  {metricNotes.map((note) => (
-                    <div key={note.label} className="fact-row">
-                      <dt>{note.label}</dt>
-                      <dd>{note.detail}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-              <div className="metric-notes-art">
-                <Drawing name="experience-metrics" />
-              </div>
+        {earlierRoles.length > 0 && (
+          <Section id="earlier" label="// earlier roles" hm={2}>
+            <div className="flex flex-col gap-10">
+              <Ledger items={earlierRoles} showLocation />
+              {metricNotes.length > 0 && (
+                <div className="metric-notes-grid">
+                  <div className="metric-notes flex flex-col gap-5">
+                    <h3 className="upstream-title">How the numbers were measured</h3>
+                    <dl className="fact-list fact-list--wide w-full">
+                      {metricNotes.map((note) => (
+                        <div key={note.label} className="fact-row">
+                          <dt>{note.label}</dt>
+                          <dd>{note.detail}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                  <div className="metric-notes-art">
+                    <Drawing name="experience-metrics" />
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        </Section>
+          </Section>
+        )}
 
         <Section
           id="skills"

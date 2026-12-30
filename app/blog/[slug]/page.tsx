@@ -15,6 +15,7 @@ import IdentityFooter from "@/components/identity/IdentityFooter"
 import { BlogGrid } from "@/components/blog/BlogCard"
 import PageHero from "@/components/identity/PageHero"
 import { getPostBySlug, getRelatedPosts } from "@/lib/blog"
+import { formatSafeDate } from "@/lib/format"
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/schema"
 import { pageMetadata } from "@/lib/seo"
 import { plainHeading, slugifyHeading } from "@/lib/slug"
@@ -78,8 +79,13 @@ export default async function BlogPostPage({ params }: PageProps) {
   }
 
   const source = fs.readFileSync(filePath, "utf8")
-  const { data, content } = matter(source)
+  const { content } = matter(source)
   const related = getRelatedPosts(slug)
+  const formattedDate = formatSafeDate(post.date, dateFormat)
+  const formattedUpdated =
+    post.updated && post.updated !== post.date
+      ? formatSafeDate(post.updated, dateFormat)
+      : null
 
   const { content: mdxContent } = await compileMDX({
     source: content,
@@ -137,10 +143,10 @@ export default async function BlogPostPage({ params }: PageProps) {
             { label: "home", href: "/" },
             { label: "blog", href: "/blog" },
           ]}
-          title={data.title}
+          title={post.title}
           titleId="article-title"
           titleClassName="article-title"
-          lead={data.description || undefined}
+          lead={post.description || undefined}
           asideAspectRatio={`${post.coverWidth ?? 1200} / ${post.coverHeight ?? 630}`}
           aside={
             post.coverImage ? (
@@ -159,16 +165,20 @@ export default async function BlogPostPage({ params }: PageProps) {
         >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-label text-muted-foreground">
             <Link href="/about" className="transition-colors hover:text-foreground">
-              {data.author || profile.name}
+              {post.author || profile.name}
             </Link>
-            <span aria-hidden>·</span>
-            <time dateTime={data.date}>{dateFormat.format(new Date(data.date))}</time>
-            {post.updated && post.updated !== post.date && (
+            {formattedDate && (
+              <>
+                <span aria-hidden>·</span>
+                <time dateTime={post.date}>{formattedDate}</time>
+              </>
+            )}
+            {formattedUpdated && post.updated && (
               <>
                 <span aria-hidden>·</span>
                 <span>
                   updated{" "}
-                  <time dateTime={post.updated}>{dateFormat.format(new Date(post.updated))}</time>
+                  <time dateTime={post.updated}>{formattedUpdated}</time>
                 </span>
               </>
             )}

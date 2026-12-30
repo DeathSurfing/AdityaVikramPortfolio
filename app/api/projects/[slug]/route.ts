@@ -15,7 +15,7 @@ export async function GET(
   const { slug } = await params
   const project = getProject(slug)
   if (!project) {
-    return Response.json({ error: "Not found", slug }, { status: 404 })
+    return Response.json({ code: "PROJECT_NOT_FOUND", error: "No project exists with this slug." }, { status: 404 })
   }
 
   return Response.json({

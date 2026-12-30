@@ -4,7 +4,7 @@ import Link from 'next/link';
 import type { Project } from '@/data/projects';
 
 function initials(name: string) {
-  return name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase();
+  return name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'PR';
 }
 
 export default function ProjectCard({
@@ -21,7 +21,7 @@ export default function ProjectCard({
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
 
   return (
-    <article className={`project-card${feature ? ' project-card--feature' : ' project-card--compact'}`}>
+    <article className={feature ? 'project-card project-card--feature' : 'project-card project-card--compact'}>
       {feature &&
         (project.image ? (
           <Link
@@ -56,13 +56,15 @@ export default function ProjectCard({
         </Heading>
       </div>
 
-      <p className={`project-card-description${feature ? '' : ' line-clamp-2'}`}>
+      <p className={feature ? 'project-card-description' : 'project-card-description line-clamp-2'}>
         {project.description}
       </p>
 
-      <p className="project-tech">
-        {project.technologies.slice(0, feature ? 4 : 3).join(' · ')}
-      </p>
+      {project.technologies.length > 0 && (
+        <p className="project-tech">
+          {project.technologies.slice(0, feature ? 4 : 3).join(' · ')}
+        </p>
+      )}
 
       <div className="project-card-footer">
         <Link href={detailHref} className="project-detail-link">

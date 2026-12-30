@@ -10,6 +10,7 @@ import WritingList from "@/components/identity/WritingList"
 import { experiences, stackSummary } from "@/data/identity"
 import { profile } from "@/data/profile"
 import { getAllPosts } from "@/lib/blog"
+import { formatCount, pluralUnit } from "@/lib/format"
 import { profilePageJsonLd } from "@/lib/schema"
 import { pageMetadata } from "@/lib/seo"
 
@@ -40,8 +41,20 @@ export default function AboutPage() {
           facts={[
             { value: "2024–28", label: "Computer Science (AI & ML), Woxsen University" },
             { value: "CDPO", label: "certified data protection officer, DPO Club, July 2026" },
-            { value: String(experiences.length), label: "roles since January 2025" },
-            { value: String(posts.length), label: "posts on the blog" },
+            {
+              value: formatCount(experiences.length),
+              label: pluralUnit(experiences.length, {
+                one: "role since January 2025",
+                many: "roles since January 2025",
+              }),
+            },
+            {
+              value: formatCount(posts.length),
+              label: pluralUnit(posts.length, {
+                one: "post on the blog",
+                many: "posts on the blog",
+              }),
+            },
           ]}
         />
 

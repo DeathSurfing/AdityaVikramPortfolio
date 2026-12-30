@@ -1,12 +1,14 @@
 import Link from "next/link"
 
 import { getAllPosts } from "@/lib/blog"
+import { pluralize } from "@/lib/format"
 import { blogIndexJsonLd } from "@/lib/schema"
 import { blogDescription } from "@/data/site"
 import { profile } from "@/data/profile"
 import { pageMetadata } from "@/lib/seo"
 import { BlogCard, BlogGrid } from "@/components/blog/BlogCard"
 import { NewTabHint } from "@/components/NewTabHint"
+import { StatePanel } from "@/components/ui/StatePanel"
 import Drawing from "@/components/identity/Drawing"
 import IdentityFooter from "@/components/identity/IdentityFooter"
 
@@ -17,12 +19,25 @@ export const metadata = pageMetadata({
   bareTitle: true,
 })
 
+function normalizeTagParam(raw: string | string[] | undefined): string | undefined {
+  if (Array.isArray(raw)) {
+    const first = raw.find((value) => typeof value === "string" && value.trim().length > 0)
+    return first ? first.trim() : undefined
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim()
+    return trimmed.length > 0 ? trimmed : undefined
+  }
+  return undefined
+}
+
 export default async function BlogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tag?: string }>
+  searchParams: Promise<{ tag?: string | string[] }>
 }) {
-  const { tag } = await searchParams
+  const { tag: rawTag } = await searchParams
+  const tag = normalizeTagParam(rawTag)
   const allPosts = getAllPosts()
   const posts = tag ? allPosts.filter((p) => p.tags.includes(tag)) : allPosts
   const [featured, ...rest] = posts
@@ -37,7 +52,7 @@ export default async function BlogPage({
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([name]) => name)
   const topTags = rankedTags.slice(0, 6)
-  if (tag && !topTags.includes(tag)) topTags.unshift(tag)
+  if (tag && tagCounts.has(tag) && !topTags.includes(tag)) topTags.unshift(tag)
   const moreTags = rankedTags.filter((name) => !topTags.includes(name))
 
   const topic = (name: string) => (
@@ -68,22 +83,27 @@ export default async function BlogPage({
               <h1 className="page-title">Blog<span className="sr-only"> by {profile.name}</span></h1>
               {/* Tag links swap the list without a new page title, so the count is
                   what tells a screen reader the filter worked. */}
-              <span className="post-time" role="status">{posts.length} {posts.length === 1 ? "post" : "posts"}
+              <span className="post-time" role="status">
+                {pluralize(posts.length, { zero: "No posts", one: "{n} post", many: "{n} posts" })}
                 {tag && <span className="sr-only"> on {tag}</span>}
               </span>
             </div>
-            <nav className="filter-row" aria-label="Filter posts by topic">
-              <Link href="/blog" className="filter-link" aria-current={!tag ? "true" : undefined}>
-                all
-              </Link>
-              {topTags.map(topic)}
-              {moreTags.length > 0 && (
-                <details className="tag-more" key={tag || "all"}>
-                  <summary>more tags</summary>
-                  <div className="tag-more-list">{moreTags.map(topic)}</div>
-                </details>
-              )}
-            </nav>
+            {allPosts.length > 0 && (
+              <nav className="filter-row" aria-label="Filter posts by topic">
+                <Link href="/blog" className="filter-link" aria-current={!tag ? "true" : undefined}>
+                  all
+                </Link>
+                {topTags.map(topic)}
+                {moreTags.length > 0 && (
+                  <details className="tag-more" key={tag || "all"}>
+                    <summary>
+                      {pluralize(moreTags.length, { one: "{n} more tag", many: "{n} more tags" })}
+                    </summary>
+                    <div className="tag-more-list">{moreTags.map(topic)}</div>
+                  </details>
+                )}
+              </nav>
+            )}
           </header>
 
           {featured ? (
@@ -130,8 +150,30 @@ export default async function BlogPage({
                 </>
               )}
             </section>
+          ) : tag && allPosts.length > 0 ? (
+            <StatePanel
+              tone="empty"
+              eyebrow="No matches"
+              title={`No posts for "${tag}"`}
+              description="Nothing is tagged with that topic yet. Clear the filter to browse every published post."
+              actions={
+                <Link href="/blog" className="action-primary">
+                  Clear topic filter
+                </Link>
+              }
+            />
           ) : (
-            <p className="empty-state">No posts here yet. <Link href="/blog">Browse all posts</Link></p>
+            <StatePanel
+              tone="empty"
+              eyebrow="Archive"
+              title="No posts published yet"
+              description="Engineering notes on systems, AI, and web infrastructure will appear here once published."
+              actions={
+                <Link href="/projects" className="action-primary">
+                  Explore projects <span aria-hidden>→</span>
+                </Link>
+              }
+            />
           )}
         </div>
       </main>

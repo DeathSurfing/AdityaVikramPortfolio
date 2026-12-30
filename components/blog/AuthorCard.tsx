@@ -27,7 +27,7 @@ export default function AuthorCard() {
           className="object-cover grayscale transition duration-300 hover:grayscale-0"
         />
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <p className="eyebrow">Written by</p>
         <Link
           href="/about"

@@ -3,6 +3,15 @@ import { profile } from "@/data/profile"
 
 export const dynamic = "force-static"
 
+function errorResponse(description: string) {
+  return {
+    description,
+    content: {
+      "application/json": { schema: { $ref: "#/components/schemas/Error" } },
+    },
+  }
+}
+
 // OpenAPI 3.1 document for the read-only JSON API. Generated from
 // data/api.ts, so adding an endpoint there updates the spec, the API catalog,
 // and the homepage Link headers together.
@@ -37,6 +46,12 @@ export function GET() {
         responses: {
           "200": {
             description: "Successful response as JSON.",
+            ...(endpoint.path === "/api/contributions" && {
+              headers: {
+                "X-Contributions-Fetched-At": { schema: { type: "string", format: "date-time" } },
+                "X-Contributions-Stale": { schema: { type: "string", enum: ["0", "1"] } },
+              },
+            }),
             content: {
               "application/json": {
                 schema: {
@@ -45,30 +60,21 @@ export function GET() {
               },
             },
           },
-          ...(endpoint.path === "/api/projects/{slug}"
-            ? {
-                "404": {
-                  description: "No project with that slug.",
-                  content: {
-                    "application/json": {
-                      schema: { $ref: "#/components/schemas/Error" },
-                    },
-                  },
-                },
-              }
-            : {}),
-          ...(endpoint.path === "/api/contributions"
-            ? {
-                "429": {
-                  description: "Rate limited. 10 requests per 30 seconds per IP.",
-                  content: {
-                    "application/json": {
-                      schema: { $ref: "#/components/schemas/Error" },
-                    },
-                  },
-                },
-              }
-            : {}),
+          ...(endpoint.path === "/api/projects/{slug}" && {
+            "404": errorResponse("No project with that slug."),
+          }),
+          ...(endpoint.path === "/api/contributions" && {
+            "404": errorResponse("GitHub profile not found."),
+            "429": {
+              ...errorResponse("Rate limited. 10 requests per 30 seconds per IP."),
+              headers: {
+                "Retry-After": { description: "Seconds until retry.", schema: { type: "integer" } },
+              },
+            },
+            "502": errorResponse("Invalid response from the activity service."),
+            "503": errorResponse("Activity service unavailable or rate limited."),
+            "504": errorResponse("Activity service timed out."),
+          }),
         },
       },
     }
@@ -96,8 +102,12 @@ export function GET() {
       schemas: {
         Error: {
           type: "object",
-          required: ["error"],
-          properties: { error: { type: "string" }, slug: { type: "string" } },
+          required: ["code", "error"],
+          properties: {
+            code: { type: "string" },
+            error: { type: "string" },
+            requestId: { type: "string" },
+          },
         },
         Source: {
           type: "object",

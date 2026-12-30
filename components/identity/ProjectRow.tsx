@@ -66,6 +66,10 @@ export function getProjectResourceLinks(project: Project): ProjectResourceLink[]
   return links;
 }
 
+function projectInitials(name: string) {
+  return name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'PR';
+}
+
 // One project as a row of an index: number, name, one line, stack, links.
 export default function ProjectRow({ project, index }: { project: Project; index: number }) {
   const detailHref = `/projects/${project.slug}`;
@@ -77,21 +81,29 @@ export default function ProjectRow({ project, index }: { project: Project; index
       <div className="project-row-main">
         <h3 className="project-row-title">
           <Link href={detailHref}>
-            <Image
-              src={project.image}
-              alt=""
-              width={1200}
-              height={630}
-              sizes="(min-width: 1024px) 112px, 80px"
-              className="project-row-art"
-            />
+            {project.image ? (
+              <Image
+                src={project.image}
+                alt=""
+                width={1200}
+                height={630}
+                sizes="(min-width: 1024px) 112px, 80px"
+                className="project-row-art"
+              />
+            ) : (
+              <span className="project-row-art project-monogram p-2" aria-hidden="true">
+                <span className="text-xl leading-none">{projectInitials(project.name)}</span>
+              </span>
+            )}
             <span>{project.name}</span>
             <span className="project-row-arrow" aria-hidden>→</span>
           </Link>
         </h3>
         <p className="project-row-desc">{project.description}</p>
       </div>
-      <p className="project-row-tech">{project.technologies.slice(0, 4).join('\u00a0· ')}</p>
+      {project.technologies.length > 0 && (
+        <p className="project-row-tech">{project.technologies.slice(0, 4).join('\u00a0· ')}</p>
+      )}
       <ProjectLinks project={project} />
     </li>
   );
